@@ -1,0 +1,9 @@
+// PredictionDetailDrawer — shell styling for the TfoDetailPanel-based drawer.
+// Mirrors the Monitoring detail-panel reference (.detail-section).
+.detail-section {
+  margin-top: 18px;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}

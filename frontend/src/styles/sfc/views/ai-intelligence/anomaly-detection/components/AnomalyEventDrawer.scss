@@ -1,0 +1,202 @@
+.drawer-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.drawer-icon {
+  font-size: 20px;
+  color: #f59e0b;
+}
+
+// Flex column with a uniform gap so NO two objects (stat strip is separate;
+// here: status-banner, KV section, trends section, analysis, raw-JSON) ever
+// touch or overlap. (TFO right-panel no-overlap rule.)
+.drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 0;
+}
+
+.section {
+  margin-bottom: 0;
+}
+
+// Section shell for the TfoDetailPanel-based drawer (mirrors the Monitoring
+// detail-panel .detail-section scheme). Spacing comes from the body `gap`,
+// so NO top margin here (double spacing / collapse would misalign).
+.detail-section {
+  margin-top: 0;
+
+  &:first-child {
+    margin-top: 0;
+  }
+
+  :deep(svg) {
+    // keep section-label icon sizing consistent with the label typography
+    vertical-align: middle;
+  }
+}
+
+.metric-name {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.meta-row {
+  display: flex;
+  gap: 6px;
+}
+
+.meta-chip {
+  background: var(--n-border-color, #f0f0f0);
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 11px;
+  color: var(--n-text-color-2, #555);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.stat-item {
+  background: var(--n-hover-color, #f9f9f9);
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.stat-label {
+  font-size: 11px;
+  color: var(--n-text-color-3, #888);
+  margin-bottom: 4px;
+}
+
+.stat-value {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.values-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.value-box {
+  flex: 1;
+  padding: 12px;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.value-box.observed {
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.value-box.expected {
+  background: rgba(59, 130, 246, 0.08);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+.value-label {
+  font-size: 11px;
+  color: var(--n-text-color-3, #888);
+  margin-bottom: 4px;
+}
+
+.value-number {
+  font-size: 16px;
+  font-weight: 700;
+  font-family: "JetBrains Mono", monospace;
+}
+
+.value-arrow {
+  font-size: 18px;
+  color: var(--n-text-color-3, #aaa);
+}
+
+.timestamp {
+  font-size: 14px;
+  color: var(--n-text-color-2, #555);
+}
+
+.analysis-summary {
+  font-size: 14px;
+  color: var(--n-text-color-1, #333);
+  margin-bottom: 12px;
+  line-height: 1.6;
+}
+
+.analysis-block {
+  margin-bottom: 12px;
+}
+
+.block-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--n-text-color-2, #555);
+  margin-bottom: 4px;
+}
+
+.block-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--n-text-color-1, #333);
+  line-height: 1.8;
+}
+
+.block-text {
+  font-size: 13px;
+  color: var(--n-text-color-1, #333);
+  margin: 0;
+  line-height: 1.6;
+}
+
+.confidence-row {
+  font-size: 12px;
+  color: var(--n-text-color-3, #888);
+}
+
+.analyze-section {
+  margin-top: 0;
+}
+
+.analyze-hint {
+  font-size: 11px;
+  color: var(--n-text-color-3, #aaa);
+  text-align: center;
+  margin-top: 6px;
+}
+
+// ── Status banner (Right Panel standard part 2) ─────────────────────────────
+.status-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+
+  &.error {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.35);
+  }
+  &.warning {
+    color: #f59e0b;
+    background: rgba(245, 158, 11, 0.1);
+    border-color: rgba(245, 158, 11, 0.35);
+  }
+}

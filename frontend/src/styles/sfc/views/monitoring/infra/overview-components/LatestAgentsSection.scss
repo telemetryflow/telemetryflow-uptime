@@ -1,0 +1,53 @@
+@use '@/styles/section-styles.scss' as *;
+@import '@/styles/tfo-table-styles.scss';
+
+.section-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.navigate-btn {
+  opacity: 0.6;
+  transition: opacity 0.2s;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
+.title-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  margin-left: 12px;
+  border-radius: 16px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  background: rgba(45, 212, 191, 0.15);
+  color: #2dd4bf;
+}
+
+.section-content {
+  padding: 0;
+  border-top: none;
+}
+
+// Tablet responsive
+@media (max-width: 768px) {
+  .section-header-right {
+    gap: 8px;
+  }
+}
+
+// Mobile responsive
+@media (max-width: 480px) {
+  .section-header-right {
+    gap: 6px;
+
+    .navigate-btn :deep(svg) {
+      width: 14px;
+      height: 14px;
+    }
+  }
+}

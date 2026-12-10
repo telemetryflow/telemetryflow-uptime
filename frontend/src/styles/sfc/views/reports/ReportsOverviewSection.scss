@@ -1,0 +1,8 @@
+// ReportsOverviewSection — stack the severity banner + the overview section
+// card in a column with a clear gap so the `.tfo-severity-banner` no longer
+// overlaps/touches the "Reports Overview" TfoSectionCard below it.
+.reports-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}

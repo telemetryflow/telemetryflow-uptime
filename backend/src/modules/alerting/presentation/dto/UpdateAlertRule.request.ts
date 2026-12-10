@@ -3,6 +3,7 @@ import {
   IsOptional,
   IsArray,
   IsEnum,
+  IsIn,
   IsObject,
   IsBoolean,
   MaxLength,
@@ -125,18 +126,12 @@ export class UpdateAlertRuleRequestDto {
   caption?: string;
 
   @ApiPropertyOptional({
-    description: "Query language (condition, tfql, promql, elasticsearch, sql)",
+    description: "Query language — only condition-based rules are supported",
+    enum: ["condition"],
   })
   @IsOptional()
-  @IsString()
+  @IsIn(["condition"])
   queryLanguage?: string;
-
-  @ApiPropertyOptional({
-    description: "Raw query string for TFQL/PromQL",
-  })
-  @IsOptional()
-  @IsString()
-  queryString?: string;
 
   @ApiPropertyOptional({
     description:

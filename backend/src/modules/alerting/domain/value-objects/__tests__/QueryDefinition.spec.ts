@@ -3,156 +3,107 @@ import {
   QueryLanguage,
   AlertSourceType,
   QueryTarget,
+  QUERY_TARGET_VALUES,
+  ALERT_SOURCE_TYPE_VALUES,
 } from "../QueryDefinition";
 import { ConditionAggregation, ConditionOperator } from "../AlertCondition";
 
 const sampleCondition = {
-  metric: "cpu_usage",
-  aggregation: ConditionAggregation.AVG,
-  operator: ConditionOperator.GREATER_THAN,
-  threshold: 80,
+  metric: "uptime_availability_percent",
+  aggregation: ConditionAggregation.MIN,
+  operator: ConditionOperator.LESS_THAN,
+  threshold: 99,
   duration: "5m",
 };
 
 describe("QueryDefinition", () => {
   describe("create()", () => {
-    it("should create a TFQL query definition with a query string", () => {
-      const qd = QueryDefinition.create({
-        language: QueryLanguage.TFQL,
-        query: "FETCH metrics WHERE name = 'cpu_usage'",
-        sourceType: AlertSourceType.TFO_AGENT,
-      });
-      expect(qd.getLanguage()).toBe(QueryLanguage.TFQL);
-      expect(qd.getQuery()).toBe("FETCH metrics WHERE name = 'cpu_usage'");
-    });
-
-    it("should create a condition-based query definition", () => {
+    it("creates a condition-based query definition", () => {
       const qd = QueryDefinition.create({
         language: QueryLanguage.CONDITION,
         conditions: [sampleCondition],
-        sourceType: AlertSourceType.PROMETHEUS,
+        sourceType: AlertSourceType.UPTIME,
+        target: QueryTarget.UPTIME,
       });
-      expect(qd.isLegacyCondition()).toBe(true);
+      expect(qd.getLanguage()).toBe(QueryLanguage.CONDITION);
       expect(qd.getConditions()).toHaveLength(1);
+      expect(qd.getTarget()).toBe(QueryTarget.UPTIME);
     });
 
-    it("should throw when language is missing", () => {
+    it("throws when language is missing", () => {
       expect(() =>
         QueryDefinition.create({
-          language: "" as QueryLanguage,
-          sourceType: AlertSourceType.PROMETHEUS,
+          language: undefined as unknown as QueryLanguage,
+          conditions: [sampleCondition],
+          sourceType: AlertSourceType.UPTIME,
         }),
-      ).toThrow("Query language is required");
+      ).toThrow();
     });
 
-    it("should throw when sourceType is missing", () => {
+    it("throws when source type is missing", () => {
       expect(() =>
         QueryDefinition.create({
-          language: QueryLanguage.TFQL,
-          query: "FETCH metrics",
-          sourceType: "" as AlertSourceType,
+          language: QueryLanguage.CONDITION,
+          conditions: [sampleCondition],
+          sourceType: undefined as unknown as AlertSourceType,
         }),
-      ).toThrow("Source type is required");
+      ).toThrow();
     });
 
-    it("should throw when condition-based query has no conditions", () => {
+    it("throws when there are no conditions", () => {
       expect(() =>
         QueryDefinition.create({
           language: QueryLanguage.CONDITION,
           conditions: [],
-          sourceType: AlertSourceType.PROMETHEUS,
+          sourceType: AlertSourceType.UPTIME,
         }),
-      ).toThrow("Conditions are required");
-    });
-
-    it("should throw when non-condition language has no query string", () => {
-      expect(() =>
-        QueryDefinition.create({
-          language: QueryLanguage.PROMQL,
-          sourceType: AlertSourceType.PROMETHEUS,
-        }),
-      ).toThrow("Query string is required");
-    });
-  });
-
-  describe("fromTfql()", () => {
-    it("should create a TFQL definition and detect target from FETCH clause", () => {
-      const qd = QueryDefinition.fromTfql(
-        "FETCH metrics WHERE name = 'cpu'",
-        AlertSourceType.TFO_COLLECTOR,
-      );
-      expect(qd.isTfql()).toBe(true);
-      expect(qd.getTarget()).toBe(QueryTarget.METRICS);
-    });
-
-    it("should throw when TFQL query is empty", () => {
-      expect(() =>
-        QueryDefinition.fromTfql("", AlertSourceType.TFO_AGENT),
-      ).toThrow("TFQL query string is required");
-    });
-  });
-
-  describe("fromPromql()", () => {
-    it("should create a PromQL definition with METRICS target", () => {
-      const qd = QueryDefinition.fromPromql(
-        "rate(http_requests_total[5m])",
-      );
-      expect(qd.isPromql()).toBe(true);
-      expect(qd.getTarget()).toBe(QueryTarget.METRICS);
-      expect(qd.getSourceType()).toBe(AlertSourceType.PROMETHEUS);
-    });
-
-    it("should throw when PromQL string is empty", () => {
-      expect(() => QueryDefinition.fromPromql("")).toThrow(
-        "PromQL query string is required",
-      );
+      ).toThrow();
     });
   });
 
   describe("fromConditions()", () => {
-    it("should create a legacy condition query with at least one condition", () => {
+    it("defaults to the uptime source and target", () => {
       const qd = QueryDefinition.fromConditions([sampleCondition]);
-      expect(qd.isLegacyCondition()).toBe(true);
-      expect(qd.getConditions()).toHaveLength(1);
+      expect(qd.getSourceType()).toBe(AlertSourceType.UPTIME);
+      expect(qd.getTarget()).toBe(QueryTarget.UPTIME);
     });
 
-    it("should throw when conditions array is empty", () => {
-      expect(() => QueryDefinition.fromConditions([])).toThrow(
-        "At least one condition is required",
+    it("throws on an empty condition list", () => {
+      expect(() => QueryDefinition.fromConditions([])).toThrow();
+    });
+  });
+
+  describe("serialisation", () => {
+    it("round-trips through toJSON()/fromJSON()", () => {
+      const qd = QueryDefinition.fromConditions(
+        [sampleCondition],
+        AlertSourceType.STATUS_PAGE,
+        QueryTarget.STATUS_PAGE,
+      );
+      const copy = QueryDefinition.fromJSON(qd.toJSON());
+      expect(copy.getSourceType()).toBe(AlertSourceType.STATUS_PAGE);
+      expect(copy.getTarget()).toBe(QueryTarget.STATUS_PAGE);
+      expect(copy.getConditions()).toHaveLength(1);
+    });
+
+    it("describe() renders the conditions", () => {
+      expect(QueryDefinition.fromConditions([sampleCondition]).describe()).toContain(
+        "uptime_availability_percent",
       );
     });
   });
 
-  describe("toTfql()", () => {
-    it("should return the raw query for a TFQL definition", () => {
-      const raw = "FETCH metrics WHERE name = 'cpu'";
-      const qd = QueryDefinition.fromTfql(raw, AlertSourceType.TFO_AGENT);
-      expect(qd.toTfql()).toBe(raw);
+  describe("scope constants", () => {
+    it("only allows uptime and status-page targets", () => {
+      expect([...QUERY_TARGET_VALUES].sort()).toEqual(["status-page", "uptime"]);
     });
 
-    it("should convert legacy conditions to TFQL syntax", () => {
-      const qd = QueryDefinition.fromConditions([sampleCondition]);
-      const tfql = qd.toTfql();
-      expect(tfql).toContain("FETCH metrics");
-      expect(tfql).toContain("cpu_usage");
-    });
-  });
-
-  describe("type checks", () => {
-    it("isTfoAgent() should return true for TFO_AGENT source", () => {
-      const qd = QueryDefinition.fromTfql(
-        "FETCH metrics",
-        AlertSourceType.TFO_AGENT,
-      );
-      expect(qd.isTfoAgent()).toBe(true);
-    });
-
-    it("isTfoCollector() should return true for TFO_COLLECTOR source", () => {
-      const qd = QueryDefinition.fromTfql(
-        "FETCH metrics",
-        AlertSourceType.TFO_COLLECTOR,
-      );
-      expect(qd.isTfoCollector()).toBe(true);
+    it("allows uptime, status-page and custom sources", () => {
+      expect([...ALERT_SOURCE_TYPE_VALUES].sort()).toEqual([
+        "custom",
+        "status-page",
+        "uptime",
+      ]);
     });
   });
 });

@@ -1,0 +1,63 @@
+/* ==================== RESPONSIVE BREAKPOINTS ==================== */
+/* Mobile: max-width 768px, Tablet: max-width 1024px */
+
+.retention-policy-view {
+  padding: 0;
+}
+
+// Main tabs styles
+.main-tabs {
+  :deep(.n-tabs-rail) {
+    background: rgba(128, 128, 128, 0.1);
+    border: 1px solid rgba(128, 128, 128, 0.2);
+    border-radius: 8px;
+    padding: 4px;
+  }
+
+  :deep(.n-tabs-tab) {
+    font-weight: 700 !important;
+  }
+
+  .tab-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    .tab-icon {
+      font-size: 16px;
+    }
+  }
+}
+
+/* ==================== TABLET STYLES (max-width: 1024px) ==================== */
+@media (max-width: 1024px) {
+  .retention-policy-view {
+    padding: 20px 16px;
+  }
+
+  /* Stat cards - 2 columns on tablet */
+  .stat-cards-container :deep(.n-grid) {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 12px !important;
+  }
+}
+
+/* ==================== MOBILE STYLES (max-width: 768px) ==================== */
+@media (max-width: 768px) {
+  .retention-policy-view {
+    padding: 16px 12px;
+  }
+}
+
+/* ==================== SMALL MOBILE (max-width: 480px) ==================== */
+@media (max-width: 480px) {
+  .retention-policy-view {
+    padding: 12px 8px;
+  }
+
+  /* Single column stat cards on very small screens */
+  .stat-cards-container :deep(.n-grid) {
+    grid-template-columns: 1fr !important;
+  }
+}

@@ -57,20 +57,15 @@ export class AlertInstancesSeed extends BaseSeed {
     for (const orgEntry of orgs) {
     const organizationId = orgEntry.organizationId;
 
-        const highCpuRule = await this.findRecord<{ id: string; severity: string }>(
+    const monitorDownRule = await this.findRecord<{ id: string; severity: string }>(
       dataSource,
       "alert_rules",
-      { organization_id: organizationId, name: "High CPU Usage" },
+      { organization_id: organizationId, name: "Monitor Down" },
     );
-    const highMemRule = await this.findRecord<{ id: string; severity: string }>(
+    const responseTimeRule = await this.findRecord<{ id: string; severity: string }>(
       dataSource,
       "alert_rules",
-      { organization_id: organizationId, name: "High Memory Usage" },
-    );
-    const serviceDownRule = await this.findRecord<{ id: string; severity: string }>(
-      dataSource,
-      "alert_rules",
-      { organization_id: organizationId, name: "Service Down" },
+      { organization_id: organizationId, name: "High Response Time" },
     );
     const sslExpiry30Rule = await this.findRecord<{ id: string; severity: string }>(
       dataSource,
@@ -78,7 +73,7 @@ export class AlertInstancesSeed extends BaseSeed {
       { organization_id: organizationId, name: "SSL Certificate Expiring in 30 Days" },
     );
 
-    if (!highCpuRule && !highMemRule && !serviceDownRule && !sslExpiry30Rule) {
+    if (!monitorDownRule && !responseTimeRule && !sslExpiry30Rule) {
       this.logError(`No alert rules found for ${orgEntry.code}. Run AlertRulesSeed first.`);
       continue;
     }
@@ -86,78 +81,56 @@ export class AlertInstancesSeed extends BaseSeed {
     const now = new Date();
     const instances = [
       {
-        alert_rule_id: highCpuRule?.id,
-        severity: "warning",
-        status: "firing",
-        title: "High CPU Usage on api-gateway",
-        description: "CPU usage exceeded 80% on api-gateway pod-1",
-        current_value: 85.2,
-        threshold: 80,
-        labels: JSON.stringify({ service: "api-gateway", instance: "pod-1" }),
-        annotations: JSON.stringify({
-          summary: "CPU usage exceeded 80% on api-gateway",
-        }),
-        fingerprint: `${highCpuRule?.id}:instance=pod-1,service=api-gateway`,
-        starts_at: new Date(now.getTime() - 30 * 60 * 1000), // 30m ago
-      },
-      {
-        alert_rule_id: highMemRule?.id,
+        alert_rule_id: monitorDownRule?.id,
         severity: "critical",
         status: "firing",
-        title: "High Memory Usage on database-primary",
-        description: "Memory usage at 92% on database-primary node",
-        current_value: 92.1,
-        threshold: 85,
-        labels: JSON.stringify({ service: "database-primary", instance: "node-2" }),
+        title: "Monitor Down: Checkout API",
+        description: "The latest check of monitor 'Checkout API' failed (HTTP 503)",
+        current_value: 1,
+        threshold: 0,
+        labels: JSON.stringify({ monitor: "Checkout API", monitor_type: "https" }),
         annotations: JSON.stringify({
-          summary: "Memory usage critical on database-primary",
+          summary: "Monitor Checkout API is down",
         }),
-        fingerprint: `${highMemRule?.id}:instance=node-2,service=database-primary`,
-        starts_at: new Date(now.getTime() - 15 * 60 * 1000), // 15m ago
+        fingerprint: `${monitorDownRule?.id}:monitor=checkout-api`,
+        starts_at: new Date(now.getTime() - 10 * 60 * 1000), // 10m ago
       },
       {
-        alert_rule_id: serviceDownRule?.id,
-        severity: "info",
+        alert_rule_id: responseTimeRule?.id,
+        severity: "warning",
         status: "firing",
-        title: "Health check probe failing",
-        description: "Health check endpoint returning 503 on metrics-collector",
-        current_value: 0,
-        threshold: 1,
-        labels: JSON.stringify({ service: "metrics-collector", instance: "pod-3" }),
+        title: "High Response Time: Marketing Website",
+        description: "Average response time of 'Marketing Website' is 1480 ms (threshold 1000 ms)",
+        current_value: 1480,
+        threshold: 1000,
+        labels: JSON.stringify({ monitor: "Marketing Website", monitor_type: "https" }),
         annotations: JSON.stringify({
-          summary: "Health check failing on metrics-collector",
+          summary: "Slow responses on Marketing Website",
         }),
-        fingerprint: `${serviceDownRule?.id}:instance=pod-3,service=metrics-collector`,
-        starts_at: new Date(now.getTime() - 5 * 60 * 1000), // 5m ago
+        fingerprint: `${responseTimeRule?.id}:monitor=marketing-website`,
+        starts_at: new Date(now.getTime() - 25 * 60 * 1000), // 25m ago
       },
-      // SSL Certificate Expiry instance — matches mock monitor 3 (22 days remaining, below 30d threshold)
       {
         alert_rule_id: sslExpiry30Rule?.id,
         severity: "warning",
         status: "firing",
         title: "SSL Certificate Expiring in 22 Days",
         description:
-          "SSL certificate for github.com (TelemetryFlow GitHub Repository) will expire in 22 days. " +
-          "Issuer: Sectigo RSA Domain Validation Secure Server CA. " +
+          "The SSL certificate for 'Marketing Website' will expire in 22 days. " +
           "Renew before the 7-day critical threshold is reached.",
         current_value: 22,
         threshold: 30,
         labels: JSON.stringify({
-          monitor: "TelemetryFlow GitHub Repository",
+          monitor: "Marketing Website",
           monitor_type: "https",
-          domain: "github.com",
-          issuer: "Sectigo RSA Domain Validation Secure Server CA",
           type: "ssl-expiry",
         }),
         annotations: JSON.stringify({
-          summary: "SSL certificate for github.com expires in 22 days",
-          runbook: "https://docs.telemetryflow.id/runbooks/ssl-renewal",
+          summary: "SSL certificate for Marketing Website expires in 22 days",
         }),
-        fingerprint: `${sslExpiry30Rule?.id}:monitor=github.com,type=ssl-expiry`,
+        fingerprint: `${sslExpiry30Rule?.id}:monitor=marketing-website,type=ssl-expiry`,
         starts_at: new Date(now.getTime() - 2 * 60 * 60 * 1000), // 2h ago
       },
-      // NOTE: Log-specific alert instances are NOT seeded.
-      // They should be generated by real alert rule evaluation against actual log data.
     ];
 
     totalInstances += instances.length;

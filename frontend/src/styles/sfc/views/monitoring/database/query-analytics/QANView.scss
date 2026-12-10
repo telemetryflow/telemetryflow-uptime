@@ -1,0 +1,82 @@
+@use "@/styles/section-styles.scss" as *;
+
+.table-content :deep(.n-data-table .n-data-table-pagination) {
+  padding-right: 25px !important;
+}
+
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 60px 0;
+}
+
+.loading-text {
+  font-size: 0.875rem;
+  color: var(--n-text-color-3);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 60px 20px;
+  text-align: center;
+}
+
+.empty-icon {
+  color: var(--n-text-color-3);
+  opacity: 0.4;
+}
+
+.empty-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--n-text-color);
+  margin: 0;
+}
+
+.empty-subtitle {
+  font-size: 0.875rem;
+  color: var(--n-text-color-3);
+  max-width: 400px;
+  margin: 0;
+}
+
+.filter-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+// ── Query Analysis table: middle-center alignment + 11px row font ────────────
+.table-content {
+  :deep(.tfo-datatable) {
+    .n-data-table-th {
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    .n-data-table-td {
+      text-align: center;
+      vertical-align: middle;
+      font-size: 11px;
+    }
+
+    // QUERY + LOAD columns stay LEFT (design: readable SQL + load stack);
+    // every other column is middle-center. LOAD GRAPH (sparkline) centers
+    // via its flex wrapper render.
+    // QUERY + LOAD stay LEFT (header AND cells); all other columns
+    // middle-center. Naive marks cells with data-col-key (NOT data-column-key).
+    .n-data-table-th[data-col-key='fingerprint'],
+    .n-data-table-th[data-col-key='totalDurationMs'],
+    .n-data-table-td[data-col-key='fingerprint'],
+    .n-data-table-td[data-col-key='totalDurationMs'] {
+      text-align: left;
+    }
+  }
+}

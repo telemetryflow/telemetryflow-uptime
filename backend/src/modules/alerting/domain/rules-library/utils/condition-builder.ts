@@ -252,102 +252,39 @@ export class ConditionBuilder {
  * Common condition patterns
  */
 export const ConditionPatterns = {
-  /**
-   * CPU usage percentage
-   */
-  cpuUsage: (threshold: number, duration = '5m') =>
+  /** Lowest availability (%) across monitors over the evaluation window. */
+  availabilityBelow: (threshold: number, duration = '5m') =>
     ConditionBuilder.create()
-      .metric('system_cpu_usage_percent')
-      .avg()
-      .gt(threshold)
+      .metric('uptime_availability_percent')
+      .min()
+      .lt(threshold)
       .duration(duration)
       .build(),
 
-  /**
-   * Memory usage percentage
-   */
-  memoryUsage: (threshold: number, duration = '5m') =>
+  /** Number of monitors whose latest check failed. */
+  monitorsDown: (threshold = 0, duration = '1m') =>
     ConditionBuilder.create()
-      .metric('system_memory_usage_percent')
-      .avg()
-      .gt(threshold)
-      .duration(duration)
-      .build(),
-
-  /**
-   * Disk usage percentage
-   */
-  diskUsage: (threshold: number, duration = '5m') =>
-    ConditionBuilder.create()
-      .metric('system_disk_usage_percent')
-      .avg()
-      .gt(threshold)
-      .duration(duration)
-      .build(),
-
-  /**
-   * Service availability (up/down)
-   */
-  serviceDown: (metric = 'up', duration = '1m') =>
-    ConditionBuilder.create()
-      .metric(metric)
+      .metric('uptime_monitors_down')
       .last()
-      .eq(0)
-      .duration(duration)
-      .build(),
-
-  /**
-   * HTTP error rate
-   */
-  httpErrorRate: (threshold: number, duration = '5m') =>
-    ConditionBuilder.create()
-      .metric('http_request_errors_rate')
-      .rate()
       .gt(threshold)
       .duration(duration)
       .build(),
 
-  /**
-   * Response latency
-   */
-  responseLatency: (thresholdMs: number, duration = '5m') =>
+  /** Slowest monitor average response time (ms) over the window. */
+  responseTimeAbove: (thresholdMs: number, duration = '5m') =>
     ConditionBuilder.create()
-      .metric('http_request_duration_milliseconds')
+      .metric('uptime_response_time_ms')
       .avg()
       .gt(thresholdMs)
       .duration(duration)
       .build(),
 
-  /**
-   * Database connections
-   */
-  dbConnections: (threshold: number, duration = '5m') =>
+  /** Fewest days until an SSL certificate expires across monitors. */
+  sslExpiresWithin: (days: number, duration = '5m') =>
     ConditionBuilder.create()
-      .metric('database_connections_used_percent')
-      .avg()
-      .gt(threshold)
-      .duration(duration)
-      .build(),
-
-  /**
-   * Queue depth
-   */
-  queueDepth: (threshold: number, duration = '5m') =>
-    ConditionBuilder.create()
-      .metric('queue_messages_ready')
-      .avg()
-      .gt(threshold)
-      .duration(duration)
-      .build(),
-
-  /**
-   * SSL certificate expiry
-   */
-  sslExpiry: (daysBeforeExpiry: number) =>
-    ConditionBuilder.create()
-      .metric('ssl_certificate_expiry_days')
+      .metric('ssl_days_remaining')
       .last()
-      .lt(daysBeforeExpiry)
-      .duration('0s')
+      .lt(days)
+      .duration(duration)
       .build(),
 };

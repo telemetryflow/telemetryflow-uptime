@@ -1,0 +1,58 @@
+.baseline-chart {
+  background: var(--n-card-color, #fff);
+  border-radius: 8px;
+  border: 1px solid var(--n-border-color, #eee);
+  padding: 16px;
+}
+
+.baseline-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.header-icon {
+  font-size: 18px;
+  color: #3b82f6;
+}
+
+.baseline-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  margin-bottom: 16px;
+  padding: 8px 12px;
+  background: var(--n-hover-color, #f9f9f9);
+  border-radius: 6px;
+}
+
+.baseline-config {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.config-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--n-border-color, #f5f5f5);
+}
+
+.config-label {
+  color: var(--n-text-color-3, #888);
+}
+
+.config-value {
+  font-weight: 500;
+}
+
+.last-evaluated {
+  font-size: 11px;
+  color: var(--n-text-color-3, #aaa);
+  margin-top: 12px;
+}

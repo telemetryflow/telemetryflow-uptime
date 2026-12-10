@@ -1,0 +1,133 @@
+.topology-diagram {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.topology-header {
+  padding-bottom: 8px;
+}
+.cluster-name {
+  font-weight: 600;
+  font-size: 14px;
+}
+.section-label {
+  font-size: 11px;
+  color: #8a8a8a;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+.endpoints-section {
+  margin-top: 4px;
+}
+.endpoints-grid {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.endpoint-box {
+  flex: 1;
+  min-width: 200px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--n-border-color);
+}
+.writer-endpoint {
+  border-left: 3px solid #18a058;
+}
+.reader-endpoint {
+  border-left: 3px solid #2080f0;
+}
+.endpoint-label {
+  font-size: 11px;
+  font-weight: 600;
+}
+.endpoint-url {
+  font-size: 11px;
+  color: #666;
+  margin-top: 4px;
+  word-break: break-all;
+  font-family: monospace;
+}
+.writer-section {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.instance-wrapper.clickable {
+  cursor: pointer;
+  border-radius: 6px;
+  transition: box-shadow 0.2s;
+}
+.instance-wrapper.clickable:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+.connection-line {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.line {
+  width: 2px;
+  height: 16px;
+}
+.writer-line {
+  background: #18a058;
+}
+.storage-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 16px;
+  border: 1px dashed var(--n-border-color);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.02);
+}
+.storage-label {
+  font-size: 11px;
+  color: #666;
+}
+.storage-azs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.az-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--n-border-color);
+  color: #666;
+}
+.readers-section {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.readers-section .instance-wrapper {
+  flex: 1;
+  min-width: 200px;
+}
+.az-grid {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.az-column {
+  flex: 1;
+  min-width: 120px;
+}
+.az-instances {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.az-instance-name {
+  font-size: 11px;
+  color: #555;
+}

@@ -1,0 +1,61 @@
+/* =============================================================================
+   Network Monitoring — detail right-panel drawers (shared).
+   Reused by NetworkDeviceDrawer / TrapDetailDrawer / VpnDetailDrawer via
+   <style scoped src="..."> — no styles in the SFCs. Follows the standard
+   right-panel status-banner + section rhythm (cf. QANDetailDrawer.scss).
+   ============================================================================= */
+
+.status-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 47px;
+  min-height: 47px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  border: 1px solid;
+
+  :deep(.tfo-icon) {
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  // Semantic variants — token-driven so both themes stay intentional.
+  &.is-ok {
+    color: var(--tfo-success);
+    background: var(--tfo-success-bg);
+    border-color: var(--tfo-success);
+  }
+
+  &.is-warn {
+    color: var(--tfo-warning);
+    background: var(--tfo-warning-bg);
+    border-color: var(--tfo-warning);
+  }
+
+  &.is-error {
+    color: var(--tfo-error);
+    background: var(--tfo-error-bg);
+    border-color: var(--tfo-error);
+  }
+
+  &.is-neutral {
+    color: var(--text-secondary);
+    background: var(--bg-section-head);
+    border-color: var(--border);
+  }
+}
+
+// ── Sections ─────────────────────────────────────────────────────────────────
+.detail-section {
+  margin-top: 20px;
+  margin-bottom: 4px;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}

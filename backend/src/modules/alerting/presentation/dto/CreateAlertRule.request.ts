@@ -3,6 +3,7 @@ import {
   IsOptional,
   IsArray,
   IsEnum,
+  IsIn,
   IsObject,
   IsBoolean,
   IsUUID,
@@ -11,6 +12,10 @@ import {
   IsNumber,
 } from "class-validator";
 import { Type } from "class-transformer";
+import {
+  QUERY_TARGET_VALUES,
+  ALERT_SOURCE_TYPE_VALUES,
+} from "../../domain/value-objects/QueryDefinition";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import {
   AlertSeverity,
@@ -208,33 +213,30 @@ export class CreateAlertRuleRequestDto {
   muteTimings?: string[];
 
   @ApiPropertyOptional({
-    description: "Query language (condition, tfql, promql, elasticsearch, sql)",
+    description: "Query language — only condition-based rules are supported",
+    enum: ["condition"],
     default: "condition",
   })
   @IsOptional()
-  @IsString()
+  @IsIn(["condition"])
   queryLanguage?: string;
 
   @ApiPropertyOptional({
-    description: "Raw query string for TFQL/PromQL",
+    description: "Query target — the data set the rule is evaluated against",
+    enum: QUERY_TARGET_VALUES,
+    default: "uptime",
   })
   @IsOptional()
-  @IsString()
-  queryString?: string;
-
-  @ApiPropertyOptional({
-    description: "Query target (metrics, logs, traces, etc.)",
-  })
-  @IsOptional()
-  @IsString()
+  @IsIn(QUERY_TARGET_VALUES as string[])
   queryTarget?: string;
 
   @ApiPropertyOptional({
-    description: "Alert source type (prometheus, tfo-agent, tfo-collector, custom)",
-    default: "prometheus",
+    description: "Alert source type (uptime, status-page, custom)",
+    enum: ALERT_SOURCE_TYPE_VALUES,
+    default: "uptime",
   })
   @IsOptional()
-  @IsString()
+  @IsIn(ALERT_SOURCE_TYPE_VALUES as string[])
   sourceType?: string;
 
   @ApiPropertyOptional({
