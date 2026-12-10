@@ -1,6 +1,6 @@
 # =============================================================================
-# TelemetryFlow-Viz Demo Dashboard Dockerfile
-# Multi-stage build for optimized production image
+# TelemetryFlow Uptime - Frontend Dockerfile (v2.6.0)
+# Vue 3 SPA for Uptime Monitoring & Status Pages — multi-stage production build
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -29,8 +29,8 @@ RUN pnpm install --frozen-lockfile
 COPY frontend/ ./frontend/
 
 # Build arguments for environment configuration
-ARG TELEMETRYFLOW_APP_TITLE="TelemetryFlow Viz"
-ARG TELEMETRYFLOW_APP_CODE="TFO-Viz"
+ARG TELEMETRYFLOW_APP_TITLE="TelemetryFlow Uptime"
+ARG TELEMETRYFLOW_APP_CODE="TFO-Uptime"
 ARG TELEMETRYFLOW_BASE_URL="/"
 ARG TELEMETRYFLOW_API_URL=""
 ARG TELEMETRYFLOW_IAM_API_URL=""
@@ -91,20 +91,20 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get dist-upgrade -y && 
     && rm -rf /var/lib/apt/lists/* /var/log/apt /var/log/dpkg.log* /var/cache/apt/*
 
 # Labels
-LABEL org.opencontainers.image.title="TelemetryFlow Viz"
-LABEL org.opencontainers.image.description="TelemetryFlow Viz - AI-Powered Observability & Incident Response Management (IRM) Platform"
+LABEL org.opencontainers.image.title="TelemetryFlow Uptime"
+LABEL org.opencontainers.image.description="TelemetryFlow Uptime - AI-Powered Uptime Monitoring & Status Page Platform"
 LABEL org.opencontainers.image.version="2.6.0"
 LABEL org.opencontainers.image.vendor="TelemetryFlow"
 LABEL org.opencontainers.image.authors="TelemetryFlow <support@telemetryflow.id>"
 LABEL org.opencontainers.image.url="https://telemetryflow.id"
 LABEL org.opencontainers.image.documentation="https://docs.telemetryflow.id"
-LABEL org.opencontainers.image.source="https://github.com/telemetryflow/telemetryflow-platform"
+LABEL org.opencontainers.image.source="https://github.com/telemetryflow/telemetryflow-uptime"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 LABEL org.opencontainers.image.base.name="nginx:1.30.8-trixie"
 # TelemetryFlow specific labels
 LABEL io.telemetryflow.product="TelemetryFlow Uptime"
-LABEL io.telemetryflow.component="telemetryflow-viz"
-LABEL io.telemetryflow.platform="CEOP"
+LABEL io.telemetryflow.component="telemetryflow-uptime-frontend"
+LABEL io.telemetryflow.platform="Uptime"
 LABEL io.telemetryflow.maintainer="TelemetryFlow"
 
 # Copy nginx configuration
