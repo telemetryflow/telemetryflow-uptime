@@ -9,10 +9,12 @@
 # PROFILES:
 # - core:  Full application stack (postgres, clickhouse, redis, valkey, queue-valkey, backend, frontend)
 # - tools: Optional management UI (portainer)
+# - all:   Everything above (core + tools) — convenience alias, mirrors TFO-Platform
 #
 # USAGE:
 #   docker compose --profile core up -d                 # Full application stack
 #   docker compose --profile core --profile tools up -d # + Portainer
+#   docker compose --profile all up -d                  # Everything (core + tools)
 #
 # QUICK START:
 #   1. Start the stack:     docker compose --profile core up -d
@@ -54,7 +56,7 @@ services:
   # POSTGRESQL - Relational Data Storage (IAM, Tenancy, Monitors, Status Pages, Alert Rules)
   #----------------------------------------------------------------------------------------------
   postgres:
-    profiles: ["core"]
+    profiles: ["core", "all"]
     platform: linux/amd64
     image: postgres:${POSTGRES_VERSION:-18-alpine}
     container_name: ${CONTAINER_POSTGRES:-telemetryflow_uptime_postgres}
@@ -84,7 +86,7 @@ services:
   # CLICKHOUSE - Time-Series & Analytics Storage (uptime_checks, audit_logs, LLM usage analytics)
   #----------------------------------------------------------------------------------------------
   clickhouse:
-    profiles: ["core"]
+    profiles: ["core", "all"]
     platform: linux/amd64
     image: clickhouse/clickhouse-server:${CLICKHOUSE_VERSION:-26.7}
     container_name: ${CONTAINER_CLICKHOUSE:-telemetryflow_uptime_clickhouse}
@@ -120,7 +122,7 @@ services:
   # REDIS - Session store + BullMQ fallback
   #----------------------------------------------------------------------------------------------
   redis:
-    profiles: ["core"]
+    profiles: ["core", "all"]
     platform: linux/amd64
     image: redis:${REDIS_VERSION:-8-alpine}
     container_name: ${CONTAINER_REDIS:-telemetryflow_uptime_redis}
@@ -149,7 +151,7 @@ services:
   # VALKEY - Default L2 Cache Provider (CACHE_L2_PROVIDER=valkey)
   #----------------------------------------------------------------------------------------------
   valkey:
-    profiles: ["core"]
+    profiles: ["core", "all"]
     platform: linux/amd64
     image: valkey/valkey:${VALKEY_VERSION:-9-alpine}
     container_name: ${CONTAINER_VALKEY:-telemetryflow_uptime_valkey}
@@ -180,7 +182,7 @@ services:
   #   memory pressure. Backend targets this via BULLMQ_VALKEY_HOST/PORT.
   #----------------------------------------------------------------------------------------------
   queue-valkey:
-    profiles: ["core"]
+    profiles: ["core", "all"]
     platform: linux/amd64
     image: valkey/valkey:${VALKEY_VERSION:-9-alpine}
     container_name: ${CONTAINER_QUEUE_VALKEY:-telemetryflow_uptime_queue_valkey}
@@ -213,7 +215,7 @@ services:
   # BACKEND - NestJS REST API (IAM, Tenancy, Audit, Uptime, Status Page, Alerts, Notifications, AI-Assistant)
   #----------------------------------------------------------------------------------------------
   backend:
-    profiles: ["core"]
+    profiles: ["core", "all"]
     platform: linux/amd64
     build:
       context: .
@@ -243,6 +245,11 @@ services:
       - CLICKHOUSE_USER=${CLICKHOUSE_USER:-default}
       - CLICKHOUSE_PASSWORD=${CLICKHOUSE_PASSWORD:?CLICKHOUSE_PASSWORD is required}
       - CLICKHOUSE_DO_NOT_CHOWN=1
+      # ClickHouse async-insert tuning (high-volume uptime_checks writes)
+      - CH_ASYNC_INSERT=${CH_ASYNC_INSERT:-1}
+      - CH_WAIT_FOR_ASYNC_INSERT=${CH_WAIT_FOR_ASYNC_INSERT:-1}
+      - CH_ASYNC_BUSY_TIMEOUT_MS=${CH_ASYNC_BUSY_TIMEOUT_MS:-200}
+      - CH_ASYNC_MAX_DATA_SIZE=${CH_ASYNC_MAX_DATA_SIZE:-1000000}
 
       # Redis (session + BullMQ fallback)
       - REDIS_HOST=redis
@@ -250,6 +257,9 @@ services:
       - REDIS_PASSWORD=${REDIS_PASSWORD:-}
       - REDIS_DB=0
       - REDIS_SESSION_DB=0
+      - REDIS_CACHE_DB=${REDIS_CACHE_DB:-0}
+      - REDIS_QUEUE_DB=${REDIS_QUEUE_DB:-1}
+      - REDIS_MAX_MEMORY=${REDIS_MAX_MEMORY:-512mb}
       - REDIS_COMMAND_TIMEOUT=${REDIS_COMMAND_TIMEOUT:-5000}
       - REDIS_CONNECT_TIMEOUT=${REDIS_CONNECT_TIMEOUT:-10000}
 
@@ -269,8 +279,16 @@ services:
       # BullMQ (dedicated noeviction queue-valkey)
       - BULLMQ_VALKEY_HOST=${BULLMQ_VALKEY_HOST:-queue-valkey}
       - BULLMQ_VALKEY_PORT=${BULLMQ_VALKEY_PORT:-6379}
+      - BULLMQ_VALKEY_PASSWORD=${BULLMQ_VALKEY_PASSWORD:-}
       - BULLMQ_VALKEY_DB=${BULLMQ_VALKEY_DB:-1}
       - BULLMQ_CONCURRENCY=${BULLMQ_CONCURRENCY:-5}
+
+      # Job queue workers (BullMQ) — per-queue concurrency + dead-letter queue
+      - QUEUE_ENABLED=${QUEUE_ENABLED:-true}
+      - QUEUE_ALERTS_CONCURRENCY=${QUEUE_ALERTS_CONCURRENCY:-2}
+      - QUEUE_NOTIFICATIONS_CONCURRENCY=${QUEUE_NOTIFICATIONS_CONCURRENCY:-1}
+      - QUEUE_EVENTS_CONCURRENCY=${QUEUE_EVENTS_CONCURRENCY:-3}
+      - QUEUE_DLQ_ENABLED=${QUEUE_DLQ_ENABLED:-true}
 
       # JWT, session & crypto
       - JWT_SECRET=${JWT_SECRET:?JWT_SECRET is required}
@@ -282,6 +300,18 @@ services:
       - MFA_ENCRYPTION_KEY=${MFA_ENCRYPTION_KEY:-}
       - REGISTRATION_MODE=${REGISTRATION_MODE:-invite}
       - DEFAULT_REGION_ID=${DEFAULT_REGION_ID:-00000000-0000-0000-0000-000000000001}
+      - DEFAULT_ORGANIZATION_ID=${DEFAULT_ORGANIZATION_ID:-}
+
+      # App identity (email templates, alert links, status pages) + API docs
+      - APP_NAME=${APP_NAME:-TelemetryFlow Uptime}
+      - APP_URL=${APP_URL:-http://localhost:3000}
+      - SWAGGER_ENABLED=${SWAGGER_ENABLED:-false}
+
+      # OAuth / SSO (auth module — optional social login; empty = disabled)
+      - OAUTH_GOOGLE_CLIENT_ID=${OAUTH_GOOGLE_CLIENT_ID:-}
+      - OAUTH_GOOGLE_CLIENT_SECRET=${OAUTH_GOOGLE_CLIENT_SECRET:-}
+      - OAUTH_GITHUB_CLIENT_ID=${OAUTH_GITHUB_CLIENT_ID:-}
+      - OAUTH_GITHUB_CLIENT_SECRET=${OAUTH_GITHUB_CLIENT_SECRET:-}
 
       # Notifications (channels/settings + email)
       - NOTIFICATION_ENCRYPTION_KEY=${NOTIFICATION_ENCRYPTION_KEY:-}
@@ -293,11 +323,28 @@ services:
       - SMTP_PASSWORD=${SMTP_PASSWORD:-}
       - SMTP_FROM_ADDRESS=${SMTP_FROM_ADDRESS:-}
       - SMTP_FROM_NAME=${SMTP_FROM_NAME:-TelemetryFlow Uptime}
+      - SMTP_REPLY_TO=${SMTP_REPLY_TO:-}
+      - SMTP_TLS_REJECT_UNAUTHORIZED=${SMTP_TLS_REJECT_UNAUTHORIZED:-true}
       - SMTP_ALLOWED_INTERNAL_HOSTS=${SMTP_ALLOWED_INTERNAL_HOSTS:-}
+
+      # Alerting (snapshot artifacts + evaluation scheduler)
+      - ALERT_SCHEDULER_ENABLED=${ALERT_SCHEDULER_ENABLED:-true}
+      - ALERT_SNAPSHOT_STORAGE_PATH=${ALERT_SNAPSHOT_STORAGE_PATH:-storage/alert-snapshots}
+      - ALERT_SNAPSHOT_BASE_URL=${ALERT_SNAPSHOT_BASE_URL:-}
+      - ALERT_SNAPSHOT_RETENTION_DAYS=${ALERT_SNAPSHOT_RETENTION_DAYS:-30}
+
+      # Status-page subscriber form (Google reCAPTCHA v3 — optional; empty = skip)
+      - RECAPTCHA_SECRET_KEY=${RECAPTCHA_SECRET_KEY:-}
+      - RECAPTCHA_MIN_SCORE=${RECAPTCHA_MIN_SCORE:-0.5}
 
       # AI-Assistant / BYOLLM
       - LLM_ENCRYPTION_KEY=${LLM_ENCRYPTION_KEY:-}
       - LLM_DEFAULT_RATE_LIMIT=${LLM_DEFAULT_RATE_LIMIT:-}
+
+      # Database seeding (consumed by `pnpm db:seed`; inert for the API process)
+      - SEED_DEFAULT_PASSWORD=${SEED_DEFAULT_PASSWORD:-}
+      - SEED_DEMO_DATA=${SEED_DEMO_DATA:-false}
+      - SEED_ONLY_MODULES=${SEED_ONLY_MODULES:-}
 
       # CORS
       - CORS_ORIGIN=${CORS_ORIGIN:-*}
@@ -340,7 +387,7 @@ services:
   # FRONTEND - Vue 3 SPA (Nginx) — Uptime & Status Page UI, proxies /api to backend
   #----------------------------------------------------------------------------------------------
   frontend:
-    profiles: ["core"]
+    profiles: ["core", "all"]
     platform: linux/amd64
     build:
       context: .
@@ -388,7 +435,7 @@ services:
   # PORTAINER - Docker Container Management UI
   #----------------------------------------------------------------------------------------------
   portainer:
-    profiles: ["tools"]
+    profiles: ["tools", "all"]
     platform: linux/amd64
     image: portainer/portainer-ce:${PORTAINER_VERSION:-latest}
     container_name: ${CONTAINER_PORTAINER:-telemetryflow_uptime_portainer}
