@@ -58,7 +58,14 @@ export class MfaService {
 
   /** Encrypt a TOTP secret with AES-256-GCM. Returns base64(IV + tag + ciphertext). */
   private encryptSecret(plaintext: string): string {
-    if (!this.encryptionKey) return plaintext; // legacy fallback (no key configured)
+    if (!this.encryptionKey) {
+      // Fail closed: never persist a TOTP seed in plaintext. A missing key is a
+      // misconfiguration, not a reason to downgrade at-rest protection.
+      throw new Error(
+        "MFA encryption key is not configured (set MFA_ENCRYPTION_KEY or ENCRYPTION_KEY, >= 32 chars). " +
+          "Refusing to store a TOTP secret in plaintext.",
+      );
+    }
     const iv = crypto.randomBytes(this.ivLength);
     const cipher = crypto.createCipheriv(this.algorithm, this.encryptionKey, iv);
     let enc = cipher.update(plaintext, "utf8", "hex");
