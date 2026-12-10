@@ -97,9 +97,9 @@ export interface TaggableContext {
   icon: string;
   /**
    * Lower-cased searchable text: label + description + synonyms/aliases and the
-   * side-menu terminology (e.g. "kubernetes" for the K8S tags, "database" for
-   * the DB tags). Lets the picker's search match how features are named in the
-   * left nav, not just the short badge label.
+   * side-menu terminology (e.g. "monitor" for Uptime, "status page" for the
+   * status-page tags). Lets the picker's search match how features are named in
+   * the left nav, not just the short badge label.
    */
   keywords: string;
 }
@@ -117,7 +117,7 @@ export const CONTEXT_SEARCH_ALIASES: Partial<Record<ContextType, string>> =
 /**
  * Prefix/group synonym rules — appended to a context's searchable keywords so
  * a search using the left-nav domain word finds every feature in that domain
- * (e.g. "kubernetes" finds all "K8S …" tags, "database" finds "DB …" tags).
+ * (e.g. "iam" finds all identity tags, "tenancy" finds all org/workspace tags).
  */
 const CONTEXT_SYNONYM_RULES: Array<{
   test: (ct: ContextType) => boolean;
