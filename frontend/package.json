@@ -1,7 +1,7 @@
 {
-  "name": "@telemetryflow/viz",
+  "name": "@telemetryflow/uptime-frontend",
   "version": "2.6.0",
-  "description": "TelemetryFlow Visualization Dashboard - Standalone Observability Dashboard",
+  "description": "TelemetryFlow Uptime - uptime monitoring, status pages, alerts, AI assistant",
   "type": "module",
   "license": "Apache-2.0",
   "scripts": {

@@ -1,6 +1,6 @@
 /**
  * Graph Registry — ALERTS (ALR)
- * 4 graph definitions
+ * graph definitions (Uptime + Status Page alerts)
  *
  * Auto-extracted from graph-registry.ts
  */

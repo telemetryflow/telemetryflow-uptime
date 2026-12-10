@@ -2456,173 +2456,179 @@ export const MOCK_USERS: User[] = [
 // User credentials mapping (for mock auth)
 // =============================================================================
 
+/**
+ * Obvious fake password for mock-mode login ONLY (config.useMock). It is not a
+ * real credential and never matches any seeded backend account.
+ */
+export const MOCK_PASSWORD = "mock-password-not-real";
+
 export const MOCK_USER_CREDENTIALS: Record<
   string,
   { password: string; userId: string; roleId: string }
 > = {
   // 5-Tier Default Users (email login)
   "superadmin.telemetryflow@telemetryflow.id": {
-    password: "SuperAdmin@654123",
+    password: MOCK_PASSWORD,
     userId: "user-superadmin",
     roleId: "role-super-admin",
   },
   "administrator.telemetryflow@telemetryflow.id": {
-    password: "Admin@654123",
+    password: MOCK_PASSWORD,
     userId: "user-admin",
     roleId: "role-admin",
   },
   "developer.telemetryflow@telemetryflow.id": {
-    password: "Developer@654123",
+    password: MOCK_PASSWORD,
     userId: "user-developer",
     roleId: "role-developer",
   },
   "viewer.telemetryflow@telemetryflow.id": {
-    password: "Viewer@654123",
+    password: MOCK_PASSWORD,
     userId: "user-viewer",
     roleId: "role-viewer",
   },
   "demo.telemetryflow@telemetryflow.id": {
-    password: "Demo@654123",
+    password: MOCK_PASSWORD,
     userId: "user-demo",
     roleId: "role-demo",
   },
 
   // 5-Tier Default Users (username login)
   "superadmin.telemetryflow": {
-    password: "SuperAdmin@654123",
+    password: MOCK_PASSWORD,
     userId: "user-superadmin",
     roleId: "role-super-admin",
   },
   "admin.telemetryflow": {
-    password: "Admin@654123",
+    password: MOCK_PASSWORD,
     userId: "user-admin",
     roleId: "role-admin",
   },
   "developer.telemetryflow": {
-    password: "Developer@654123",
+    password: MOCK_PASSWORD,
     userId: "user-developer",
     roleId: "role-developer",
   },
   "viewer.telemetryflow": {
-    password: "Viewer@654123",
+    password: MOCK_PASSWORD,
     userId: "user-viewer",
     roleId: "role-viewer",
   },
   "demo.telemetryflow": {
-    password: "Demo@654123",
+    password: MOCK_PASSWORD,
     userId: "user-demo",
     roleId: "role-demo",
   },
 
   // Platform Engineering Team
   "platform.engineer01@telemetryflow.id": {
-    password: "Platform@654123",
+    password: MOCK_PASSWORD,
     userId: "user-platform-engineer01",
     roleId: "role-admin",
   },
   "platform.engineer02@telemetryflow.id": {
-    password: "Platform@654123",
+    password: MOCK_PASSWORD,
     userId: "user-platform-engineer02",
     roleId: "role-developer",
   },
   "platform.engineer03@telemetryflow.id": {
-    password: "Platform@654123",
+    password: MOCK_PASSWORD,
     userId: "user-platform-engineer03",
     roleId: "role-developer",
   },
 
   // SRE Team
   "sre.team01@telemetryflow.id": {
-    password: "SRE@654123",
+    password: MOCK_PASSWORD,
     userId: "user-sre-team01",
     roleId: "role-admin",
   },
   "sre.team02@telemetryflow.id": {
-    password: "SRE@654123",
+    password: MOCK_PASSWORD,
     userId: "user-sre-team02",
     roleId: "role-developer",
   },
   "sre.team03@telemetryflow.id": {
-    password: "SRE@654123",
+    password: MOCK_PASSWORD,
     userId: "user-sre-team03",
     roleId: "role-developer",
   },
 
   // DevOps Team
   "devops.team01@telemetryflow.id": {
-    password: "DevOps@654123",
+    password: MOCK_PASSWORD,
     userId: "user-devops-team01",
     roleId: "role-developer",
   },
   "devops.team02@telemetryflow.id": {
-    password: "DevOps@654123",
+    password: MOCK_PASSWORD,
     userId: "user-devops-team02",
     roleId: "role-developer",
   },
   "devops.team03@telemetryflow.id": {
-    password: "DevOps@654123",
+    password: MOCK_PASSWORD,
     userId: "user-devops-team03",
     roleId: "role-developer",
   },
 
   // Backend Team
   "backend.dev01@telemetryflow.id": {
-    password: "Backend@654123",
+    password: MOCK_PASSWORD,
     userId: "user-backend-dev01",
     roleId: "role-developer",
   },
   "backend.dev02@telemetryflow.id": {
-    password: "Backend@654123",
+    password: MOCK_PASSWORD,
     userId: "user-backend-dev02",
     roleId: "role-developer",
   },
 
   // Frontend Team
   "frontend.dev01@telemetryflow.id": {
-    password: "Frontend@654123",
+    password: MOCK_PASSWORD,
     userId: "user-frontend-dev01",
     roleId: "role-developer",
   },
   "frontend.dev02@telemetryflow.id": {
-    password: "Frontend@654123",
+    password: MOCK_PASSWORD,
     userId: "user-frontend-dev02",
     roleId: "role-developer",
   },
 
   // QA Team
   "qa.engineer01@telemetryflow.id": {
-    password: "QA@654123",
+    password: MOCK_PASSWORD,
     userId: "user-qa-engineer01",
     roleId: "role-viewer",
   },
   "qa.engineer02@telemetryflow.id": {
-    password: "QA@654123",
+    password: MOCK_PASSWORD,
     userId: "user-qa-engineer02",
     roleId: "role-viewer",
   },
 
   // Product Team
   "product.manager01@telemetryflow.id": {
-    password: "Product@654123",
+    password: MOCK_PASSWORD,
     userId: "user-product-manager01",
     roleId: "role-viewer",
   },
   "product.owner01@telemetryflow.id": {
-    password: "Product@654123",
+    password: MOCK_PASSWORD,
     userId: "user-product-owner01",
     roleId: "role-viewer",
   },
 
   // Security Team
   "security.analyst01@telemetryflow.id": {
-    password: "Security@654123",
+    password: MOCK_PASSWORD,
     userId: "user-security-analyst01",
     roleId: "role-admin",
   },
 
   // Data Team
   "data.engineer01@telemetryflow.id": {
-    password: "Data@654123",
+    password: MOCK_PASSWORD,
     userId: "user-data-engineer01",
     roleId: "role-developer",
   },

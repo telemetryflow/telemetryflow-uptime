@@ -4,8 +4,6 @@ import { CHART_HEIGHT_MINI } from "@/constants/graph-styles";
 // drawer. Severity dot + two-line name/resource + status badge + Action menu.
 import { computed, h, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRouter } from "vue-router";
-import { useMessage } from "naive-ui";
 import type { DataTableColumn } from "naive-ui";
 import {
   TfoDataTable,
@@ -30,7 +28,6 @@ import type { QueryRow } from "@/platform/components/charts/TfoQueryEditor.vue";
 import { getGraphById } from "@/constants/graph-registry";
 import { useLayoutStore } from "@/platform/stores/layout";
 import { formatTimestamp } from "@/utils/format";
-import { alertingApi } from "@/api/alerting";
 import type { Alert, AlertSeverity, AlertPriority } from "@/types";
 import { renderAlertTemplate, formatAlertDuration, alertSource } from "../useAlertsData";
 
@@ -47,8 +44,6 @@ const emit = defineEmits<{
 }>();
 
 const layoutStore = useLayoutStore();
-const router = useRouter();
-const message = useMessage();
 const { t } = useI18n();
 
 const SEVERITY_HEX: Record<AlertSeverity, string> = {
@@ -352,32 +347,8 @@ function closeDetail() {
   layoutStore.toggleDetailPanel(false);
 }
 
-// ── Postmortem cross-link ──
-// The alert instance id IS the incident id in the IRM module. Resolve the
-// incident's postmortem (if any) and deep-link to its detail page.
-const postmortemLoading = ref(false);
-
 // Metric Trend section-card collapse state (expanded by default).
 const trendCollapsed = ref(false);
-
-async function openPostmortem() {
-  const a = props.selectedAlert;
-  if (!a || postmortemLoading.value) return;
-  postmortemLoading.value = true;
-  try {
-    const pm = await alertingApi.getIncidentPostmortem(a.id);
-    if (pm) {
-      closeDetail();
-      void router.push(`/operations/postmortems/${pm.id}`);
-    } else {
-      message.info(t("alerts.list.detail.noPostmortem"));
-    }
-  } catch {
-    message.error(t("alerts.list.detail.postmortemLoadFailed"));
-  } finally {
-    postmortemLoading.value = false;
-  }
-}
 </script>
 
 <template>
@@ -481,18 +452,7 @@ async function openPostmortem() {
       v-if="selectedAlert"
       #foot
     >
-      <div class="tfo-modal-footer tfo-modal-footer--spread">
-        <TfoButton
-          variant="secondary"
-          size="sm"
-          :disabled="postmortemLoading"
-          @click="openPostmortem"
-        >
-          <template #icon-left>
-            <TfoIcon icon="carbon:document" :size="14" />
-          </template>
-          {{ t('alerts.list.actions.viewPostmortem') }}
-        </TfoButton>
+      <div class="tfo-modal-footer">
         <div class="flex items-center gap-2">
           <TfoButton
             v-if="selectedAlert.status === 'firing'"

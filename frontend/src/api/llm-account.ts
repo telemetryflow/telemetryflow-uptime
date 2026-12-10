@@ -157,7 +157,7 @@ curl -X POST https://api.telemetryflow.id/api/v2/account/change-email \\
   -H "Authorization: Bearer $TOKEN" \\
   -d '{
     "newEmail": "alex.new@company.com",
-    "currentPassword": "CurrentPass123!"
+    "currentPassword": "<current-password>"
   }'
 \`\`\`
 
