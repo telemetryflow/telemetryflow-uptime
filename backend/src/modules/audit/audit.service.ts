@@ -172,28 +172,6 @@ export class AuditService {
         },
       });
       this.clickhouseAvailable = true;
-
-      // Dual-write: forward audit event to unified logs table (fire-and-forget, non-fatal)
-      this.clickhouseService
-        .insertAuditLogsToMainLogs({
-          timestamp: row.timestamp,
-          event_type: row.event_type,
-          action: row.action,
-          resource: row.resource,
-          resource_id: row.resource_id,
-          result: row.result,
-          user_id: row.user_id,
-          user_email: row.user_email,
-          ip_address: row.ip_address,
-          organization_id: row.organization_id,
-          workspace_id: row.workspace_id,
-          tenant_id: row.tenant_id,
-          duration_ms: row.duration_ms,
-          error_message: row.error_message,
-        })
-        .catch(() => {
-          // Non-fatal — primary audit_logs write already succeeded
-        });
     } catch {
       // ClickHouse unavailable — store in memory so the audit page still works
       if (this.clickhouseAvailable) {
