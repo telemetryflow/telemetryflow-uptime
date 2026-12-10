@@ -351,7 +351,7 @@ services:
         TELEMETRYFLOW_API_URL: http://localhost:${PORT_BACKEND:-3000}
         TELEMETRYFLOW_WS_URL: ws://localhost:${PORT_BACKEND:-3000}
         TELEMETRYFLOW_USE_MOCK: "false"
-    image: telemetryflow/telemetryflow-uptime-frontend:${VERSION:-2.6.0}
+    image: telemetryflow/telemetryflow-uptime-viz:${VERSION:-2.6.0}
     container_name: ${CONTAINER_FRONTEND:-telemetryflow_uptime_frontend}
     restart: unless-stopped
     # Runtime overrides (injected into runtime-config.js by docker-entrypoint-viz.sh).

@@ -63,7 +63,7 @@ OTLP telemetry ingestion and infrastructure-monitoring surfaces.
   `queue-valkey` (BullMQ), backend and frontend. Optional `tools` profile adds
   Portainer.
 - **Images** renamed: backend `telemetryflow/telemetryflow-uptime`, frontend
-  `telemetryflow/telemetryflow-uptime-frontend` (2.6.0).
+  `telemetryflow/telemetryflow-uptime-viz` (2.6.0).
 - **ClickHouse** retains only `uptime_checks`, `audit_logs` and `llm_usage`
   table families; all telemetry/metrics/logs/traces/kubernetes/vm/service-map/
   network-map tables are dropped.

@@ -104,7 +104,7 @@ graph TB
 | `valkey`       | `valkey/valkey:9-alpine`                      | 6380                             | L2 cache (`allkeys-lru`)            | core    |
 | `queue-valkey` | `valkey/valkey:9-alpine`                      | 6381                             | BullMQ backing store (`noeviction`) | core    |
 | `backend`      | `telemetryflow/telemetryflow-uptime`          | 3000                             | NestJS API server                   | core    |
-| `frontend`     | `telemetryflow/telemetryflow-uptime-frontend` | 80 (host 8080)                   | Vue 3 SPA via Nginx                 | core    |
+| `frontend`     | `telemetryflow/telemetryflow-uptime-viz` | 80 (host 8080)                   | Vue 3 SPA via Nginx                 | core    |
 | `portainer`    | `portainer/portainer-ce:latest`               | 9100, 9443                       | Docker management UI                | tools   |
 
 ---
@@ -255,7 +255,7 @@ The backend image:
 ### Frontend Image
 
 ```bash
-docker build -f Dockerfile.frontend -t telemetryflow/telemetryflow-uptime-frontend:local .
+docker build -f Dockerfile.frontend -t telemetryflow/telemetryflow-uptime-viz:local .
 ```
 
 The frontend image:

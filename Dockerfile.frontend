@@ -71,7 +71,7 @@ ENV NODE_OPTIONS="--max-old-space-size=4096"
 # skips the vue-tsc type-check on purpose — CI and local `pnpm build` run the
 # full `vue-tsc --noEmit` gate, so re-running it here only slows the image and
 # is sensitive to the container's strict pnpm tree (vite/client type resolution).
-RUN pnpm --filter @telemetryflow/uptime-frontend run build:docker
+RUN pnpm --filter @telemetryflow/uptime-viz run build:docker
 
 # -----------------------------------------------------------------------------
 # Stage 2: Production
@@ -103,7 +103,7 @@ LABEL org.opencontainers.image.licenses="Apache-2.0"
 LABEL org.opencontainers.image.base.name="nginx:1.30.8-trixie"
 # TelemetryFlow specific labels
 LABEL io.telemetryflow.product="TelemetryFlow Uptime"
-LABEL io.telemetryflow.component="telemetryflow-uptime-frontend"
+LABEL io.telemetryflow.component="telemetryflow-uptime-viz"
 LABEL io.telemetryflow.platform="Uptime"
 LABEL io.telemetryflow.maintainer="TelemetryFlow"
 

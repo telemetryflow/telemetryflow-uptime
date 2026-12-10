@@ -1,5 +1,5 @@
 {
-  "name": "@telemetryflow/uptime-frontend",
+  "name": "@telemetryflow/uptime-viz",
   "version": "2.6.0",
   "description": "TelemetryFlow Uptime - uptime monitoring, status pages, alerts, AI assistant",
   "type": "module",
