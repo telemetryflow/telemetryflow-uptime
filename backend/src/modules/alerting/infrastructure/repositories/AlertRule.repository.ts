@@ -201,7 +201,7 @@ export class AlertRuleRepository implements IAlertRuleRepository {
     entity.queryLanguage = alertRule.getQueryLanguage() ?? "condition";
     entity.queryString = alertRule.getQueryString() ?? null;
     entity.queryTarget = alertRule.getQueryTarget() ?? null;
-    entity.sourceType = alertRule.getSourceType() ?? "prometheus";
+    entity.sourceType = alertRule.getSourceType() ?? "uptime";
     entity.caption = alertRule.getCaption() ?? null;
     entity.policy = alertRule.getPolicy()?.toJSON() ?? null;
     entity.impactedResources = alertRule.getImpactedResources();

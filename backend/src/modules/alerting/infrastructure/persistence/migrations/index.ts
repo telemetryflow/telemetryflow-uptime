@@ -6,6 +6,7 @@ import { ExtendAlertRulesQueryTarget1710000000012 } from "./1710000000012-Extend
 import { AddComprehensiveAlertMetadata1710000000013 } from "./1710000000013-AddComprehensiveAlertMetadata";
 import { AddAlertSnapshotMetadata1710000000014 } from "./1710000000014-AddAlertSnapshotMetadata";
 import { AddAlertInstanceValueHistory1710000000015 } from "./1710000000015-AddAlertInstanceValueHistory";
+import { AlignAlertRulesSourceType1710000000016 } from "./1710000000016-AlignAlertRulesSourceType";
 import { CreateRcaAnalysesTable1710000000020 } from "./1710000000020-CreateRcaAnalysesTable";
 import { CreatePostmortemsTable1710000000021 } from "./1710000000021-CreatePostmortemsTable";
 
@@ -17,6 +18,7 @@ export const AlertingMigrations: (new () => MigrationInterface)[] = [
   AddComprehensiveAlertMetadata1710000000013,
   AddAlertSnapshotMetadata1710000000014,
   AddAlertInstanceValueHistory1710000000015,
+  AlignAlertRulesSourceType1710000000016,
   CreateRcaAnalysesTable1710000000020,
   CreatePostmortemsTable1710000000021,
 ];
@@ -29,6 +31,7 @@ export {
   AddComprehensiveAlertMetadata1710000000013,
   AddAlertSnapshotMetadata1710000000014,
   AddAlertInstanceValueHistory1710000000015,
+  AlignAlertRulesSourceType1710000000016,
   CreateRcaAnalysesTable1710000000020,
   CreatePostmortemsTable1710000000021,
 };
