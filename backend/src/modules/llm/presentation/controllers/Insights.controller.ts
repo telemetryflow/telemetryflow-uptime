@@ -26,7 +26,6 @@ import { LLMRateLimiterGuard, LLMRateLimit } from "../../infrastructure/guards";
 import type { AuthenticatedUser } from "../../../auth/interfaces/jwt-payload.interface";
 import {
   GenerateInsightRequestDto,
-  InvestigateNetworkAnomalyRequestDto,
 } from "../dto";
 import { LLMProviderRepository } from "../../infrastructure/repositories/LLMProvider.repository";
 import { LLMEncryptionService } from "../../application/services/EncryptionService";
@@ -183,58 +182,6 @@ export class InsightsController {
     @Body() dto: Omit<GenerateInsightRequestDto, "insightType">,
   ) {
     return this.generateInsight(req, { ...dto, insightType: "root-cause" });
-  }
-
-  @Post("investigate-network-anomaly")
-  @RequirePermissions("llm:insights")
-  @ApiOperation({
-    summary: "Investigate a network anomaly",
-    description:
-      "Runs a root-cause investigation over the live network-map telemetry " +
-      "context (topology + traffic + interface/connection metrics), framed for " +
-      "network faults (link saturation, device reachability, interface flap, " +
-      "trap storm, topology change, probe failure). Optionally scoped to one " +
-      "device/node via contextId.",
-  })
-  @ApiResponse({ status: 200, description: "Network anomaly investigation" })
-  @ApiResponse({ status: 400, description: "Invalid request" })
-  async investigateNetworkAnomaly(
-    @Request() req: { user: AuthenticatedUser },
-    @Body() dto: InvestigateNetworkAnomalyRequestDto,
-  ) {
-    if (!req.user.organizationId) {
-      throw new BadRequestException("User must belong to an organization");
-    }
-
-    const timeRange =
-      dto.timeFrom || dto.timeTo
-        ? {
-            from: dto.timeFrom
-              ? new Date(dto.timeFrom)
-              : new Date(Date.now() - 24 * 60 * 60 * 1000),
-            to: dto.timeTo ? new Date(dto.timeTo) : new Date(),
-          }
-        : undefined;
-
-    const result = await this.insightGenerator.investigateNetworkAnomaly(
-      req.user.organizationId,
-      req.user.userId,
-      dto.contextId,
-      timeRange,
-      dto.providerId,
-    );
-
-    return {
-      insightType: result.insightType,
-      contextType: result.contextType,
-      timeRange: result.context.timeRange,
-      content: result.insight,
-      modelId: result.model,
-      providerId: result.providerId,
-      tokensUsed: result.tokensUsed,
-      latencyMs: result.latencyMs,
-      generatedAt: result.generatedAt.toISOString(),
-    };
   }
 
   @Post("predict")

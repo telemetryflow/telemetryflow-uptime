@@ -342,38 +342,6 @@ export class InsightGeneratorService {
   }
 
   /**
-   * Investigate a network anomaly — the in-repo equivalent of an
-   * `investigate_network_anomaly` tool. Runs a root-cause analysis over the
-   * live `network-map` telemetry context (topology nodes/connections + traffic
-   * + interface/connection metrics collected by ContextCollector), framed for
-   * network-fault investigation. `contextId` optionally scopes the
-   * investigation to a single device/node.
-   */
-  async investigateNetworkAnomaly(
-    organizationId: string,
-    userId: string,
-    contextId?: string,
-    timeRange?: { from: Date; to: Date },
-    providerId?: string,
-  ): Promise<InsightResult> {
-    return this.generateInsight({
-      organizationId,
-      userId,
-      insightType: "root-cause",
-      contextType: "network-map",
-      contextId,
-      timeRange,
-      providerId,
-      customPrompt:
-        "You are investigating a NETWORK anomaly. Focus on link saturation, " +
-        "device reachability, interface flapping, SNMP trap storms, topology " +
-        "changes, and probe failures. Correlate the impacted devices and " +
-        "interfaces with dependent services, and prioritise the most likely " +
-        "network root cause with concrete remediation steps.",
-    });
-  }
-
-  /**
    * Generate predictive analysis
    */
   async generatePrediction(

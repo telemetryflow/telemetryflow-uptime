@@ -1,14 +1,11 @@
 /**
  * LLM Module
- * Provides AI/LLM capabilities for observability insights
+ * Provides the AI Assistant (Ask TFO-Assistant) and AI Agents (BYOLLM)
  */
 
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { ConfigModule } from "@nestjs/config";
-import { AiObsIngestModule } from "@/modules/ai-obs/ai-obs-ingest.module";
-import { LogsModule } from "@/modules/telemetry/logs/logs.module";
-import { DbQueryAnalyticsModule } from "@/modules/monitoring/database/db-query-analytics/db-query-analytics.module";
 
 // Infrastructure - Entities
 import {
@@ -70,12 +67,6 @@ import {
       MessageEntity,
       ContextSnapshotEntity,
     ]),
-    // Wave 2 (ai-obs ingest): native LLM span emit from chat/insight paths.
-    AiObsIngestModule,
-    LogsModule,
-    // QAN context collection (ContextCollector.qanContext reuses the verified
-    // QueryAnalyticsService for the db-monitoring-qan context).
-    DbQueryAnalyticsModule,
   ],
   controllers: [LLMProvidersController, ChatController, InsightsController],
   providers: [

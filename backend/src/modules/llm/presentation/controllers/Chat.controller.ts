@@ -21,13 +21,6 @@ import {
   Optional,
   Inject,
 } from "@nestjs/common";
-import { randomUUID } from "crypto";
-import { AiObsSpanWriter } from "@/modules/ai-obs/infrastructure/writers/AiObsSpanWriter.service";
-import {
-  ILogsRepository,
-  LogEntry,
-  LOGS_REPOSITORY,
-} from "@/modules/telemetry/logs/domain/repositories";
 import { Response } from "express";
 import {
   ApiTags,
@@ -57,9 +50,6 @@ import { Message } from "../../domain/entities/Message";
 import { ConversationId, MessageId } from "../../domain/value-objects";
 import type { ChatMessage } from "../../infrastructure/providers/ILLMAdapter";
 
-/** Service name for AI Assistant chat logs in the ai-obs logs signal. */
-const CHAT_LOG_SERVICE = "ai-obs.chat";
-
 @ApiTags("llm-chat")
 @ApiBearerAuth()
 @Controller("llm/chat")
@@ -72,69 +62,7 @@ export class ChatController {
     private readonly promptBuilder: PromptBuilderService,
     private readonly contextCollector: ContextCollectorService,
     private readonly adapterFactory: LLMAdapterFactory,
-    @Optional() private readonly aiObsSpanWriter?: AiObsSpanWriter,
-    @Optional()
-    @Inject(LOGS_REPOSITORY)
-    private readonly logsRepo?: ILogsRepository,
   ) {}
-
-  /**
-   * AI Observability: emit a platform LOG for a chat completion, correlated to
-   * the same ai-obs trace id as the span (so chat shows up in logs + related-logs
-   * alongside its trace). Metrics + traces are already covered by the span emit
-   * (ai-obs metrics are derived from llm_spans). Best-effort, never throws.
-   */
-  private emitChatLog(args: {
-    organizationId: string;
-    userId: string;
-    traceId: string;
-    modelId: string;
-    providerType: string;
-    status: "success" | "error";
-    latencyMs: number;
-    promptTokens: number;
-    completionTokens: number;
-    totalTokens: number;
-    error?: string;
-  }): void {
-    if (!this.logsRepo) return;
-    try {
-      const isError = args.status === "error";
-      const body = isError
-        ? `AI Assistant chat failed for ${args.modelId} (${args.providerType})` +
-          (args.error ? `: ${args.error}` : "")
-        : `AI Assistant chat ${args.modelId} (${args.providerType}) ok in ` +
-          `${args.latencyMs}ms — ${args.totalTokens} tokens`;
-      const logAttributes: Record<string, string> = {
-        "gen_ai.operation.name": "chat",
-        "gen_ai.request.model": args.modelId,
-        "gen_ai.system": args.providerType,
-        "ai_obs.status": args.status,
-        "ai_obs.user_id": args.userId,
-        "gen_ai.usage.input_tokens": String(args.promptTokens),
-        "gen_ai.usage.output_tokens": String(args.completionTokens),
-        "gen_ai.usage.total_tokens": String(args.totalTokens),
-        "ai_obs.latency_ms": String(args.latencyMs),
-      };
-      if (isError && args.error) {
-        logAttributes["exception.message"] = args.error.slice(0, 512);
-      }
-      const entry: LogEntry = {
-        timestamp: new Date(),
-        traceId: args.traceId,
-        severityText: isError ? "ERROR" : "INFO",
-        severityNumber: isError ? 17 : 9,
-        serviceName: CHAT_LOG_SERVICE,
-        body,
-        resourceAttributes: { "service.name": CHAT_LOG_SERVICE },
-        logAttributes,
-        organizationId: args.organizationId,
-      };
-      void this.logsRepo.ingest([entry]).catch(() => undefined);
-    } catch {
-      // Never let log assembly break a chat response.
-    }
-  }
 
   /**
    * Collect telemetry context and serialize it into the system prompt section.
@@ -347,47 +275,6 @@ export class ChatController {
     provider.recordUsage();
     await this.providerRepo.save(provider);
 
-    // ── AI Observability: native first-party span emit ──
-    // Record this chat completion as an ai-obs LLM span/trace. The writer masks
-    // + truncates prompt/completion previews before persistence and never throws
-    // (failure-isolated) — a span-emit error must never fail the chat response.
-    const aiObsTraceId = randomUUID().replace(/-/g, "");
-    if (this.aiObsSpanWriter) {
-      void this.aiObsSpanWriter.emitChatCompletion({
-        organizationId: req.user.organizationId,
-        traceId: aiObsTraceId,
-        spanId: randomUUID().replace(/-/g, "").slice(0, 16),
-        name: "llm.chat",
-        spanKind: "LLM",
-        // Attribute to the built-in Ask-TFO-Assistant agent (seeded in the
-        // ai-obs registry) so /signals/ai-obs/agents shows its per-agent trends.
-        agentSlug: "ask-tfo-assistant",
-        modelId: provider.getModelId(),
-        providerType: provider.getProviderType().toString(),
-        promptTokens: result.tokensUsed.prompt,
-        completionTokens: result.tokensUsed.completion,
-        totalTokens: result.tokensUsed.total,
-        latencyMs,
-        promptRaw: dto.message,
-        completionRaw: result.content,
-        userId: req.user.userId,
-        sessionId: conversation.getId(),
-      });
-    }
-    // Logs (traces + metrics are already covered by the span above).
-    this.emitChatLog({
-      organizationId: req.user.organizationId,
-      userId: req.user.userId,
-      traceId: aiObsTraceId,
-      modelId: provider.getModelId(),
-      providerType: provider.getProviderType().toString(),
-      status: "success",
-      latencyMs,
-      promptTokens: result.tokensUsed.prompt,
-      completionTokens: result.tokensUsed.completion,
-      totalTokens: result.tokensUsed.total,
-    });
-
     return {
       conversationId: conversation.getId(),
       message: {
@@ -583,48 +470,6 @@ export class ChatController {
       provider.recordUsage();
       await this.providerRepo.save(provider);
 
-      // ── AI Observability: native first-party span emit (streaming path) ──
-      // The streaming adapter yields content chunks only (no usage object), so
-      // token counts are ESTIMATED from character length (~4 chars/token). This
-      // ensures Ask-TFO-Assistant streaming chats still populate the AI-Obs
-      // traces/usage dashboards (the non-stream path emits exact tokens above).
-      const streamTraceId = randomUUID().replace(/-/g, "");
-      const estPromptTokens = Math.max(1, Math.ceil(dto.message.length / 4));
-      const estCompletionTokens = Math.max(1, Math.ceil(fullContent.length / 4));
-      if (this.aiObsSpanWriter) {
-        void this.aiObsSpanWriter.emitChatCompletion({
-          organizationId: req.user.organizationId,
-          traceId: streamTraceId,
-          spanId: randomUUID().replace(/-/g, "").slice(0, 16),
-          name: "llm.chat.stream",
-          spanKind: "LLM",
-          // Built-in Ask-TFO-Assistant agent (seeded in the ai-obs registry).
-          agentSlug: "ask-tfo-assistant",
-          modelId: provider.getModelId(),
-          providerType: provider.getProviderType().toString(),
-          promptTokens: estPromptTokens,
-          completionTokens: estCompletionTokens,
-          totalTokens: estPromptTokens + estCompletionTokens,
-          latencyMs,
-          promptRaw: dto.message,
-          completionRaw: fullContent,
-          userId: req.user.userId,
-          sessionId: conversation.getId(),
-        });
-      }
-      // Logs for the streaming chat (traces + metrics covered by the span above).
-      this.emitChatLog({
-        organizationId: req.user.organizationId,
-        userId: req.user.userId,
-        traceId: streamTraceId,
-        modelId: provider.getModelId(),
-        providerType: provider.getProviderType().toString(),
-        status: "success",
-        latencyMs,
-        promptTokens: estPromptTokens,
-        completionTokens: estCompletionTokens,
-        totalTokens: estPromptTokens + estCompletionTokens,
-      });
 
       // Send completion
       res.write(
