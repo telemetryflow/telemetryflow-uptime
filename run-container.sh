@@ -34,8 +34,8 @@
 #   ./run-container.sh -sha abc1234 -b backend  # Rebuild a specific commit (worktree)
 #
 # Images:
-#   backend  → telemetryflow/telemetryflow-platform
-#   frontend → telemetryflow/telemetryflow-viz
+#   backend  → telemetryflow/telemetryflow-uptime
+#   frontend → telemetryflow/telemetryflow-uptime-viz
 #
 # Tags generated per image:
 #   :latest, :<version>, :<version>-<commit>, :<commit>[-dirty], :demo-<YYYYMMDD>
@@ -53,8 +53,8 @@ set -euo pipefail
 # ---------------------------------------------------------------------------
 # Config
 # ---------------------------------------------------------------------------
-IMAGE_PLATFORM="telemetryflow/telemetryflow-platform"
-IMAGE_VIZ="telemetryflow/telemetryflow-viz"
+IMAGE_PLATFORM="telemetryflow/telemetryflow-uptime"
+IMAGE_VIZ="telemetryflow/telemetryflow-uptime-viz"
 VERSION="2.6.0"
 COMMIT=$(git rev-parse --short HEAD)
 COMMIT_FULL=$(git rev-parse HEAD)
