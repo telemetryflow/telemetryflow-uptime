@@ -1,9 +1,12 @@
 /**
  * LLM Mock Data - Alerts
- * TASK-11: Mock data for alerts-related AI insights
+ * Mock data for alerts-related AI insights (uptime & status-page signals).
  */
 
-import type { MockQA } from "./llm-metrics";
+export interface MockQA {
+  question: string;
+  answer: string;
+}
 
 export const ALERTS_MOCK_DATA: MockQA[] = [
   {
@@ -29,32 +32,32 @@ export const ALERTS_MOCK_DATA: MockQA[] = [
 
 | Alert | Fires | False Positive | Recommendation |
 |-------|-------|----------------|----------------|
-| \`HighCPUUsage\` | 456 | 78% | Increase threshold 70%→85% |
-| \`PodRestartLoop\` | 234 | 45% | Add 3-restart minimum |
-| \`DiskSpaceWarning\` | 189 | 92% | Change to 90% threshold |
-| \`HighMemoryUsage\` | 167 | 34% | Add rate-of-change condition |
-| \`APILatencyHigh\` | 145 | 23% | Increase window to 5min |
+| \`ResponseTimeHigh\` | 456 | 78% | Raise threshold 800ms→1200ms |
+| \`CheckTimeout\` | 234 | 45% | Require 3 consecutive failures |
+| \`SSLExpiringSoon\` | 189 | 92% | Alert at 14d instead of 30d |
+| \`MonitorDegraded\` | 167 | 34% | Add rate-of-change condition |
+| \`StatusPageDegraded\` | 145 | 23% | Increase window to 5min |
 
 ### Alert Correlation Clusters
 
-**Cluster 1**: Database Issues (correlates 89%)
-- \`DatabaseConnectionTimeout\`
-- \`HighQueryLatency\`
-- \`ConnectionPoolExhausted\`
-→ **Recommendation**: Create parent alert, suppress children
+**Cluster 1**: Monitor availability (correlates 89%)
+- \`MonitorDown\`
+- \`ResponseTimeHigh\`
+- \`CheckTimeout\`
+→ **Recommendation**: Create one parent alert per domain, suppress children
 
-**Cluster 2**: Deployment Events (correlates 94%)
-- \`PodNotReady\`
-- \`HighErrorRate\`
-- \`LatencySpike\`
-→ **Recommendation**: Suppress during deployment windows
+**Cluster 2**: Shared-host / DNS events (correlates 94%)
+- \`MonitorDown\`
+- \`ResponseTimeHigh\`
+- \`SSLHandshakeFailed\`
+→ **Recommendation**: Group monitors by domain, suppress during maintenance
 
 ### Optimization Actions
-1. Increase CPU threshold: 70% → 85% (saves 356 alerts/week)
-2. Add 3-minute evaluation window to memory alerts
-3. Create alert hierarchy for database cluster
-4. Implement deployment-aware alert suppression
-5. Convert 41% info alerts to logs-only
+1. Raise response-time threshold: 800ms → 1200ms (saves 356 alerts/week)
+2. Add 3-minute evaluation window to degraded-monitor alerts
+3. Create per-domain alert hierarchy (one parent per status page)
+4. Implement maintenance-window alert suppression
+5. Downgrade 41% of info alerts to notification-only
 
 **Expected Reduction**: 62% fewer alerts (2,847 → 1,082/week)`,
   },
@@ -64,42 +67,42 @@ export const ALERTS_MOCK_DATA: MockQA[] = [
 
 ### Active Critical Alerts: 3
 
-| Alert | Service | Duration | Assigned | Status |
+| Alert | Monitor | Duration | Assigned | Status |
 |-------|---------|----------|----------|--------|
-| DatabaseDown | postgres-primary | 12 min | @oncall-db | 🔴 Active |
-| HighErrorRate | payment-service | 8 min | @oncall-platform | 🟡 Investigating |
-| NodeNotReady | k8s-worker-07 | 5 min | @oncall-infra | 🟡 Remediation |
+| MonitorDown | telemetryflow.id | 12 min | @oncall | 🔴 Active |
+| ResponseTimeHigh | demo.telemetryflow.id | 8 min | @oncall | 🟡 Investigating |
+| SSLExpiringSoon | github.com | 5 min | @oncall | 🟡 Acknowledged |
 
 ### Alert Details
 
-#### 1. DatabaseDown
+#### 1. MonitorDown
 \`\`\`yaml
-Alert: DatabaseDown
-Service: postgres-primary
+Alert: MonitorDown
+Monitor: telemetryflow.id (HTTPS, check every 60s)
 Triggered: 12 minutes ago
-Description: Primary database not responding to health checks
-Runbook: https://runbooks.telemetryflow.id/db-failover
+Description: Last 3 checks failed (HTTP 000 / connection timeout)
+Runbook: https://docs.telemetryflow.id/uptime/monitor-down
 \`\`\`
 
-#### 2. HighErrorRate
+#### 2. ResponseTimeHigh
 \`\`\`yaml
-Alert: HighErrorRate
-Service: payment-service
-Current: 8.7% (threshold: 1%)
+Alert: ResponseTimeHigh
+Monitor: demo.telemetryflow.id
+Current: 1,840 ms (threshold: 800 ms)
 Triggered: 8 minutes ago
-Related: DatabaseDown (correlation: 0.92)
+Related: MonitorDown on telemetryflow.id (correlation: 0.88)
 \`\`\`
 
 ### Recently Resolved: 2
-| Alert | Service | Duration | Resolved |
+| Alert | Monitor | Duration | Resolved |
 |-------|---------|----------|----------|
-| ServiceUnavailable | checkout-service | 23 min | 15 min ago |
-| HighMemoryUsage | order-processor | 12 min | 23 min ago |
+| MonitorDown | demo.telemetryflow.id | 23 min | 15 min ago |
+| ResponseTimeHigh | telemetryflow.id | 12 min | 23 min ago |
 
 ### Escalation Status
-- **DatabaseDown**: Page sent, ACK'd by @john at 14:25
-- **HighErrorRate**: Investigating, no ACK yet (auto-escalate in 7 min)
-- **NodeNotReady**: Auto-remediation in progress`,
+- **MonitorDown**: Notification sent (email + Slack), ACK'd at 14:25
+- **ResponseTimeHigh**: Investigating, no ACK yet (auto-escalate in 7 min)
+- **SSLExpiringSoon**: github.com cert expires in 5 days — renewal tracked`,
   },
   {
     question: "What alerts fired during the last deployment?",

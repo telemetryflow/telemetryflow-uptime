@@ -75,10 +75,6 @@ import {
   ACCOUNT_ORGANIZATION_MOCK_DATA,
   ACCOUNT_ORGANIZATION_CONVERSATION_TITLES,
 } from "./llm-account";
-// Cache Monitoring contexts
-// Queueing Monitoring contexts
-// Pub/Sub Monitoring contexts
-// NATS Monitoring contexts
 // Extracted inline mock contexts (modularized)
 
 import type {
@@ -427,17 +423,8 @@ const MOCK_CONVERSATION_TITLES: Partial<Record<ContextType, string[]>> = {
   "account-notifications": ACCOUNT_NOTIFICATIONS_CONVERSATION_TITLES,
   "account-preferences": ACCOUNT_PREFERENCES_CONVERSATION_TITLES,
   "account-organization": ACCOUNT_ORGANIZATION_CONVERSATION_TITLES,
-  // Cache Monitoring
-  // Queueing Monitoring
-  // Pub/Sub Monitoring
-  // NATS Monitoring
-  // Kubernetes extended sub-views — reuse Kubernetes titles
-  // APM extended + Infra Host Map + AI Agents
   "ai-agents": AI_ASSISTANT_CONVERSATION_TITLES,
-  // Operations / IRM
   "alert-rule-templates": ALERT_RULES_CONVERSATION_TITLES,
-  // Network domain — reuse Network Map titles
-  // OT Industrial — reuse Network Map titles
 };
 
 function generateMockConversations(): Conversation[] {
@@ -513,10 +500,6 @@ const MOCK_AI_RESPONSES: Partial<
   "account-notifications": ACCOUNT_NOTIFICATIONS_MOCK_DATA,
   "account-preferences": ACCOUNT_PREFERENCES_MOCK_DATA,
   "account-organization": ACCOUNT_ORGANIZATION_MOCK_DATA,
-  // Cache Monitoring
-  // Queueing Monitoring
-  // Pub/Sub Monitoring
-  // NATS Monitoring
 };
 
 // Guaranteed fallback QA (mock only) — never index Partial records directly.
@@ -626,10 +609,6 @@ const ALL_MOCK_RESPONSES: {
     ...m,
     context: "account-preferences" as ContextType,
   })),
-  // Cache Monitoring
-  // Queueing Monitoring
-  // Pub/Sub Monitoring
-  // NATS Monitoring
 ];
 
 // ============================================================================
@@ -647,48 +626,24 @@ function enrichMockResponse(
   const ts = now.toISOString().replace("T", " ").substring(0, 19) + " UTC";
 
   // Context-specific icons and labels
+  // Uptime-scoped context metadata only (Uptime, Status Pages, Alerting,
+  // Notifications, AI, IAM, Tenancy, Audit, Account). Unknown contexts fall back
+  // to the generic entry below.
   const contextMeta: Record<string, { icon: string; label: string; domain: string }> = {
-    metrics: { icon: "📊", label: "Metrics Analysis", domain: "Telemetry" },
-    logs: { icon: "📋", label: "Log Analysis", domain: "Telemetry" },
-    traces: { icon: "🔗", label: "Trace Analysis", domain: "Telemetry" },
-    alerts: { icon: "🚨", label: "Alert Analysis", domain: "Monitoring" },
-    "alert-rules": { icon: "📡", label: "Alert Rule Analysis", domain: "Monitoring" },
-    "infra-overview": { icon: "🖥️", label: "Infrastructure Analysis", domain: "Infrastructure" },
-    "infra-cpu": { icon: "💻", label: "CPU Analysis", domain: "Infrastructure" },
-    "infra-memory": { icon: "🧠", label: "Memory Analysis", domain: "Infrastructure" },
-    "infra-storage": { icon: "💾", label: "Storage Analysis", domain: "Infrastructure" },
-    "infra-network": { icon: "🌐", label: "Network Analysis", domain: "Infrastructure" },
-    "kubernetes-overview": { icon: "☸️", label: "Kubernetes Overview", domain: "Kubernetes" },
-    "kubernetes-clusters": { icon: "☸️", label: "Cluster Analysis", domain: "Kubernetes" },
-    "kubernetes-namespaces": { icon: "☸️", label: "Namespace Analysis", domain: "Kubernetes" },
-    "kubernetes-nodes": { icon: "☸️", label: "Node Analysis", domain: "Kubernetes" },
-    "kubernetes-pods": { icon: "☸️", label: "Pod Analysis", domain: "Kubernetes" },
-    "kubernetes-deployments": { icon: "☸️", label: "Deployment Analysis", domain: "Kubernetes" },
-    "kubernetes-pv": { icon: "☸️", label: "PersistentVolume Analysis", domain: "Kubernetes" },
-    "kubernetes-api-server": { icon: "☸️", label: "API Server Analysis", domain: "Kubernetes" },
-    "kubernetes-coredns": { icon: "☸️", label: "CoreDNS Analysis", domain: "Kubernetes" },
-    agents: { icon: "🤖", label: "Agent Analysis", domain: "Monitoring" },
-    uptime: { icon: "⏱️", label: "Uptime Analysis", domain: "Monitoring" },
-    "status-page": { icon: "📢", label: "Status Page Analysis", domain: "Monitoring" },
-    correlations: { icon: "🔀", label: "Correlation Analysis", domain: "Telemetry" },
-    dashboard: { icon: "📈", label: "Dashboard Analysis", domain: "Platform" },
-    exemplars: { icon: "🔍", label: "Exemplar Analysis", domain: "Telemetry" },
-    "service-map": { icon: "🗺️", label: "Service Map Analysis", domain: "Monitoring" },
-    "network-map": { icon: "🕸️", label: "Network Map Analysis", domain: "Monitoring" },
-    reports: { icon: "📄", label: "Report Analysis", domain: "Platform" },
-    iam: { icon: "🔐", label: "IAM Analysis", domain: "Security" },
-    tenancy: { icon: "🏢", label: "Tenancy Analysis", domain: "Platform" },
-    "data-masking": { icon: "🎭", label: "Data Masking Analysis", domain: "Security" },
-    audit: { icon: "📜", label: "Audit Analysis", domain: "Security" },
-    retention: { icon: "🗂️", label: "Retention Analysis", domain: "Platform" },
-    subscription: { icon: "💳", label: "Subscription Analysis", domain: "Platform" },
-    "api-keys": { icon: "🔑", label: "API Key Analysis", domain: "Security" },
-    notifications: { icon: "🔔", label: "Notification Analysis", domain: "Platform" },
-    "anomaly-detection": { icon: "⚡", label: "Anomaly Analysis", domain: "AI Intelligence" },
-    "corrective-maintenance": { icon: "🔧", label: "Remediation Analysis", domain: "AI Intelligence" },
-    "predictive-maintenance": { icon: "🔮", label: "Predictive Analysis", domain: "AI Intelligence" },
-    "db-monitoring-inventory": { icon: "🗄️", label: "Database Fleet Analysis", domain: "DB Monitoring" },
-    "cost-optimization": { icon: "💰", label: "Cost Analysis", domain: "AI Intelligence" },
+    alerts: { icon: "🚨", label: "Alert Analysis", domain: "Alerting" },
+    "alert-rules": { icon: "📡", label: "Alert Rule Analysis", domain: "Alerting" },
+    "alert-rule-templates": { icon: "📋", label: "Rule Template Analysis", domain: "Alerting" },
+    uptime: { icon: "⏱️", label: "Uptime Analysis", domain: "Uptime Monitoring" },
+    "status-page": { icon: "📢", label: "Status Page Analysis", domain: "Status Pages" },
+    notifications: { icon: "🔔", label: "Notification Analysis", domain: "Notifications" },
+    "ai-assistant": { icon: "🤖", label: "AI Assistant Analysis", domain: "AI" },
+    "ai-agents": { icon: "🤖", label: "AI Agent Analysis", domain: "AI" },
+    iam: { icon: "🔐", label: "IAM Analysis", domain: "Identity & Access" },
+    tenancy: { icon: "🏢", label: "Tenancy Analysis", domain: "Multi-Tenancy" },
+    audit: { icon: "📜", label: "Audit Analysis", domain: "Audit" },
+    "system-setup": { icon: "⚙️", label: "Setup Analysis", domain: "Platform" },
+    "system-channels": { icon: "🔌", label: "Channel Analysis", domain: "Notifications" },
+    account: { icon: "👤", label: "Account Analysis", domain: "Account" },
   };
 
   const meta = contextMeta[contextType] || { icon: "📊", label: "Analysis", domain: "Platform" };

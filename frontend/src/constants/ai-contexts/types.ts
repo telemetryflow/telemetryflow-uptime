@@ -12,7 +12,7 @@
 export interface AiContextDef {
   /** Stable key — also the `ContextType` literal. Must be unique. */
   contextType: string;
-  /** Grouping module (telemetry, kubernetes, network, database, …). */
+  /** Grouping module (uptime, status-page, alerts, notifications, iam, tenancy, audit, account, …). */
   module: string;
   /** Chat context-badge label (mirrors the old CONTEXT_TYPES label). */
   label: string;
@@ -22,13 +22,13 @@ export interface AiContextDef {
   icon: string;
   /**
    * Code-level enable flag. `false` hides the context from the picker
-   * (`getTaggableContexts`) and signals the backend has no collector/route yet.
+   * (`getTaggableContexts`) and signals the backend has no route yet.
    * Every currently-taggable context is `true`.
    */
   enabled: boolean;
   /**
-   * Optional left-nav label override (e.g. Kubernetes uses "K8s …" in the nav
-   * but "K8S …" in the badge). Defaults to `label`.
+   * Optional left-nav label override (when the nav wording differs from the
+   * chat badge label). Defaults to `label`.
    */
   navLabel?: string;
   /**
