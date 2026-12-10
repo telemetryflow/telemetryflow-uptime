@@ -1,6 +1,8 @@
 import { Injectable, Inject, Logger } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { ConfigService } from "@nestjs/config";
+import { InjectDataSource } from "@nestjs/typeorm";
+import { DataSource } from "typeorm";
 import {
   IAlertRuleRepository,
   ALERT_RULE_REPOSITORY,
@@ -37,6 +39,7 @@ export class AlertEvaluationScheduler {
     private readonly alertInstanceRepository: IAlertInstanceRepository,
     private readonly notificationChannelService: NotificationChannelService,
     private readonly clickhouseService: ClickHouseService,
+    @InjectDataSource() private readonly dataSource: DataSource,
     @Inject(ALERT_SNAPSHOT_SERVICE)
     private readonly snapshotService: IAlertSnapshotService,
     // Auto-RCA / auto-postmortem are decoupled: the scheduler publishes
@@ -348,270 +351,256 @@ export class AlertEvaluationScheduler {
   }
 
   /**
-   * Execute the rule's query against the telemetry data source.
-   * Returns a map of metric names to their current values.
+   * Execute the rule's query against its data source and return the current
+   * value of every condition metric.
    *
-   * Query execution pipeline:
-   * - TFQL queries → ClickHouse log counts
-   * - PromQL-style queries → ClickHouse metrics (via TFO-Agents)
-   * - Metric queries → ClickHouse metrics table
+   * TFO-Uptime rules are condition-based and scoped to two targets:
+   * - `uptime`      → ClickHouse `uptime_checks` (monitor check results)
+   * - `status-page` → PostgreSQL `status_pages` / `status_page_incidents`
+   *
+   * A metric with no real data in the window is left ABSENT (never fabricated)
+   * so a rule can never fire on synthetic signal.
    */
   private async executeRuleQuery(
     rule: AlertRule,
     dynamicLabels: Record<string, string> = {},
   ): Promise<Record<string, number>> {
-    const queryLanguage = rule.getQueryLanguage();
-    const queryString = rule.getQueryString();
-    const conditions = rule.getConditions();
-
-    // Build values map from rule conditions
     const values: Record<string, number> = {};
 
-    // Default source context for EVERY rule family: without a label the
-    // Operations event feed renders 'Alert fired on unknown'. The rule name
-    // is the only always-available context (uptime rules refine it further
-    // with the monitor label below).
+    // Default source context for EVERY rule: the rule name is the only
+    // always-available context (target-specific queries refine it below with
+    // the monitor / status-page label).
     dynamicLabels["source"] = rule.getName();
 
-    if (queryLanguage === "tfql" && queryString) {
-      // TFQL: Execute log count query against ClickHouse. `null` means the query
-      // ERRORED (not a genuine zero) → leave the metric ABSENT so a `<`/`<=`/`==`
-      // comparator cannot FALSE-FIRE on a failed query (AlertCondition.evaluate
-      // returns false for absent values). A real count of 0 is still applied, so
-      // dead-service "< X" rules can still fire on genuine silence.
-      const logCount = await this.executeTfqlQuery(queryString, rule);
-      if (logCount !== null) {
-        for (const condition of conditions) {
-          values[condition.metric] = logCount;
-        }
-      }
-    } else if (queryLanguage === "promql" && queryString) {
-      // PromQL-style queries executed against ClickHouse metrics (TFO-Agents).
-      // `null` means no data in the window OR a query error → leave the metric
-      // ABSENT (never fabricate 0) so the rule cannot fire on synthetic signal,
-      // matching the condition-metric path (queryLatestMetricValue).
-      const metricValue = await this.executePromqlQuery(queryString, rule);
-      if (metricValue !== null) {
-        for (const condition of conditions) {
-          values[condition.metric] = metricValue;
-        }
-      }
-    } else if (
-      queryLanguage === "condition" &&
-      rule.getQueryTarget() === "uptime"
-    ) {
-      // Uptime condition rules (e.g., ssl_days_remaining < 30):
-      // Query real ClickHouse data per monitor and evaluate each one separately.
-      // Returns one value per monitor that violates the condition.
-      await this.executeUptimeConditionQuery(rule, values, dynamicLabels);
+    const target = rule.getQueryTarget() || rule.getSourceType() || "uptime";
+
+    if (target === "uptime") {
+      await this.executeUptimeMetrics(rule, values, dynamicLabels);
+    } else if (target === "status-page") {
+      await this.executeStatusPageMetrics(rule, values, dynamicLabels);
     } else {
-      // Default: condition-based rules. Source each condition's metric from
-      // REAL ClickHouse data (never fabricate — the old generateSampleMetricValue
-      // path produced RANDOM values that crossed thresholds every minute and
-      // spawned phantom alert instances + snapshot SVGs with zero real signal).
-      // If a condition's metric has no data in the window, it is left ABSENT so
-      // rule.evaluate() cannot fire on it — preserving the "no synthetic firing"
-      // guarantee while still letting rules trigger on genuine metric data.
-      let sourced = 0;
-      for (const condition of conditions) {
-        const value = await this.queryLatestMetricValue(rule, condition.metric);
-        if (value !== null) {
-          values[condition.metric] = value;
-          sourced++;
-        }
-      }
-      if (sourced === 0) {
-        this.logger.debug(
-          `[SKIPPED] Rule "${rule.getName()}" — no real metric data for its ` +
-            `conditions (language=${queryLanguage || "none"}, target=${rule.getQueryTarget() || "none"}); ` +
-            `rule cannot fire on synthetic data.`,
-        );
-      } else {
-        this.logger.debug(
-          `[REAL] Rule "${rule.getName()}" sourced ${sourced}/${conditions.length} ` +
-            `condition metric(s) from ClickHouse.`,
-        );
-      }
+      this.logger.warn(
+        `[SKIPPED] Rule "${rule.getName()}" has unsupported target "${target}" — ` +
+          `TFO-Uptime evaluates only "uptime" and "status-page" rules.`,
+      );
     }
 
     return values;
   }
 
   /**
-   * Execute a TFQL query to count matching log entries.
-   * Queries ClickHouse for logs within the rule's time window.
+   * Evaluate uptime metrics from ClickHouse `uptime_checks`.
+   *
+   * Supported condition metrics (each computed per monitor; the worst monitor
+   * drives the value and is exposed via the `monitor` / `monitor_id` labels):
+   * - `uptime_monitors_down`        monitors whose latest check failed (count)
+   * - `uptime_availability_percent` lowest availability (%) in the window
+   * - `uptime_response_time_ms`     slowest average response time (ms)
+   * - `ssl_days_remaining`          fewest days until a certificate expires
    */
-  private async executeTfqlQuery(
-    queryString: string,
+  private async executeUptimeMetrics(
     rule: AlertRule,
-  ): Promise<number | null> {
-    try {
-      // Execute TFQL query as log count against ClickHouse
-      // Parse time window from rule (default: last 5 minutes)
-      const timeWindow = rule.getTimeWindow() || 5;
-      const endTime = new Date();
-      const startTime = new Date(endTime.getTime() - timeWindow * 60 * 1000);
+    values: Record<string, number>,
+    dynamicLabels: Record<string, string>,
+  ): Promise<void> {
+    const conditions = rule.getConditions();
+    const wanted = new Set(conditions.map((c) => c.metric));
+    const orgId = rule.getOrganizationId();
+    const table = this.clickhouseService.qualifyTable("uptime_checks");
+    const windowMinutes = Math.max(rule.getTimeWindow() || 5, 5);
 
-      // Honor the rule's TFQL filter — extract the structured predicates the
-      // queryLogs() helper understands so the count reflects what the rule
-      // actually matches, NOT the org's entire log volume. Without this, a logs
-      // rule counts every log in the window and its threshold never means what
-      // the author intended (it over-fires / never matches the real subset).
-      const filters = this.parseTfqlFilters(queryString);
-      // Use a SQL count() (not a LIMITed row fetch) so the count is not capped —
-      // a logs.length on queryLogs({ limit }) saturates and a threshold above the
-      // limit could never be exceeded.
-      const count = await this.clickhouseService.countLogs({
-        startTime,
-        endTime,
-        organization_id: rule.getOrganizationId(),
-        ...(filters.service_name
-          ? { service_name: filters.service_name }
-          : {}),
-        ...(filters.severity ? { severity: filters.severity } : {}),
-        ...(filters.trace_id ? { trace_id: filters.trace_id } : {}),
-      });
+    const needsWindowStats =
+      wanted.has("uptime_monitors_down") ||
+      wanted.has("uptime_availability_percent") ||
+      wanted.has("uptime_response_time_ms");
 
-      this.logger.debug(
-        `TFQL query for rule "${rule.getName()}" returned ${count} logs ` +
-          `(filters: ${JSON.stringify(filters)})`,
-      );
+    if (needsWindowStats) {
+      try {
+        const client = this.clickhouseService.getClient();
+        const result = await client.query({
+          query: `
+            SELECT
+              monitor_id,
+              any(monitor_name) AS monitor_name,
+              count() AS total_checks,
+              countIf(status = 'success') AS ok_checks,
+              avgIf(response_time, status = 'success') AS avg_response_ms,
+              argMax(toString(status), checked_at) AS last_status
+            FROM ${table}
+            WHERE organization_id = {orgId:String}
+              AND checked_at >= now64(3) - INTERVAL {windowMinutes:UInt32} MINUTE
+            GROUP BY monitor_id
+          `,
+          query_params: { orgId, windowMinutes },
+          format: "JSONEachRow",
+        });
+        const rows = (await result.json()) as Array<{
+          monitor_id: string;
+          monitor_name: string;
+          total_checks: string | number;
+          ok_checks: string | number;
+          avg_response_ms: string | number | null;
+          last_status: string;
+        }>;
 
-      return count;
-    } catch (error) {
-      this.logger.error(
-        `Failed to execute TFQL query for rule "${rule.getName()}": ${error.message}`,
-      );
-      return null; // errored query → no-data, never a fabricated 0 that could false-fire
+        if (rows.length > 0) {
+          const label = (r: { monitor_id: string; monitor_name: string }) => {
+            dynamicLabels["monitor"] = r.monitor_name || r.monitor_id;
+            dynamicLabels["monitor_id"] = r.monitor_id;
+          };
+
+          if (wanted.has("uptime_monitors_down")) {
+            const down = rows.filter((r) => r.last_status !== "success");
+            values["uptime_monitors_down"] = down.length;
+            if (down.length > 0) label(down[0]);
+          }
+
+          if (wanted.has("uptime_availability_percent")) {
+            const scored = rows
+              .filter((r) => Number(r.total_checks) > 0)
+              .map((r) => ({
+                row: r,
+                pct: (Number(r.ok_checks) / Number(r.total_checks)) * 100,
+              }))
+              .sort((a, b) => a.pct - b.pct);
+            if (scored.length > 0) {
+              values["uptime_availability_percent"] =
+                Math.round(scored[0].pct * 1000) / 1000;
+              label(scored[0].row);
+            }
+          }
+
+          if (wanted.has("uptime_response_time_ms")) {
+            const timed = rows
+              .filter((r) => r.avg_response_ms !== null && r.avg_response_ms !== undefined)
+              .map((r) => ({ row: r, ms: Number(r.avg_response_ms) }))
+              .filter((x) => Number.isFinite(x.ms))
+              .sort((a, b) => b.ms - a.ms);
+            if (timed.length > 0) {
+              values["uptime_response_time_ms"] = Math.round(timed[0].ms);
+              label(timed[0].row);
+            }
+          }
+        }
+      } catch (err: any) {
+        this.logger.error(
+          `Failed to query uptime window stats for rule "${rule.getName()}": ${err.message}`,
+        );
+      }
+    }
+
+    if (wanted.has("ssl_days_remaining")) {
+      try {
+        const client = this.clickhouseService.getClient();
+        // Latest min ssl_days_remaining per monitor (last 25h, ssl checks only).
+        const result = await client.query({
+          query: `
+            SELECT
+              monitor_id,
+              any(monitor_name) AS monitor_name,
+              min(ssl_days_remaining) AS min_ssl_days
+            FROM ${table}
+            WHERE organization_id = {orgId:String}
+              AND checked_at >= now64(3) - INTERVAL 25 HOUR
+              AND ssl_days_remaining >= 0
+            GROUP BY monitor_id
+            ORDER BY min_ssl_days ASC
+          `,
+          query_params: { orgId },
+          format: "JSONEachRow",
+        });
+        const rows = (await result.json()) as Array<{
+          monitor_id: string;
+          monitor_name: string;
+          min_ssl_days: string | number;
+        }>;
+        if (rows.length > 0) {
+          // The worst (minimum) value across all monitors drives the rule.
+          values["ssl_days_remaining"] = Number(rows[0].min_ssl_days);
+          dynamicLabels["monitor"] = rows[0].monitor_name || rows[0].monitor_id;
+          dynamicLabels["monitor_id"] = rows[0].monitor_id;
+        }
+      } catch (err: any) {
+        this.logger.error(
+          `Failed to query uptime SSL data for rule "${rule.getName()}": ${err.message}`,
+        );
+      }
+    }
+
+    for (const metric of wanted) {
+      if (!(metric in values)) {
+        this.logger.debug(
+          `[NO-DATA] Uptime metric "${metric}" for rule "${rule.getName()}" has no ` +
+            `data in the window (or is unsupported) — not evaluated.`,
+        );
+      }
     }
   }
 
   /**
-   * Extract the structured predicates that clickhouseService.queryLogs() supports
-   * (service_name / severity / trace_id) from a TFQL string such as
-   * `service_name="api" severity="error"` or `FETCH logs WHERE service = 'api'`.
-   * Predicates queryLogs cannot yet express are ignored for now (full TFQL
-   * execution is a later wave) — so an unrecognized query safely degrades to the
-   * previous behaviour (time-window count) rather than crashing.
+   * Evaluate status-page metrics from PostgreSQL.
+   *
+   * Supported condition metrics:
+   * - `status_page_open_incidents`  unresolved, non-maintenance incidents
+   * - `status_page_outage_pages`    status pages reporting partial/major outage
    */
-  private parseTfqlFilters(query: string): {
-    service_name?: string;
-    severity?: string;
-    trace_id?: string;
-  } {
-    const out: {
-      service_name?: string;
-      severity?: string;
-      trace_id?: string;
-    } = {};
-    if (!query) return out;
-    const grab = (key: string): string | undefined => {
-      const m = query.match(
-        new RegExp(`\\b${key}\\s*[:=]{1,2}\\s*['"]?([\\w.\\-]+)['"]?`, "i"),
-      );
-      return m?.[1];
-    };
-    out.service_name = grab("service_name") ?? grab("service");
-    out.severity =
-      grab("severity_text") ?? grab("severity") ?? grab("level");
-    out.trace_id = grab("trace_id");
-    return out;
-  }
-
-  /**
-   * Execute a PromQL-style query against ClickHouse metrics (via TFO-Agents).
-   * Note: TFO-Agents replaces Prometheus for metric storage and querying.
-   */
-  private async executePromqlQuery(
-    queryString: string,
+  private async executeStatusPageMetrics(
     rule: AlertRule,
-  ): Promise<number | null> {
+    values: Record<string, number>,
+    dynamicLabels: Record<string, string>,
+  ): Promise<void> {
+    const wanted = new Set(rule.getConditions().map((c) => c.metric));
+    const orgId = rule.getOrganizationId();
+
     try {
-      // Execute metric query against ClickHouse
-      // Parse time window from rule (default: last 5 minutes)
-      const timeWindow = rule.getTimeWindow() || 5;
-      const endTime = new Date();
-      const startTime = new Date(endTime.getTime() - timeWindow * 60 * 1000);
-
-      // Extract metric name from query string (simplified parsing)
-      // For production, implement proper PromQL parser
-      const metricNameMatch = queryString.match(/^([a-zA-Z_][a-zA-Z0-9_:]*)/);
-      const metricName = metricNameMatch ? metricNameMatch[1] : undefined;
-
-      // Query metrics within time window
-      const metrics = await this.clickhouseService.queryMetrics({
-        startTime,
-        endTime,
-        metric_name: metricName,
-        organization_id: rule.getOrganizationId(),
-        limit: 1000,
-      });
-
-      // Return latest value or average. No data in the window → `null` (absent),
-      // never a fabricated 0 that could false-fire a `<`/`<=`/`==` rule.
-      if (metrics.length === 0) {
-        return null;
+      if (wanted.has("status_page_open_incidents")) {
+        const rows: Array<{ title: string; page_name: string }> =
+          await this.dataSource.query(
+            `SELECT i.title AS title, sp.name AS page_name
+               FROM status_page_incidents i
+               JOIN status_pages sp ON sp.id = i.status_page_id
+              WHERE i.organization_id = $1
+                AND i.is_scheduled_maintenance = false
+                AND i.resolved_at IS NULL
+                AND i.status::text NOT IN ('resolved', 'completed')
+              ORDER BY i.started_at DESC`,
+            [orgId],
+          );
+        values["status_page_open_incidents"] = rows.length;
+        if (rows.length > 0) {
+          dynamicLabels["status_page"] = rows[0].page_name;
+          dynamicLabels["incident"] = rows[0].title;
+        }
       }
 
-      // Use the latest metric value
-      const latestMetric = metrics[metrics.length - 1];
-      const value = latestMetric.value;
-
-      this.logger.debug(
-        `PromQL-style query for rule "${rule.getName()}" returned value: ${value}`,
-      );
-
-      return value;
-    } catch (error) {
+      if (wanted.has("status_page_outage_pages")) {
+        const rows: Array<{ name: string }> = await this.dataSource.query(
+          `SELECT name
+             FROM status_pages
+            WHERE organization_id = $1
+              AND deleted_at IS NULL
+              AND overall_status::text IN ('partial_outage', 'major_outage')
+            ORDER BY name`,
+          [orgId],
+        );
+        values["status_page_outage_pages"] = rows.length;
+        if (rows.length > 0) dynamicLabels["status_page"] = rows[0].name;
+      }
+    } catch (err: any) {
       this.logger.error(
-        `Failed to execute PromQL query for rule "${rule.getName()}": ${error.message}`,
+        `Failed to query status-page metrics for rule "${rule.getName()}": ${err.message}`,
       );
-      return null; // errored query → no-data, never a fabricated 0 that could false-fire
+    }
+
+    for (const metric of wanted) {
+      if (!(metric in values)) {
+        this.logger.debug(
+          `[NO-DATA] Status-page metric "${metric}" for rule "${rule.getName()}" is unsupported or errored — not evaluated.`,
+        );
+      }
     }
   }
 
-  /**
-   * Query the latest REAL value of a metric from ClickHouse for a rule's
-   * condition, over the rule's time window (default 5m). Returns `null` when no
-   * data exists (or on query failure) so callers can SKIP the condition instead
-   * of fabricating a value — the alert never fires on synthetic signal.
-   */
-  private async queryLatestMetricValue(
-    rule: AlertRule,
-    metricName: string,
-  ): Promise<number | null> {
-    if (!metricName) return null;
-    try {
-      const timeWindow = rule.getTimeWindow() || 5;
-      const endTime = new Date();
-      const startTime = new Date(endTime.getTime() - timeWindow * 60 * 1000);
-
-      const metrics = await this.clickhouseService.queryMetrics({
-        startTime,
-        endTime,
-        metric_name: metricName,
-        organization_id: rule.getOrganizationId(),
-        limit: 1000,
-      });
-
-      if (!metrics || metrics.length === 0) return null;
-
-      // queryMetrics returns rows ordered ascending by time — latest wins
-      // (mirrors executePromqlQuery).
-      const value = metrics[metrics.length - 1].value;
-      this.logger.debug(
-        `Condition metric "${metricName}" for rule "${rule.getName()}" = ${value}`,
-      );
-      return value;
-    } catch (error) {
-      this.logger.error(
-        `Failed to query metric "${metricName}" for rule "${rule.getName()}": ${
-          error instanceof Error ? error.message : "unknown"
-        }`,
-      );
-      return null; // treat failure as no-data — never fabricate
-    }
-  }
 
   /**
    * Send firing notifications for a triggered alert.
@@ -901,85 +890,6 @@ export class AlertEvaluationScheduler {
         return value * 86400 * 1000;
       default:
         return 300000;
-    }
-  }
-
-  /**
-   * Execute uptime condition rules by querying ClickHouse uptime_checks.
-   * For each monitor with SSL data below threshold, injects the monitor
-   * as a label and the actual SSL days as the metric value.
-   *
-   * Populates `values` with the WORST (minimum) ssl_days_remaining across
-   * all monitors for the first failing condition — the caller evaluates
-   * shouldTrigger from this. Per-monitor instances are handled separately
-   * by the multi-series trigger path.
-   */
-  private async executeUptimeConditionQuery(
-    rule: AlertRule,
-    values: Record<string, number>,
-    dynamicLabels: Record<string, string> = {},
-  ): Promise<void> {
-    const uptimeChecksTable = this.clickhouseService.qualifyTable("uptime_checks");
-    const orgId = rule.getOrganizationId();
-    const conditions = rule.getConditions();
-
-    for (const condition of conditions) {
-      if (condition.metric === "ssl_days_remaining") {
-        try {
-          const client = this.clickhouseService.getClient();
-          // Get latest min ssl_days_remaining per monitor (last 25h, ssl checks only)
-          // Also fetch monitor_name so it can be used in annotation templates.
-          const result = await client.query({
-            query: `
-              SELECT
-                monitor_id,
-                any(monitor_name) AS monitor_name,
-                min(ssl_days_remaining) AS min_ssl_days
-              FROM ${uptimeChecksTable}
-              WHERE organization_id = {orgId:String}
-                AND checked_at >= now64(3) - INTERVAL 25 HOUR
-                AND ssl_days_remaining >= 0
-              GROUP BY monitor_id
-              ORDER BY min_ssl_days ASC
-            `,
-            query_params: { orgId },
-            format: "JSONEachRow",
-          });
-          const rows = (await result.json()) as Array<{
-            monitor_id: string;
-            monitor_name: string;
-            min_ssl_days: string | number;
-          }>;
-
-          if (rows.length > 0) {
-            // Use the worst (minimum) value across all monitors for condition evaluation
-            const worstRow = rows[0];
-            const minVal = Number(worstRow.min_ssl_days);
-            values[condition.metric] = minVal;
-            // Populate dynamic labels so {{ $labels.monitor }} resolves correctly
-            dynamicLabels["monitor"] = worstRow.monitor_name || worstRow.monitor_id;
-            dynamicLabels["monitor_id"] = worstRow.monitor_id;
-            this.logger.debug(
-              `Uptime SSL condition for rule "${rule.getName()}": ` +
-                `min_ssl_days=${minVal} on monitor "${dynamicLabels["monitor"]}"`,
-            );
-          } else {
-            // No uptime SSL data — default to a safe high value so rule doesn't trigger
-            values[condition.metric] = 999;
-          }
-        } catch (err: any) {
-          this.logger.error(
-            `Failed to query uptime SSL data for rule "${rule.getName()}": ${err.message}`,
-          );
-          values[condition.metric] = 999;
-        }
-      } else {
-        // Other uptime metrics — no synthetic data. Skip so the rule cannot
-        // fire on made-up values (same policy as the condition fallback).
-        this.logger.debug(
-          `[SKIPPED] Uptime metric "${condition.metric}" for rule "${rule.getName()}" has no real query implementation — no value evaluated.`,
-        );
-      }
     }
   }
 

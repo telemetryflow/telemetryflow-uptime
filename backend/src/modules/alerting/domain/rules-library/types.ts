@@ -6,24 +6,19 @@ export type AlertSeverity = "critical" | "warning" | "info";
 
 /**
  * Alert source type enumeration
- * Defines the data source for alert rules
+ * Defines the data source for alert rules (TFO-Uptime scope).
  */
 export enum AlertSourceType {
-  PROMETHEUS = "prometheus",
-  TFO_AGENT = "tfo-agent",
-  TFO_COLLECTOR = "tfo-collector",
+  UPTIME = "uptime",
+  STATUS_PAGE = "status-page",
   CUSTOM = "custom",
 }
 
 /**
- * Query language for alert conditions
+ * Query language for alert conditions — only condition-based rules.
  */
 export enum QueryLanguage {
   CONDITION = "condition",
-  TFQL = "tfql",
-  PROMQL = "promql",
-  ELASTICSEARCH = "elasticsearch",
-  SQL = "sql",
 }
 
 export type ConditionOperator =
@@ -56,89 +51,12 @@ export type ConditionAggregation =
  * Alert rule category enumeration
  */
 export enum RuleCategory {
-  // Host & Infrastructure
-  HOST_HARDWARE = "host-hardware",
-  PROMETHEUS = "prometheus",
-  SMART_DEVICE = "smart-device",
-
-  // Containers & Orchestration
-  DOCKER = "docker",
-  KUBERNETES = "kubernetes",
-  NOMAD = "nomad",
-  ALERTMANAGER = "alertmanager",
-  ETCD = "etcd",
-
-  // Databases
-  MYSQL = "mysql",
-  MARIADB = "mariadb",
-  PERCONA = "percona",
-  POSTGRESQL = "postgresql",
-  MONGODB = "mongodb",
-  REDIS = "redis",
-  ELASTICSEARCH = "elasticsearch",
-  CLICKHOUSE = "clickhouse",
-  CASSANDRA = "cassandra",
-  SQLITE3 = "sqlite3",
-  QUERY_ANALYTICS = "query-analytics",
-  TIMESCALEDB = "timescaledb",
-  COCKROACHDB = "cockroachdb",
-  MSSQL = "mssql",
-  DYNAMODB = "dynamodb",
-  AURORA = "aurora",
-  RDS_MYSQL = "rds-mysql",
-  RDS_POSTGRESQL = "rds-postgresql",
-  MONGODB_ATLAS = "mongodb-atlas",
-
-  // Cache
-  VALKEY = "valkey",
-  MEMCACHE = "memcache",
-
-  // Message Queues
-  RABBITMQ = "rabbitmq",
-  KAFKA = "kafka",
-  NATS = "nats",
-  PULSAR = "pulsar",
-  CONFLUENT_KAFKA = "confluent-kafka",
-  MQTT = "mqtt",
-  NATS_JETSTREAM = "nats-jetstream",
-  PUBSUB = "pubsub",
-
-  // Web Servers & Proxies
-  NGINX = "nginx",
-  APACHE = "apache",
-  HAPROXY = "haproxy",
-  TRAEFIK = "traefik",
-
-  // Network & Security
-  BLACKBOX = "blackbox",
+  // Uptime monitors
+  UPTIME = "uptime",
   SSL_TLS = "ssl-tls",
-  DNS = "dns",
 
-  // Storage
-  CEPH = "ceph",
-  MINIO = "minio",
-  ZFS = "zfs",
-
-  // Observability
-  LOKI = "loki",
-  THANOS = "thanos",
-  GRAFANA = "grafana",
-  OPENTELEMETRY = "opentelemetry",
-
-  // TelemetryFlow Platform
-  TFO_AGENT = "tfo-agent",
-  TFO_COLLECTOR = "tfo-collector",
-
-  // Windows
-  WINDOWS = "windows",
-
-  // VMware
-  VMWARE = "vmware",
-
-  // Application Runtime
-  JVM = "jvm",
-  PHP_FPM = "php-fpm",
-  NODEJS = "nodejs",
+  // Status pages
+  STATUS_PAGE = "status-page",
 }
 
 /**
@@ -174,10 +92,6 @@ export interface AlertRuleTemplate {
   // Query configuration
   sourceType: AlertSourceType;
   queryLanguage?: QueryLanguage;
-  tfqlQuery?: string;
-
-  // Prometheus query (for reference)
-  promql?: string;
 
   // Source reference
   source?: {
@@ -218,74 +132,24 @@ export interface AlertRuleCategory {
 }
 
 /**
- * Default threshold values for common metrics
+ * Default threshold values for common uptime / status-page metrics
  */
 export const DefaultThresholds = {
-  // CPU
-  CPU_USAGE_WARNING: 80,
-  CPU_USAGE_CRITICAL: 90,
-  CPU_LOAD_WARNING: 0.8,
-  CPU_LOAD_CRITICAL: 1.0,
+  // Availability (%)
+  AVAILABILITY_WARNING_PERCENT: 99.9,
+  AVAILABILITY_CRITICAL_PERCENT: 99,
 
-  // Memory
-  MEMORY_USAGE_WARNING: 80,
-  MEMORY_USAGE_CRITICAL: 90,
-  SWAP_USAGE_WARNING: 50,
-  SWAP_USAGE_CRITICAL: 80,
+  // Response time (ms)
+  RESPONSE_TIME_WARNING_MS: 1000,
+  RESPONSE_TIME_CRITICAL_MS: 3000,
 
-  // Disk
-  DISK_USAGE_WARNING: 80,
-  DISK_USAGE_CRITICAL: 90,
-  DISK_INODE_WARNING: 80,
-  DISK_INODE_CRITICAL: 90,
-  DISK_IO_UTIL_WARNING: 80,
-  DISK_IO_UTIL_CRITICAL: 90,
-
-  // Network
-  NETWORK_ERROR_RATE_WARNING: 1,
-  NETWORK_ERROR_RATE_CRITICAL: 5,
-  NETWORK_PACKET_DROP_WARNING: 1,
-  NETWORK_PACKET_DROP_CRITICAL: 5,
-
-  // HTTP
-  HTTP_ERROR_RATE_WARNING: 1,
-  HTTP_ERROR_RATE_CRITICAL: 5,
-  HTTP_LATENCY_WARNING_MS: 500,
-  HTTP_LATENCY_CRITICAL_MS: 1000,
-
-  // Database
-  DB_CONNECTION_USAGE_WARNING: 80,
-  DB_CONNECTION_USAGE_CRITICAL: 90,
-  DB_REPLICATION_LAG_WARNING_SEC: 30,
-  DB_REPLICATION_LAG_CRITICAL_SEC: 60,
-
-  // Container
-  CONTAINER_CPU_WARNING: 80,
-  CONTAINER_CPU_CRITICAL: 90,
-  CONTAINER_MEMORY_WARNING: 80,
-  CONTAINER_MEMORY_CRITICAL: 90,
-
-  // SSL
+  // SSL (days until expiry)
   SSL_EXPIRY_WARNING_DAYS: 30,
   SSL_EXPIRY_CRITICAL_DAYS: 7,
 
-  // TFO-Agent
-  AGENT_HEARTBEAT_MISSING_WARNING_SEC: 60,
-  AGENT_HEARTBEAT_MISSING_CRITICAL_SEC: 300,
-  AGENT_RESPONSE_TIME_WARNING_MS: 500,
-  AGENT_RESPONSE_TIME_CRITICAL_MS: 2000,
-
-  // TFO-Collector (OTEL)
-  COLLECTOR_DROPPED_SPANS_WARNING: 10,
-  COLLECTOR_DROPPED_SPANS_CRITICAL: 100,
-  COLLECTOR_DROPPED_METRICS_WARNING: 10,
-  COLLECTOR_DROPPED_METRICS_CRITICAL: 100,
-  COLLECTOR_DROPPED_LOGS_WARNING: 10,
-  COLLECTOR_DROPPED_LOGS_CRITICAL: 100,
-  COLLECTOR_QUEUE_SIZE_WARNING: 80,
-  COLLECTOR_QUEUE_SIZE_CRITICAL: 95,
-  COLLECTOR_EXPORT_FAILURE_WARNING: 5,
-  COLLECTOR_EXPORT_FAILURE_CRITICAL: 20,
+  // Status page
+  OPEN_INCIDENTS_WARNING: 1,
+  OPEN_INCIDENTS_CRITICAL: 3,
 } as const;
 
 /**

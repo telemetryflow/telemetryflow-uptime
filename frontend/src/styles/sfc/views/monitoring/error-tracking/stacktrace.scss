@@ -1,0 +1,64 @@
+/**
+ * Error Tracking — stacktrace frame list (view-specific, theme-neutral slate).
+ */
+
+.error-exception-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.error-exception-type {
+  font-weight: 700;
+  color: #ef4444;
+  font-family: Inter, monospace;
+}
+
+.error-exception-msg {
+  font-size: 13px;
+  color: rgba(148, 163, 184, 0.95);
+  word-break: break-word;
+}
+
+.error-frames {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.error-frame {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border-left: 2px solid transparent;
+  font-family: Inter, monospace;
+  font-size: 12px;
+  background: rgba(148, 163, 184, 0.05);
+}
+
+.error-frame--app {
+  border-left-color: #6366f1;
+  background: rgba(99, 102, 241, 0.08);
+}
+
+.error-frame__fn {
+  font-weight: 600;
+  color: inherit;
+}
+
+.error-frame__mod {
+  color: rgba(148, 163, 184, 0.9);
+}
+
+.error-frame__loc {
+  color: rgba(148, 163, 184, 0.7);
+  margin-left: auto;
+}

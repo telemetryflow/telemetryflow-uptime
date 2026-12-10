@@ -1,0 +1,8 @@
+/* Force pagination right spacing */
+.table-content :deep(.n-data-table .n-data-table-pagination) {
+  padding-right: 25px !important;
+}
+
+h2 {
+  margin-bottom: 16px;
+}

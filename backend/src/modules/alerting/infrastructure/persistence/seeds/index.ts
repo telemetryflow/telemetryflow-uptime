@@ -4,7 +4,7 @@
  * Aggregates all alerting seed classes in execution order.
  * Each category lives in its own file:
  *
- *   01-AlertRulesSeed.ts           → Infrastructure + SSL certificate alert rules
+ *   01-AlertRulesSeed.ts           → Uptime / SSL / Status Page default alert rules
  *   02-NotificationChannelsSeed.ts → Default notification channels (all types)
  *   03-AlertInstancesSeed.ts       → Sample firing instances (mock mode only)
  */

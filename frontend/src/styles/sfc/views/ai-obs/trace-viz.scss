@@ -1,0 +1,14 @@
+/**
+ * AiObsTraceViz — trace visualization (Waterfall + Flame + Stack Traces) used by
+ * the trace detail page and the Playground completion popup's "Traces" tab.
+ *
+ * The section cards were rendering flush against each other ("terlalu mepet")
+ * inside the popup tab, so stack them with a consistent vertical rhythm and give
+ * the viz a little top breathing room away from the tab-rail.
+ */
+.ai-obs-trace-viz {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 12px;
+}

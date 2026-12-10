@@ -1,0 +1,40 @@
+.status-grid {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+
+.status-table-vertical {
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 400px;
+
+  td {
+    padding: 6px 16px;
+    text-align: center;
+    width: 50%;
+  }
+
+  .status-label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--n-text-color-3);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding-top: 12px;
+    padding-bottom: 4px;
+  }
+
+  .status-value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--n-text-color);
+    padding-top: 0;
+    padding-bottom: 8px;
+
+    &.error {
+      color: #ef4444;
+    }
+  }
+}

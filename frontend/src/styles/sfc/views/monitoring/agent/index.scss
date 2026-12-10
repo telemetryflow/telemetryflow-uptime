@@ -1,0 +1,53 @@
+@use "@/styles/section-styles.scss" as *;
+@import "@/styles/tfo-table-styles.scss";
+
+// agent-list-card — TfoCard wrapper for the agent datatable.
+// Overrides TfoCard's overflow:hidden so dropdowns/popovers inside the table
+// are not clipped.
+.tfo-card.agent-list-card {
+  overflow: visible;
+}
+
+.table-content :deep(.n-pagination) {
+  margin-top: 1px;
+  padding: 0 16px 12px;
+  justify-content: flex-end;
+}
+
+.table-content :deep(.n-data-table-base-table-body) {
+  border-bottom: 1px solid var(--k8s-border-color);
+  padding-bottom: 0 !important;
+}
+
+.table-content :deep(.n-data-table-tbody) {
+  padding-bottom: 0 !important;
+}
+
+.agent-detail {
+  .detail-section {
+    margin-bottom: 24px;
+
+    h3 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin: 0 0 12px 0;
+      color: var(--n-text-color-1);
+    }
+
+    h4 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin: 12px 0 8px 0;
+      color: var(--n-text-color-2);
+    }
+  }
+
+  .disk-item,
+  .network-item {
+    margin-bottom: 16px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+}

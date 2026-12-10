@@ -1,0 +1,45 @@
+@use '@/styles/section-styles.scss' as *;
+
+.section-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+
+  @media (max-width: 1200px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (max-width: 600px) {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  @media (max-width: 400px) {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
+
+// Tablet responsive
+@media (max-width: 768px) {
+  .section-header-right {
+    gap: 8px;
+  }
+
+  .stats-grid {
+    gap: 12px;
+  }
+}
+
+// Mobile responsive
+@media (max-width: 480px) {
+  .section-header-right {
+    gap: 6px;
+  }
+}

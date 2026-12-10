@@ -68,7 +68,7 @@ export class ListAlertRulesQueryDto {
   graphId?: string;
 
   @ApiPropertyOptional({
-    description: "Filter by signal target (logs, traces, metrics, uptime)",
+    description: "Filter by rule target (uptime, status-page)",
   })
   @IsOptional()
   @IsString()

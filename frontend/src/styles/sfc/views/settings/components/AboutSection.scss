@@ -1,0 +1,42 @@
+.about-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.about-logo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.logo-icon {
+  width: 80px;
+  height: 80px;
+}
+
+.logo-text {
+  h3 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--n-text-color);
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--n-text-color-3);
+  }
+}
+
+.about-info {
+  text-align: center;
+
+  p {
+    margin: 0 0 8px 0;
+    font-size: 0.875rem;
+    color: var(--n-text-color-2);
+  }
+}

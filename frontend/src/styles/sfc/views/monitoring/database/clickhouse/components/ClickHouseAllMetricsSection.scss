@@ -1,0 +1,36 @@
+// =============================================================================
+// ClickHouseAllMetricsSection — searchable, paginated data-driven metric grid.
+// Loaded via <style scoped src="..."> in ClickHouseAllMetricsSection.vue.
+// =============================================================================
+@use '@/styles/section-styles.scss' as *;
+
+.ch-all-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ch-all-metrics__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ch-all-metrics__search {
+  flex: 1 1 320px;
+  max-width: 420px;
+}
+
+.ch-all-metrics__count {
+  font-size: 13px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.ch-all-metrics__pager {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+}

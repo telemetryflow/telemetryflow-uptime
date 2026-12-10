@@ -1,0 +1,36 @@
+/* Force pagination right spacing */
+@use "@/styles/section-styles.scss" as *;
+
+
+.table-content :deep(.n-data-table .n-data-table-pagination) {
+  padding-right: 25px !important;
+}
+.dbm-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+}
+
+.section-header-right { display: flex; align-items: center; gap: 12px; }
+
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  @media (min-width: 641px) and (max-width: 1024px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.slot-card {
+  padding: 12px 16px;
+  border: 1px solid var(--n-border-color);
+  border-radius: 6px;
+}

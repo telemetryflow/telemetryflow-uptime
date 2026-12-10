@@ -110,7 +110,7 @@ export class AlertRulesController {
       dto.workspaceId,
       dto.muteTimings,
       dto.queryLanguage,
-      dto.queryString,
+      undefined, // queryString — raw TFQL/PromQL queries are not supported in TFO-Uptime
       dto.queryTarget,
       dto.sourceType,
       dto.priority,
@@ -225,7 +225,7 @@ export class AlertRulesController {
       dto.policy === null ? null : dto.policy,
       dto.impactedResources,
       dto.tags,
-      dto.queryString,
+      undefined, // queryString — raw TFQL/PromQL queries are not supported in TFO-Uptime
       dto.queryLanguage,
     );
 

@@ -8,114 +8,92 @@ import {
   getRuleCountByCategory,
   getTotalRuleCount,
 } from "../registry";
-import { RuleCategory } from "../types";
+import { AlertSourceType, QueryLanguage, RuleCategory } from "../types";
 
-describe("AlertRulesRegistry", () => {
+describe("AlertRulesRegistry (TFO-Uptime scope)", () => {
   describe("getAllRules()", () => {
-    it("should return a non-empty array", () => {
-      const rules = getAllRules();
-      expect(rules.length).toBeGreaterThan(0);
+    it("returns the uptime, ssl and status-page templates", () => {
+      expect(getAllRules().length).toBe(11);
     });
 
-    it("should return rules with required fields", () => {
-      const rules = getAllRules();
-      for (const rule of rules) {
+    it("returns rules with required fields", () => {
+      for (const rule of getAllRules()) {
         expect(rule.id).toBeTruthy();
         expect(rule.name).toBeTruthy();
         expect(rule.category).toBeTruthy();
         expect(rule.severity).toMatch(/^(critical|warning|info)$/);
+        expect(rule.conditions.length).toBeGreaterThan(0);
       }
+    });
+
+    it("only uses condition-based rules scoped to uptime / status-page sources", () => {
+      for (const rule of getAllRules()) {
+        expect(rule.queryLanguage).toBe(QueryLanguage.CONDITION);
+        expect([AlertSourceType.UPTIME, AlertSourceType.STATUS_PAGE]).toContain(
+          rule.sourceType,
+        );
+      }
+    });
+
+    it("has unique rule ids", () => {
+      const ids = getAllRules().map((r) => r.id);
+      expect(new Set(ids).size).toBe(ids.length);
     });
   });
 
   describe("getRulesByCategory()", () => {
-    it("should return host-hardware rules", () => {
-      const rules = getRulesByCategory(RuleCategory.HOST_HARDWARE);
-      expect(rules.length).toBeGreaterThan(0);
+    it.each([
+      [RuleCategory.UPTIME, 5],
+      [RuleCategory.SSL_TLS, 3],
+      [RuleCategory.STATUS_PAGE, 3],
+    ])("returns the %s rules", (category, count) => {
+      expect(getRulesByCategory(category)).toHaveLength(count);
     });
 
-    it("should return an empty array for a category with no rules", () => {
-      const rules = getRulesByCategory(RuleCategory.SMART_DEVICE);
-      expect(Array.isArray(rules)).toBe(true);
+    it("keeps category metadata ruleCount in sync with the rules", () => {
+      const counts = getRuleCountByCategory();
+      for (const category of getAllCategories()) {
+        expect(category.ruleCount).toBe(counts[category.id]);
+      }
     });
   });
 
   describe("getRuleById()", () => {
-    it("should find a rule that exists", () => {
-      const allRules = getAllRules();
-      const target = allRules[0];
-      const found = getRuleById(target.id);
-      expect(found).toBeDefined();
-      expect(found?.id).toBe(target.id);
+    it("finds a rule that exists", () => {
+      expect(getRuleById("uptime-monitor-down")?.name).toBe("Monitor Down");
     });
 
-    it("should return undefined for a non-existent ID", () => {
-      const found = getRuleById("does-not-exist-9999");
-      expect(found).toBeUndefined();
+    it("returns undefined for a non-existent id", () => {
+      expect(getRuleById("does-not-exist-9999")).toBeUndefined();
     });
   });
 
   describe("getAllCategories()", () => {
-    it("should return unique categories without duplicates", () => {
-      const categories = getAllCategories();
-      const ids = categories.map((c) => c.id);
-      const unique = new Set(ids);
-      expect(unique.size).toBe(ids.length);
-    });
-
-    it("should return categories with metadata", () => {
-      const categories = getAllCategories();
-      for (const cat of categories) {
-        expect(cat.id).toBeTruthy();
-        expect(cat.name).toBeTruthy();
-      }
+    it("returns the three unique categories", () => {
+      const ids = getAllCategories().map((c) => c.id);
+      expect(ids.sort()).toEqual(
+        [RuleCategory.SSL_TLS, RuleCategory.STATUS_PAGE, RuleCategory.UPTIME].sort(),
+      );
     });
   });
 
   describe("searchRules()", () => {
-    it("should find rules matching the query string (case-insensitive)", () => {
-      const results = searchRules("cpu");
-      expect(results.length).toBeGreaterThan(0);
-      for (const rule of results) {
-        const matchesName = rule.name.toLowerCase().includes("cpu");
-        const matchesDesc = rule.description.toLowerCase().includes("cpu");
-        expect(matchesName || matchesDesc).toBe(true);
-      }
+    it("matches by name (case-insensitive)", () => {
+      expect(searchRules("ssl certificate").length).toBe(3);
     });
 
-    it("should return empty array for a query that matches nothing", () => {
-      const results = searchRules("zzz_no_match_xyz_9999");
-      expect(results).toHaveLength(0);
+    it("returns nothing for an unknown query", () => {
+      expect(searchRules("zzzz-no-match")).toEqual([]);
     });
   });
 
   describe("getRulesBySeverity()", () => {
-    it("should return only critical rules", () => {
-      const rules = getRulesBySeverity("critical");
-      expect(rules.length).toBeGreaterThan(0);
-      for (const rule of rules) {
-        expect(rule.severity).toBe("critical");
-      }
-    });
-
-    it("should return only warning rules", () => {
-      const rules = getRulesBySeverity("warning");
-      for (const rule of rules) {
-        expect(rule.severity).toBe("warning");
-      }
-    });
-  });
-
-  describe("getRuleCountByCategory()", () => {
-    it("should return a count map for each category", () => {
-      const counts = getRuleCountByCategory();
-      expect(counts[RuleCategory.HOST_HARDWARE]).toBeGreaterThan(0);
-    });
-  });
-
-  describe("getTotalRuleCount()", () => {
-    it("should match the length of getAllRules()", () => {
-      expect(getTotalRuleCount()).toBe(getAllRules().length);
+    it("partitions rules by severity", () => {
+      const total =
+        getRulesBySeverity("critical").length +
+        getRulesBySeverity("warning").length +
+        getRulesBySeverity("info").length;
+      expect(total).toBe(getTotalRuleCount());
     });
   });
 });
