@@ -1,5 +1,8 @@
 # Cloudflare API token for DNS-01 challenge
 # Get token from: https://dash.cloudflare.com/profile/api-tokens
 # Required permission: Zone:DNS:Edit
+#
+# Copy to cloudflare.ini and fill in the token. cloudflare.ini is gitignored so
+# the real token is never committed.
 
 dns_cloudflare_api_token = YOUR_CLOUDFLARE_API_TOKEN_HERE
