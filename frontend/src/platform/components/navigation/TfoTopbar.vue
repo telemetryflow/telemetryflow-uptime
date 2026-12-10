@@ -259,7 +259,7 @@ async function logout() {
   router.push({ name: 'Login' })
 }
 
-function gotoAccount(path = '/account') {
+function gotoAccount(path = '/platform/account') {
   userMenuOpen.value = false
   router.push(path)
 }
@@ -592,7 +592,7 @@ const userAvatarGradient = computed(() => {
             </div>
           </div>
           <div class="tfo-menu__divider" />
-          <button class="tfo-menu__item tfo-menu__item--rich" @click="gotoAccount('/account/profile')">
+          <button class="tfo-menu__item tfo-menu__item--rich" @click="gotoAccount('/platform/account/profile')">
             <span class="tfo-menu__item-icon" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed)">
               <TfoIcon icon="carbon:user-avatar" :size="16" />
             </span>
@@ -601,7 +601,7 @@ const userAvatarGradient = computed(() => {
               <span class="tfo-menu__item-desc">View and edit your profile</span>
             </span>
           </button>
-          <button class="tfo-menu__item tfo-menu__item--rich" @click="gotoAccount('/account/preferences')">
+          <button class="tfo-menu__item tfo-menu__item--rich" @click="gotoAccount('/platform/account/preferences')">
             <span class="tfo-menu__item-icon" style="background: linear-gradient(135deg, #ec4899, #db2777)">
               <TfoIcon icon="carbon:settings-adjust" :size="16" />
             </span>
@@ -610,7 +610,7 @@ const userAvatarGradient = computed(() => {
               <span class="tfo-menu__item-desc">Customize your experience</span>
             </span>
           </button>
-          <button class="tfo-menu__item tfo-menu__item--rich" @click="gotoAccount('/account/security')">
+          <button class="tfo-menu__item tfo-menu__item--rich" @click="gotoAccount('/platform/account/security')">
             <span class="tfo-menu__item-icon" style="background: linear-gradient(135deg, #3b82f6, #2563eb)">
               <TfoIcon icon="carbon:locked" :size="16" />
             </span>
@@ -619,7 +619,7 @@ const userAvatarGradient = computed(() => {
               <span class="tfo-menu__item-desc">Password and 2FA settings</span>
             </span>
           </button>
-          <button class="tfo-menu__item tfo-menu__item--rich" @click="gotoAccount('/account/sessions')">
+          <button class="tfo-menu__item tfo-menu__item--rich" @click="gotoAccount('/platform/account/sessions')">
             <span class="tfo-menu__item-icon" style="background: linear-gradient(135deg, #a855f7, #9333ea)">
               <TfoIcon icon="carbon:time" :size="16" />
             </span>
@@ -628,23 +628,13 @@ const userAvatarGradient = computed(() => {
               <span class="tfo-menu__item-desc">Manage active sessions</span>
             </span>
           </button>
-          <button class="tfo-menu__item tfo-menu__item--rich" @click="gotoAccount('/account/notifications')">
+          <button class="tfo-menu__item tfo-menu__item--rich" @click="gotoAccount('/platform/account/notifications')">
             <span class="tfo-menu__item-icon" style="background: linear-gradient(135deg, #10b981, #059669)">
               <TfoIcon icon="carbon:notification" :size="16" />
             </span>
             <span class="tfo-menu__item-body">
               <span class="tfo-menu__item-label">Notifications</span>
               <span class="tfo-menu__item-desc">Manage notification settings</span>
-            </span>
-          </button>
-          <div class="tfo-menu__divider" />
-          <button class="tfo-menu__item tfo-menu__item--rich" @click="gotoAccount('/coming-soon/help')">
-            <span class="tfo-menu__item-icon" style="background: linear-gradient(135deg, #f59e0b, #d97706)">
-              <TfoIcon icon="carbon:help" :size="16" />
-            </span>
-            <span class="tfo-menu__item-body">
-              <span class="tfo-menu__item-label">Help & Support</span>
-              <span class="tfo-menu__item-desc">Documentation and support</span>
             </span>
           </button>
           <div class="tfo-menu__divider" />

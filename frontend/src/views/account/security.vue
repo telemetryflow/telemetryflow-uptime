@@ -726,7 +726,7 @@ async function handleSaveRecoveryEmail() {
               </div>
             </div>
             <div class="setting-control">
-              <router-link to="/account/sessions">
+              <router-link to="/platform/account/sessions">
                 <TfoButton
                   variant="primary"
                 >
