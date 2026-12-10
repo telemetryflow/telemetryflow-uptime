@@ -4,8 +4,6 @@ import { AuthEmailService } from "./email/AuthEmailService";
 import { SecurityEmailService } from "./email/SecurityEmailService";
 import { AlertEmailService } from "./email/AlertEmailService";
 import { UptimeEmailService } from "./email/UptimeEmailService";
-import { ReportEmailService } from "./email/ReportEmailService";
-import { BillingEmailService } from "./email/BillingEmailService";
 
 // Re-export every template type so existing imports from this path keep working:
 //   import { EmailTemplateType, WelcomeVariables, ... } from ".../EmailService"
@@ -16,7 +14,7 @@ export * from "./email/email-template.types";
  *
  * Public API preserved exactly. The implementation is split by feature-module
  * category: a shared {@link EmailRendererService} core + per-category services
- * (auth, security, alert, uptime, report, billing). Every method below delegates
+ * (auth, security, alert, uptime). Every method below delegates
  * to the owning service; signatures are forwarded verbatim via `Parameters<…>`
  * so external callers are unaffected.
  */
@@ -28,8 +26,6 @@ export class EmailService {
     private readonly securityEmails: SecurityEmailService,
     private readonly alertEmails: AlertEmailService,
     private readonly uptimeEmails: UptimeEmailService,
-    private readonly reportEmails: ReportEmailService,
-    private readonly billingEmails: BillingEmailService,
   ) {}
 
   // ── Core rendering + low-level send (used by external callers directly) ──────
@@ -43,16 +39,6 @@ export class EmailService {
     ...args: Parameters<EmailRendererService["renderAlertNotificationHtml"]>
   ) {
     return this.core.renderAlertNotificationHtml(...args);
-  }
-  renderPostmortemDraftHtml(
-    ...args: Parameters<EmailRendererService["renderPostmortemDraftHtml"]>
-  ) {
-    return this.core.renderPostmortemDraftHtml(...args);
-  }
-  renderRcaCompletedHtml(
-    ...args: Parameters<EmailRendererService["renderRcaCompletedHtml"]>
-  ) {
-    return this.core.renderRcaCompletedHtml(...args);
   }
   verifyConnection() {
     return this.core.verifyConnection();
@@ -101,36 +87,5 @@ export class EmailService {
   }
   sendUptimeReportEmail(...args: Parameters<UptimeEmailService["sendUptimeReportEmail"]>) {
     return this.uptimeEmails.sendUptimeReportEmail(...args);
-  }
-
-  // ── Report ───────────────────────────────────────────────────────────────────
-  sendReportSummaryEmail(...args: Parameters<ReportEmailService["sendReportSummaryEmail"]>) {
-    return this.reportEmails.sendReportSummaryEmail(...args);
-  }
-  sendDailyReportEmail(...args: Parameters<ReportEmailService["sendDailyReportEmail"]>) {
-    return this.reportEmails.sendDailyReportEmail(...args);
-  }
-  sendWeeklyReportEmail(...args: Parameters<ReportEmailService["sendWeeklyReportEmail"]>) {
-    return this.reportEmails.sendWeeklyReportEmail(...args);
-  }
-  sendMonthlyReportEmail(...args: Parameters<ReportEmailService["sendMonthlyReportEmail"]>) {
-    return this.reportEmails.sendMonthlyReportEmail(...args);
-  }
-
-  // ── Billing / Subscription ───────────────────────────────────────────────────
-  sendSubscriptionActivatedEmail(
-    ...args: Parameters<BillingEmailService["sendSubscriptionActivatedEmail"]>
-  ) {
-    return this.billingEmails.sendSubscriptionActivatedEmail(...args);
-  }
-  sendSubscriptionExpiringEmail(
-    ...args: Parameters<BillingEmailService["sendSubscriptionExpiringEmail"]>
-  ) {
-    return this.billingEmails.sendSubscriptionExpiringEmail(...args);
-  }
-  sendSubscriptionExpiredEmail(
-    ...args: Parameters<BillingEmailService["sendSubscriptionExpiredEmail"]>
-  ) {
-    return this.billingEmails.sendSubscriptionExpiredEmail(...args);
   }
 }

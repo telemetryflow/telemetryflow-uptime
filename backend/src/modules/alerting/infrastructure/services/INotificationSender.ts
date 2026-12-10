@@ -173,41 +173,6 @@ export interface SendNotificationResult {
   response?: unknown;
 }
 
-/**
- * Report notification payload — passed through the channel dispatch system.
- * Carries enough data for each channel type to format a useful message.
- */
-export interface ReportNotification {
-  executionId: string;
-  reportDefinitionId: string;
-  reportName: string;
-  reportType: string;
-  /** "daily" | "weekly" | "monthly" | "on_demand" */
-  schedule: string;
-  organizationId: string;
-  periodStart: Date;
-  periodEnd: Date;
-  /** Human-readable period, e.g. "Apr 1 - Apr 7, 2026" */
-  periodRange: string;
-  status: "completed" | "failed";
-  executionTimeMs: number;
-  summary: {
-    totalMetrics: number;
-    highlightValue: number;
-    highlightLabel: string;
-    highlightUnit: string;
-    overallStatus: "good" | "warning" | "critical";
-  } | null;
-  /** Key metrics from each section (for channel message bodies) */
-  sections: Array<{
-    type: string;
-    title: string;
-    metrics: Array<{ label: string; value: number; unit: string; status?: string }>;
-  }>;
-  /** Deep-link URL to the execution in the TFO UI */
-  reportUrl: string;
-}
-
 export interface INotificationSender {
   send(
     channelType: string,
@@ -222,20 +187,5 @@ export interface INotificationSender {
       id: string;
     }>,
     notification: AlertNotification,
-  ): Promise<SendNotificationResult[]>;
-
-  sendReport(
-    channelType: string,
-    config: NotificationChannelConfig,
-    report: ReportNotification,
-  ): Promise<SendNotificationResult>;
-
-  sendReportToMultipleChannels(
-    channels: Array<{
-      type: string;
-      config: NotificationChannelConfig;
-      id: string;
-    }>,
-    report: ReportNotification,
   ): Promise<SendNotificationResult[]>;
 }

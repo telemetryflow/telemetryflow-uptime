@@ -18,7 +18,6 @@ import {
   INotificationSender,
   NOTIFICATION_SENDER,
   AlertNotification,
-  ReportNotification,
 } from "../../infrastructure/services";
 
 export interface CreateNotificationChannelParams {
@@ -511,58 +510,5 @@ export class NotificationChannelService {
       deliveredAt: null,
     });
     await this.notificationLogRepository.save(entity);
-  }
-
-  async sendReportNotification(
-    report: ReportNotification,
-    channelIds: string[],
-  ): Promise<Array<{ channelId: string; success: boolean; error?: string }>> {
-    if (channelIds.length === 0 || !report.organizationId) {
-      return [];
-    }
-
-    const channels = await this.channelRepository
-      .createQueryBuilder("channel")
-      .where("channel.id IN (:...ids)", { ids: channelIds })
-      .andWhere("channel.organization_id = :organizationId", {
-        organizationId: report.organizationId,
-      })
-      .andWhere("channel.enabled = :enabled", { enabled: true })
-      .getMany();
-
-    if (channels.length === 0) {
-      this.logger.warn(
-        `No enabled notification channels found for report IDs: ${channelIds.join(", ")}`,
-      );
-      return [];
-    }
-
-    const channelsToSend = channels.map((ch) => ({
-      type: ch.type,
-      config: { [ch.type]: ch.config },
-      id: ch.id,
-    }));
-
-    const results = await this.notificationSender.sendReportToMultipleChannels(
-      channelsToSend,
-      report,
-    );
-
-    for (const result of results) {
-      const channel = channels.find((c) => c.id === result.channelId);
-      if (channel) {
-        await this.channelRepository.update(channel.id, {
-          lastUsedAt: new Date(),
-          lastError: result.success ? null : result.error,
-          errorCount: result.success ? 0 : (channel.errorCount || 0) + 1,
-        });
-      }
-    }
-
-    return results.map((r) => ({
-      channelId: r.channelId,
-      success: r.success,
-      error: r.error,
-    }));
   }
 }

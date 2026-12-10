@@ -9,8 +9,6 @@ import { AuthEmailService } from './domain/services/email/AuthEmailService';
 import { SecurityEmailService } from './domain/services/email/SecurityEmailService';
 import { AlertEmailService } from './domain/services/email/AlertEmailService';
 import { UptimeEmailService } from './domain/services/email/UptimeEmailService';
-import { ReportEmailService } from './domain/services/email/ReportEmailService';
-import { BillingEmailService } from './domain/services/email/BillingEmailService';
 import {
   EMAIL_PROVIDER,
   SMTPEmailProvider,
@@ -79,8 +77,6 @@ import { CredentialCipher } from './infrastructure/crypto/CredentialCipher';
     SecurityEmailService,
     AlertEmailService,
     UptimeEmailService,
-    ReportEmailService,
-    BillingEmailService,
     EmailService,
     CredentialCipher,
     ChannelConfigCipher,
