@@ -2,7 +2,7 @@
 # TelemetryFlow Uptime - Makefile
 # =============================================================================
 #
-# TelemetryFlow Uptime - Identity and Access Management Service
+# TelemetryFlow Uptime - AI-Powered Uptime Monitoring & Status Page Platform
 # Copyright (c) 2024-2026 Telemetri Data Indonesia. All rights reserved.
 #
 # This Makefile provides standardized commands for development, testing,
@@ -19,8 +19,8 @@ BUILD_TIME := $(shell date -u '+%Y-%m-%dT%H:%M:%SZ' 2>/dev/null || echo "unknown
 
 # Docker
 REGISTRY := docker.io
-IMAGE_NAME_BACKEND := telemetryflow/telemetryflow-platform
-IMAGE_NAME_FRONTEND := telemetryflow/telemetryflow-viz
+IMAGE_NAME_BACKEND := telemetryflow/telemetryflow-uptime
+IMAGE_NAME_FRONTEND := telemetryflow/telemetryflow-uptime-frontend
 IMAGE_NAME := $(IMAGE_NAME_BACKEND)
 PLATFORMS := linux/amd64,linux/arm64
 
@@ -336,30 +336,14 @@ db-seed-clickhouse: ## Seed ClickHouse only
 	pnpm db:seed:clickhouse
 
 .PHONY: seed-faker
-seed-faker: ## Inject hyper-realistic FAKE data for UI/UX testing (all modules, 6h)
-	@echo "$(BLUE)Injecting faker data (all modules)...$(NC)"
+seed-faker: ## Inject hyper-realistic FAKE data for UI/UX testing (Uptime, Status Page, Alerts)
+	@echo "$(BLUE)Injecting faker data (Uptime scope)...$(NC)"
 	pnpm seed:faker
 
-.PHONY: seed-faker-infra
-seed-faker-infra: ## Inject fake infra data (vms, uptime, kubernetes, network, database)
-	@echo "$(BLUE)Injecting faker infra data...$(NC)"
-	pnpm seed:faker:infra
-
-.PHONY: seed-faker-logs
-seed-faker-logs: ## Inject fake telemetry logs
-	pnpm seed:faker:logs
-
-.PHONY: seed-faker-kubernetes
-seed-faker-kubernetes: ## Inject fake Kubernetes clusters/pods/metrics
-	pnpm seed:faker:kubernetes
-
-.PHONY: seed-faker-network
-seed-faker-network: ## Inject fake network map nodes/flows
-	pnpm seed:faker:network
-
-.PHONY: seed-faker-database
-seed-faker-database: ## Inject fake DB monitoring instances + QAN digests
-	pnpm seed:faker:database
+.PHONY: seed-faker-uptime
+seed-faker-uptime: ## Inject fake uptime monitors + check history
+	@echo "$(BLUE)Injecting faker uptime data...$(NC)"
+	pnpm seed:faker:uptime
 
 .PHONY: db-setup
 db-setup: db-migrate db-seed ## Setup database (migrate + seed)
@@ -454,7 +438,7 @@ docker-build-multi-frontend: ## Build multi-platform frontend Docker image
 docker-run-backend: ## Run backend Docker container locally
 	@echo "$(BLUE)Running backend Docker container...$(NC)"
 	docker run -d \
-		--name telemetryflow-platform \
+		--name telemetryflow-uptime-backend \
 		-p 3000:3000 \
 		-e NODE_ENV=development \
 		$(IMAGE_NAME_BACKEND):latest
@@ -463,25 +447,25 @@ docker-run-backend: ## Run backend Docker container locally
 docker-run-frontend: ## Run frontend Docker container locally
 	@echo "$(BLUE)Running frontend Docker container...$(NC)"
 	docker run -d \
-		--name telemetryflow-viz \
+		--name telemetryflow-uptime-frontend \
 		-p 8080:80 \
 		$(IMAGE_NAME_FRONTEND):latest
 
 .PHONY: docker-stop
 docker-stop: ## Stop and remove Docker containers
 	@echo "$(BLUE)Stopping Docker containers...$(NC)"
-	docker stop telemetryflow-platform || true
-	docker rm telemetryflow-platform || true
-	docker stop telemetryflow-viz || true
-	docker rm telemetryflow-viz || true
+	docker stop telemetryflow-uptime-backend || true
+	docker rm telemetryflow-uptime-backend || true
+	docker stop telemetryflow-uptime-frontend || true
+	docker rm telemetryflow-uptime-frontend || true
 
 .PHONY: docker-logs
 docker-logs: ## Show backend Docker container logs
-	docker logs -f telemetryflow-platform
+	docker logs -f telemetryflow-uptime-backend
 
 .PHONY: docker-logs-frontend
 docker-logs-frontend: ## Show frontend Docker container logs
-	docker logs -f telemetryflow-viz
+	docker logs -f telemetryflow-uptime-frontend
 
 .PHONY: docker-clean
 docker-clean: ## Clean Docker volumes
@@ -495,7 +479,7 @@ docker-clean: ## Clean Docker volumes
 .PHONY: up
 up: ## Start all services with Docker Compose
 	@echo "$(BLUE)Starting services with Docker Compose...$(NC)"
-	docker-compose --profile all up -d
+	docker compose --profile core up -d
 
 .PHONY: down
 down: ## Stop all services
