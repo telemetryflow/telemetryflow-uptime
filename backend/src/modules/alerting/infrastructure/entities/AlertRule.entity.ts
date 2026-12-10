@@ -168,16 +168,16 @@ export class AlertRuleEntity {
   queryTarget: string | null;
 
   /**
-   * Alert source type
-   * - prometheus: Traditional Prometheus alerts
-   * - tfo-agent: TelemetryFlow Agent (host metrics)
-   * - tfo-collector: TelemetryFlow OTEL Collector
+   * Alert source type (TFO-Uptime scope — see AlertSourceType in
+   * alerting/domain/value-objects/QueryDefinition.ts)
+   * - uptime: Uptime monitor checks (availability, latency, SSL/TLS expiry)
+   * - status-page: Status-page health
    * - custom: Custom alert source
    */
   @Column({
     name: "source_type",
     length: 20,
-    default: "prometheus",
+    default: "uptime",
   })
   sourceType: string;
 }
