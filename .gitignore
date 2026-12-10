@@ -27,6 +27,7 @@ lerna-debug.log*
 
 # OS
 .DS_Store
+**/.DS_Store
 
 # Tests
 /coverage
@@ -74,10 +75,6 @@ tmp/
 
 .kiro
 .claude
-.DS_Store
-.DS_Store/**
-*/.DS_Store
-**/.DS_Store
 
 graphify-out/**
 backend/storage/alert-snapshots/**
