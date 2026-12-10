@@ -1,5 +1,5 @@
 # =============================================================================
-# TelemetryFlow-Viz Makefile
+# TelemetryFlow-Uptime Makefile
 # Standard TFO Development and Deployment Automation
 # =============================================================================
 #
@@ -42,7 +42,7 @@ NC := \033[0m # No Color
 help: ## Show this help message
 	@echo ""
 	@echo "$(CYAN)╔═══════════════════════════════════════════╗$(NC)"
-	@echo "$(CYAN)║     TelemetryFlow-Viz Makefile v$(VERSION)     ║$(NC)"
+	@echo "$(CYAN)║     TelemetryFlow-Uptime Makefile v$(VERSION)     ║$(NC)"
 	@echo "$(CYAN)╚═══════════════════════════════════════════╝$(NC)"
 	@echo ""
 	@echo "$(YELLOW)Usage:$(NC) make $(GREEN)<target>$(NC)"
@@ -145,7 +145,7 @@ docker-shell: ## Open shell in Docker container
 
 .PHONY: up
 up: ## Start services with Docker Compose (mock mode)
-	@echo "$(CYAN)🚀 Starting TelemetryFlow-Viz (mock mode)...$(NC)"
+	@echo "$(CYAN)🚀 Starting TelemetryFlow-Uptime (mock mode)...$(NC)"
 	docker compose up -d telemetryflow-viz
 	@echo "$(GREEN)✅ Dashboard available at http://localhost:3100$(NC)"
 
@@ -198,7 +198,7 @@ logs: ## Show Docker Compose logs
 	docker compose logs -f
 
 .PHONY: logs-viz
-logs-viz: ## Show TelemetryFlow-Viz logs only
+logs-viz: ## Show TelemetryFlow-Uptime logs only
 	docker compose logs -f telemetryflow-viz
 
 .PHONY: ps
@@ -249,7 +249,7 @@ tag: ## Create git tag for current version
 info: ## Show project information
 	@echo ""
 	@echo "$(CYAN)╔═══════════════════════════════════════════════════════════════╗$(NC)"
-	@echo "$(CYAN)║                    TelemetryFlow-Viz Info                     ║$(NC)"
+	@echo "$(CYAN)║                    TelemetryFlow-Uptime Info                     ║$(NC)"
 	@echo "$(CYAN)╚═══════════════════════════════════════════════════════════════╝$(NC)"
 	@echo ""
 	@echo "  $(YELLOW)Application:$(NC)  $(APP_NAME)"
@@ -265,7 +265,7 @@ info: ## Show project information
 ports: ## Show service ports
 	@echo ""
 	@echo "$(CYAN)🔌 Service Ports:$(NC)"
-	@echo "  $(GREEN)TelemetryFlow-Viz:$(NC)  http://localhost:3100"
+	@echo "  $(GREEN)TelemetryFlow-Uptime:$(NC)  http://localhost:3100"
 	@echo "  $(GREEN)OTLP gRPC:$(NC)          localhost:4317"
 	@echo "  $(GREEN)OTLP HTTP:$(NC)          localhost:4318"
 	@echo "  $(GREEN)WebSocket:$(NC)          localhost:4319"

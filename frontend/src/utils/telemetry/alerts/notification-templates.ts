@@ -1192,26 +1192,25 @@ function escapeMarkdown(text: string): string {
 // ============================================
 export function generatePreviewData(): AlertNotificationData {
   return {
-    alertName: "High CPU Usage Alert",
+    alertName: "Monitor Down",
     alertId: "alert-123456",
     severity: "critical",
     status: "firing",
-    message: "CPU usage has exceeded 90% threshold for more than 5 minutes",
-    description:
-      "The web-server-01 instance is experiencing high CPU utilization",
-    value: 94.5,
-    threshold: 90,
-    metric: "system.cpu.utilization",
-    service: "web-server-01",
+    message: "Monitor api.example.com failed its latest check for more than 1 minute",
+    description: "HTTP check returned a connection timeout from 3 of 3 locations",
+    value: 1,
+    threshold: 0,
+    metric: "uptime_monitors_down",
+    service: "api.example.com",
     environment: "production",
     region: "us-east-1",
     labels: {
-      team: "platform",
-      tier: "critical",
+      monitor: "api.example.com",
+      type: "availability",
     },
     startsAt: new Date().toISOString(),
-    duration: "5m 32s",
-    url: "https://telemetryflow.telemetryflow.id/alerts/alert-123456",
+    duration: "1m 32s",
+    url: "https://uptime.example.com/operations/alerts/alert-123456",
   };
 }
 

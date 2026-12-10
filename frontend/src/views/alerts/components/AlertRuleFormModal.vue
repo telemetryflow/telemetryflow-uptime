@@ -393,7 +393,7 @@ function toggleChannel(id: string) {
               <TfoCodeInput
                 id="alert-query"
                 v-model="form.query"
-                placeholder="e.g. logs{level=&quot;error&quot;, service=&quot;api&quot;}"
+                placeholder="e.g. uptime_availability_percent &lt; 99.9"
                 :rows="8"
                 :has-error="!!queryError"
               />
@@ -402,7 +402,7 @@ function toggleChannel(id: string) {
                 class="tfo-field-error"
               >{{ queryError }}</span>
               <span class="help">
-                Use TFQL: <code>logs{level="error"}</code> or standard PromQL expressions.
+                {{ t('alerts.form.queryHint') }}
               </span>
             </div>
           </section>

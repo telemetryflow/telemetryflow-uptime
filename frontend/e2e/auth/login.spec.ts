@@ -25,14 +25,19 @@ test.describe('Authentication — Login Flow', () => {
     await expect(errorEl).toBeVisible({ timeout: 8000 })
   })
 
-  test('valid superadmin credentials redirect to overview', async ({ page }) => {
+  test('valid credentials redirect to the Uptime home', async ({ page }) => {
+    // Credentials come from the environment — never hardcode them.
+    const email = process.env.E2E_SUPERADMIN_EMAIL
+    const password = process.env.E2E_SUPERADMIN_PASSWORD
+    test.skip(!email || !password, 'E2E_SUPERADMIN_EMAIL / E2E_SUPERADMIN_PASSWORD not set')
     await page.locator('input[type="email"], input[placeholder*="email" i]').first()
-      .fill('superadmin.telemetryflow@telemetryflow.id')
-    await page.locator('input[type="password"]').first().fill('SuperAdmin@123456')
+      .fill(email as string)
+    await page.locator('input[type="password"]').first().fill(password as string)
     await page.locator('button[type="submit"]').first().click()
 
     await page.waitForURL((url) => !url.pathname.includes('/auth/'), { timeout: 15000 })
     expect(page.url()).not.toContain('/auth/')
+    await expect(page).toHaveURL(/\/synthetic\/uptime/)
   })
 
   test('empty form shows validation errors', async ({ page }) => {

@@ -66,8 +66,8 @@ export default defineConfig(({ mode }) => {
       // both "prod" and "production" values at build time (not only Docker runtime).
       'import.meta.env.NODE_ENV': JSON.stringify(env.NODE_ENV || mode),
       'import.meta.env.TELEMETRYFLOW_ENV': JSON.stringify(env.TELEMETRYFLOW_ENV || ''),
-      'import.meta.env.TELEMETRYFLOW_APP_TITLE': JSON.stringify(env.TELEMETRYFLOW_APP_TITLE || 'TelemetryFlow-Viz'),
-      'import.meta.env.TELEMETRYFLOW_APP_CODE': JSON.stringify(env.TELEMETRYFLOW_APP_CODE || 'TFO-Viz'),
+      'import.meta.env.TELEMETRYFLOW_APP_TITLE': JSON.stringify(env.TELEMETRYFLOW_APP_TITLE || 'TelemetryFlow Uptime'),
+      'import.meta.env.TELEMETRYFLOW_APP_CODE': JSON.stringify(env.TELEMETRYFLOW_APP_CODE || 'TFO-Uptime'),
       // Login page / About version — ALWAYS sourced from package.json (single
       // source of truth). A stale VITE_APP_VERSION in .env is intentionally
       // ignored so the displayed version can never drift from the release.
