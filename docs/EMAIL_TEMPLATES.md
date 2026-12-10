@@ -1,5 +1,7 @@
 # Email Notification Template Customization
 
+> 📚 **[Documentation Home](./README.md)** — part of the TelemetryFlow Uptime v2.6.0 Wiki
+
 - **Version:** 2.6.0
 - **API Prefix:** `/api/v2`
 - **Template Engine:** Handlebars

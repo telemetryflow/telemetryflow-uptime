@@ -208,16 +208,24 @@ Swagger UI: `http://localhost:3000/api` · Base path: `/api/v2`
 
 ## Documentation
 
-- [Architecture](docs/ARCHITECTURE.md)
-- [API Reference](docs/API_REFERENCE.md)
-- [Database Schema](docs/DATABASE_SCHEMA.md)
-- [Uptime Module](docs/UPTIME_MODULE.md)
-- [Status Page Module](docs/STATUS_PAGE_MODULE.md)
-- [Uptime Alerting](docs/UPTIME_ALERTING.md)
-- [Frontend Guide](docs/FRONTEND_GUIDE.md)
-- [Security Architecture](docs/SECURITY_ARCHITECTURE.md)
-- [Docker Setup](docs/DOCKER_SETUP.md)
-- [Email Templates](docs/EMAIL_TEMPLATES.md)
+📚 **Start at the [Documentation Wiki](docs/README.md)** — the organized home with
+navigation, a system diagram and a map of every guide.
+
+**Getting started & operations**
+
+- [Getting Started](docs/GETTING_STARTED.md) · [Configuration](docs/CONFIGURATION.md)
+- [Docker Setup](docs/DOCKER_SETUP.md) · [Operations Runbook](docs/OPERATIONS.md)
+- [Troubleshooting & FAQ](docs/TROUBLESHOOTING.md) · [Glossary](docs/GLOSSARY.md)
+
+**Architecture & modules**
+
+- [Architecture](docs/ARCHITECTURE.md) · [Modules Overview](docs/MODULES.md) · [Database Schema](docs/DATABASE_SCHEMA.md)
+- [Uptime Module](docs/UPTIME_MODULE.md) · [Status Page Module](docs/STATUS_PAGE_MODULE.md) · [Uptime Alerting](docs/UPTIME_ALERTING.md)
+
+**API, frontend & security**
+
+- [API Reference](docs/API_REFERENCE.md) · [Frontend Guide](docs/FRONTEND_GUIDE.md)
+- [Security Architecture](docs/SECURITY_ARCHITECTURE.md) · [Email Templates](docs/EMAIL_TEMPLATES.md)
 
 ## Security
 
