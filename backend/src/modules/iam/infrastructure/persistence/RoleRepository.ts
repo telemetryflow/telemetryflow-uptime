@@ -12,6 +12,9 @@ import { RoleMapper } from './RoleMapper';
 const ROLE_COLUMNS = "id, name, description, is_system, is_active, created_at, updated_at";
 const PERMISSION_COLUMNS = "p.id, p.name, p.description, p.resource, p.action, p.is_active, p.created_at, p.updated_at";
 
+// Roles reserved for internal management are never returned by listing queries.
+const INTERNAL_ROLE_NAMES = ["Super Human"];
+
 @Injectable()
 export class RoleRepository implements IRoleRepository {
   constructor(
@@ -72,6 +75,13 @@ export class RoleRepository implements IRoleRepository {
     }
     if (!includeSystem) {
       query += ' AND is_system = FALSE';
+    }
+    if (INTERNAL_ROLE_NAMES.length > 0) {
+      const placeholders = INTERNAL_ROLE_NAMES.map((name) => {
+        params.push(name);
+        return `$${params.length}`;
+      });
+      query += ` AND name NOT IN (${placeholders.join(', ')})`;
     }
 
     const entities = await this.roleRepo.query(query, params);

@@ -54,6 +54,37 @@ const RESOURCE_OPTIONS = [
   { label: "LLM", value: "llm" },
 ];
 
+// Acronyms that should stay upper-cased in resource labels.
+const RESOURCE_ACRONYMS: Record<string, string> = {
+  ai: "AI",
+  llm: "LLM",
+  vm: "VM",
+  api: "API",
+  id: "ID",
+  ip: "IP",
+  url: "URL",
+  k8s: "K8s",
+};
+
+// Title-case a resource key for display:
+//   "monitoring:status-page" → "Monitoring: Status Page", "region" → "Region",
+//   "ai-assistant" → "AI Assistant", "llm" → "LLM"
+function formatResourceLabel(resource: string): string {
+  return resource
+    .split(":")
+    .map((segment) =>
+      segment
+        .split("-")
+        .map(
+          (word) =>
+            RESOURCE_ACRONYMS[word] ??
+            (word ? word.charAt(0).toUpperCase() + word.slice(1) : word),
+        )
+        .join(" "),
+    )
+    .join(": ");
+}
+
 // Available resource options — only show resources that exist in loaded permissions
 const availableResourceOptions = computed(() => {
   const existing = new Set(permissions.value.map((p) => p.resource || "other"));
@@ -62,7 +93,7 @@ const availableResourceOptions = computed(() => {
   existing.forEach((r) => {
     if (!RESOURCE_OPTIONS.find((o) => o.value === r)) {
       canonical.push({
-        label: r.replace(/-/g, " ").replace(/:/g, ": "),
+        label: formatResourceLabel(r),
         value: r,
       });
     }
@@ -451,7 +482,7 @@ onMounted(() => {
             icon="folder"
             class="resource-icon"
           />
-          <span class="resource-name">{{ resource }}</span>
+          <span class="resource-name">{{ formatResourceLabel(resource) }}</span>
           <n-tag
             size="small"
             round
