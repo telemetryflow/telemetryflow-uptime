@@ -316,17 +316,17 @@ if [[ -n "$BUILD_TARGET" ]]; then
   case $BUILD_TARGET in
     backend)
       build_backend
-      tag_image "$IMAGE_PLATFORM" "Platform"
+      tag_image "$IMAGE_PLATFORM" "Backend"
       ;;
     frontend)
       build_frontend
-      tag_image "$IMAGE_VIZ" "Viz"
+      tag_image "$IMAGE_VIZ" "Frontend"
       ;;
     all)
       build_backend
       build_frontend
-      tag_image "$IMAGE_PLATFORM" "Platform"
-      tag_image "$IMAGE_VIZ" "Viz"
+      tag_image "$IMAGE_PLATFORM" "Backend"
+      tag_image "$IMAGE_VIZ" "Frontend"
       ;;
   esac
 fi
@@ -336,11 +336,11 @@ fi
 # ---------------------------------------------------------------------------
 if [[ -n "$PUSH_TARGET" ]]; then
   case $PUSH_TARGET in
-    backend)  push_image "$IMAGE_PLATFORM" "Platform" ;;
-    frontend) push_image "$IMAGE_VIZ" "Viz" ;;
+    backend)  push_image "$IMAGE_PLATFORM" "Backend" ;;
+    frontend) push_image "$IMAGE_VIZ" "Frontend" ;;
     all)
-      push_image "$IMAGE_PLATFORM" "Platform"
-      push_image "$IMAGE_VIZ" "Viz"
+      push_image "$IMAGE_PLATFORM" "Backend"
+      push_image "$IMAGE_VIZ" "Frontend"
       ;;
   esac
 fi
@@ -351,24 +351,24 @@ fi
 header "Done."
 if [[ -n "$BUILD_TARGET" ]]; then
   case $BUILD_TARGET in
-    backend)  print_summary "$IMAGE_PLATFORM" "Platform" "built+tagged" ;;
-    frontend) print_summary "$IMAGE_VIZ" "Viz" "built+tagged" ;;
+    backend)  print_summary "$IMAGE_PLATFORM" "Backend" "built+tagged" ;;
+    frontend) print_summary "$IMAGE_VIZ" "Frontend" "built+tagged" ;;
     all)
-      print_summary "$IMAGE_PLATFORM" "Platform" "built+tagged"
+      print_summary "$IMAGE_PLATFORM" "Backend" "built+tagged"
       echo ""
-      print_summary "$IMAGE_VIZ" "Viz" "built+tagged"
+      print_summary "$IMAGE_VIZ" "Frontend" "built+tagged"
       ;;
   esac
 fi
 if [[ -n "$PUSH_TARGET" ]]; then
   case $PUSH_TARGET in
-    backend)  print_summary "$IMAGE_PLATFORM" "Platform" "pushed" ;;
-    frontend) print_summary "$IMAGE_VIZ" "Viz" "pushed" ;;
+    backend)  print_summary "$IMAGE_PLATFORM" "Backend" "pushed" ;;
+    frontend) print_summary "$IMAGE_VIZ" "Frontend" "pushed" ;;
     all)
       echo ""
-      print_summary "$IMAGE_PLATFORM" "Platform" "pushed"
+      print_summary "$IMAGE_PLATFORM" "Backend" "pushed"
       echo ""
-      print_summary "$IMAGE_VIZ" "Viz" "pushed"
+      print_summary "$IMAGE_VIZ" "Frontend" "pushed"
       ;;
   esac
 fi
