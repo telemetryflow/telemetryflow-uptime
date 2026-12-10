@@ -323,7 +323,7 @@ sequenceDiagram
 
 ### Encryption in Transit
 
-- All inter-service communication within the Docker network is on the private subnet (172.151.0.0/16)
+- All inter-service communication within the Docker network is on the private subnet (172.152.0.0/16)
 - Production deployments should use HTTPS/TLS at the reverse proxy level
 - ClickHouse and PostgreSQL connections support SSL configuration
 

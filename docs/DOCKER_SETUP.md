@@ -67,14 +67,14 @@ docker compose --profile core --profile tools up -d
 
 ```mermaid
 graph TB
-    subgraph net["Docker Network: 172.151.0.0/16"]
-        FE[Frontend<br/>Nginx :80<br/>172.151.151.15]
-        BE[Backend<br/>NestJS :3000<br/>172.151.151.10]
-        PG[PostgreSQL 18<br/>:5432<br/>172.151.151.20]
-        CH[ClickHouse 26.7<br/>:8123 :9000<br/>172.151.151.40]
-        RD[Redis 8<br/>:6379<br/>172.151.151.50]
-        VK[Valkey 9 (cache)<br/>:6380<br/>172.151.151.51]
-        QVK[Queue-Valkey 9<br/>:6381<br/>172.151.151.52]
+    subgraph net["Docker Network: 172.152.0.0/16"]
+        FE[Frontend<br/>Nginx :80<br/>172.152.151.15]
+        BE[Backend<br/>NestJS :3000<br/>172.152.151.10]
+        PG[PostgreSQL 18<br/>:5432<br/>172.152.151.20]
+        CH[ClickHouse 26.7<br/>:8123 :9000<br/>172.152.151.40]
+        RD[Redis 8<br/>:6379<br/>172.152.151.50]
+        VK[Valkey 9 (cache)<br/>:6380<br/>172.152.151.51]
+        QVK[Queue-Valkey 9<br/>:6381<br/>172.152.151.52]
     end
 
     USER[User Browser] -->|"HTTP :8080"| FE
@@ -221,21 +221,21 @@ ensure all data stores are ready before starting.
 All services run on a dedicated bridge network:
 
 - **Network name:** `telemetryflow_uptime_net`
-- **Subnet:** `172.151.0.0/16`
+- **Subnet:** `172.152.0.0/16`
 - **Driver:** bridge
 
 ### Static IP Assignments
 
 | Service      | IP Address     |
 | ------------ | -------------- |
-| Portainer    | 172.151.151.5  |
-| Backend      | 172.151.151.10 |
-| Frontend     | 172.151.151.15 |
-| PostgreSQL   | 172.151.151.20 |
-| ClickHouse   | 172.151.151.40 |
-| Redis        | 172.151.151.50 |
-| Valkey       | 172.151.151.51 |
-| Queue-Valkey | 172.151.151.52 |
+| Portainer    | 172.152.151.5  |
+| Backend      | 172.152.151.10 |
+| Frontend     | 172.152.151.15 |
+| PostgreSQL   | 172.152.151.20 |
+| ClickHouse   | 172.152.151.40 |
+| Redis        | 172.152.151.50 |
+| Valkey       | 172.152.151.51 |
+| Queue-Valkey | 172.152.151.52 |
 
 ---
 

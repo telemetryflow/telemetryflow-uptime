@@ -186,7 +186,7 @@ All code changes must:
 
 ### Network Security
 
-- **Docker network isolation** (172.151.151.0/24)
+- **Docker network isolation** (172.152.151.0/24)
 - **Service-to-service communication** on private network
 - **Exposed ports** only for necessary services
 - **CORS configuration** for API access control
