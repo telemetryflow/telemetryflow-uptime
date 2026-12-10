@@ -1594,6 +1594,30 @@ export const MOCK_USERS: User[] = [
  */
 export const MOCK_PASSWORD = "mock-password-not-real";
 
+/**
+ * Default seeded credentials ({Role}@654123) — mirrors backend
+ * `08-DefaultUsersSeed`. These are documented first-login defaults
+ * (every account has forcePasswordChange=true) used to pre-fill the
+ * quick-login panel so a selected user logs in with its real default.
+ * The internal "Super Human" account is intentionally omitted.
+ */
+export const DEFAULT_USER_PASSWORDS = {
+  superAdmin: "SuperAdmin@654123",
+  admin: "Admin@654123",
+  developer: "Developer@654123",
+  viewer: "Viewer@654123",
+  demo: "Demo@654123",
+} as const;
+
+/** Maps a seeded role id to its default first-login password. */
+const ROLE_DEFAULT_PASSWORD: Record<string, string> = {
+  "role-super-admin": DEFAULT_USER_PASSWORDS.superAdmin,
+  "role-admin": DEFAULT_USER_PASSWORDS.admin,
+  "role-developer": DEFAULT_USER_PASSWORDS.developer,
+  "role-viewer": DEFAULT_USER_PASSWORDS.viewer,
+  "role-demo": DEFAULT_USER_PASSWORDS.demo,
+};
+
 export const MOCK_USER_CREDENTIALS: Record<
   string,
   { password: string; userId: string; roleId: string }
@@ -1765,6 +1789,14 @@ export const MOCK_USER_CREDENTIALS: Record<
     roleId: "role-developer",
   },
 };
+
+// Align every mock credential with its role's default first-login password
+// (TFO-Platform parity) so quick-login pre-fills the password that actually
+// authenticates in both mock mode and against the seeded backend.
+for (const cred of Object.values(MOCK_USER_CREDENTIALS)) {
+  const def = ROLE_DEFAULT_PASSWORD[cred.roleId];
+  if (def) cred.password = def;
+}
 
 // =============================================================================
 // User-Role assignments
