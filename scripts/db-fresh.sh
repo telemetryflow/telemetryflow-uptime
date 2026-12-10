@@ -40,7 +40,7 @@ confirm_step() {
 # ═════════════════════════════════════════════════════════════════
 echo ""
 echo "╔═══════════════════════════════════════════════════════╗"
-echo "║   Database Fresh Reset - TelemetryFlow Uptime       ║"
+echo "║   Database Fresh Reset - TelemetryFlow Uptime         ║"
 echo "╠═══════════════════════════════════════════════════════╣"
 echo "║                                                       ║"
 echo "║   Step 1: Cleanup  (PostgreSQL + Cache + ClickHouse)  ║"

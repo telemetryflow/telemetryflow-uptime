@@ -172,6 +172,7 @@ shouldNotify(): boolean {
 | **Webhook**         | HTTP POST/PUT/PATCH | JSON + HMAC-SHA256 signing  | `WebhookConfig.vue`   |
 
 Each channel supports:
+
 - Enable/disable toggle
 - Test notification button (`POST /notification-channels/:id/test`)
 - Custom auth headers (Webhook: Bearer/Basic/APIKey)
