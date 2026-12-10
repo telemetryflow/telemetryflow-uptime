@@ -2,12 +2,12 @@ import { Injectable } from "@nestjs/common";
 import {
   CredentialCipher,
   CipherEnvelope,
-} from "@/modules/irm/infrastructure/crypto/CredentialCipher";
+} from "./CredentialCipher";
 
 /**
  * Encrypts the sensitive sub-fields of a notification channel's `config` JSONB
  * at rest, reusing the shared {@link CredentialCipher} (AES-256-GCM, keyed from
- * the same app-scoped `ITSM_ENCRYPTION_KEY`/`APP_SECRET`/`JWT_SECRET` env — no
+ * the same app-scoped `NOTIFICATION_ENCRYPTION_KEY`/`APP_SECRET`/`JWT_SECRET` env — no
  * second key scheme is introduced).
  *
  * Only secret sub-fields are encrypted (webhookUrl — which embeds Slack/Teams

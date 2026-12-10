@@ -15,21 +15,14 @@ import { BullMQAdapter } from "@bull-board/api/bullMQAdapter";
 import { ExpressAdapter } from "@bull-board/express";
 import { QueueService } from "@/shared/queue/queue.service";
 import { QUEUE_NAMES } from "@/shared/queue/interfaces/queue.interface";
-import { GrpcOptions } from "@nestjs/microservices";
-import {
-  isOtlpGrpcEnabled,
-  buildOtlpGrpcOptions,
-  getOtlpGrpcUrl,
-} from "@/modules/telemetry/infrastructure/grpc/otlp-grpc.options";
-import { boundedRawBody } from "./shared/security/bounded-raw-body";
 import { resolveTrustProxy } from "./shared/security/client-ip";
 import { assertProductionSecrets } from "./shared/security/secret-policy";
 
 async function bootstrap() {
   assertProductionSecrets();
   const logger = new Logger("Bootstrap");
-  // Disable NestJS built-in body parser — its default limit (100KB) is too
-  // small for OTLP batches and runs before any custom middleware.
+  // Disable NestJS built-in body parser so the explicit, bounded parsers below
+  // run before any custom middleware.
   const app = await NestFactory.create(AppModule, {
     bufferLogs: true,
     bodyParser: false,
@@ -89,26 +82,11 @@ async function bootstrap() {
     req.rawBody = buf;
   };
 
-  // Prometheus remote_write raw body reader — MUST run before express.raw() so that
-  // body-parser never sees Content-Encoding: snappy (which it cannot decompress).
-  // Capped: this runs before authentication.
-  app.use("/v2/prometheus/write", boundedRawBody(16 * 1024 * 1024));
-
-  // JSON body parser — 16MB ceiling for large OTLP JSON batches. Sized to a
-  // realistic max batch; a larger cap only widens the memory-exhaustion DoS
-  // surface for a single unauthenticated-at-parse-time request.
-  app.use(express.json({ limit: "16mb", verify: captureRawBody }));
-
-  // Protobuf raw body parser — 16MB ceiling for OTLP protobuf ingestion
-  app.use(
-    express.raw({
-      type: ["application/x-protobuf", "application/protobuf"],
-      limit: "16mb",
-    }),
-  );
+  // JSON body parser — bounded ceiling (monitor/status-page/AI payloads are small).
+  app.use(express.json({ limit: "2mb", verify: captureRawBody }));
 
   // URL-encoded form parser
-  app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+  app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 
   // Enable trust proxy in production for correct IP address detection behind load balancers
   if (process.env.NODE_ENV === "production") {
@@ -125,18 +103,6 @@ async function bootstrap() {
       "health",
       "metrics",
       "version",
-      // OTLP ingestion endpoints (community v1 + TFO v2)
-      "v1/metrics",
-      "v1/traces",
-      "v1/logs",
-      "v2/metrics",
-      "v2/traces",
-      "v2/logs",
-      // RUM browser ingestion edge (public, unprefixed like other v1 OTLP)
-      "v1/rum/traces",
-      "v1/rum/metrics",
-      // Prometheus remote_write ingestion
-      "v2/prometheus/write",
       // BullMQ Board UI
       "admin/queues",
       "admin/queues/*path",
@@ -180,23 +146,7 @@ async function bootstrap() {
   } else if (corsOrigin) {
     corsOriginValue = corsOrigin.split(",").map((o) => o.trim()).filter(Boolean);
   }
-  // The browser-facing RUM edge (/v1/rum/*) must accept beacons from ARBITRARY
-  // customer origins, which the platform CORS allowlist (CORS_ORIGIN, pinned to
-  // the UI) would reject at preflight. RUM owns CORS per app: RumIngestController
-  // answers its own OPTIONS preflight and RumIngestionAuthGuard echoes
-  // Access-Control-Allow-Origin only for an origin on the app's allowlist. So for
-  // /v1/rum/* we let the request fall through untouched (no global ACAO,
-  // preflight continues to the controller); every other route keeps the strict
-  // allowlist + credentials. A per-request delegate is required because the CORS
-  // decision depends on the path.
-  app.enableCors((req: { url?: string }, cb) => {
-    const url = req.url || "";
-    if (url.startsWith("/v1/rum/")) {
-      cb(null, { origin: false, preflightContinue: true });
-      return;
-    }
-    cb(null, { origin: corsOriginValue, credentials: true });
-  });
+  app.enableCors({ origin: corsOriginValue, credentials: true });
 
   // Swagger/OpenAPI Documentation — never expose the API surface in production
   // unless ops explicitly opts in via SWAGGER_ENABLED=true.
@@ -205,12 +155,11 @@ async function bootstrap() {
     process.env.SWAGGER_ENABLED === "true"
   ) {
     const config = new DocumentBuilder()
-      .setTitle("TelemetryFlow Platform API")
+      .setTitle("TelemetryFlow Uptime API")
       .setDescription(
-        "TelemetryFlow Observability Platform — REST API v2\n\n" +
-          "Covers IAM, Telemetry (Metrics/Logs/Traces/Exemplars/Correlations), " +
-          "Monitoring (Kubernetes, VM, Uptime, Agent), Alerting, Reporting, " +
-          "Retention, Subscription, Status Page, Service Map, Network Map, LLM, Audit, Notifications, API Keys.\n\n" +
+        "TelemetryFlow Uptime — AI-powered Uptime & Status Page platform, REST API v2\n\n" +
+          "Covers IAM, Tenancy, Audit, Uptime monitors, Status Pages, Alerts / Alert Rules / Rule Templates, " +
+          "Notifications (channels & settings), and the AI Assistant / AI Agents (BYOLLM).\n\n" +
           "Seed/demo credentials are NOT published here for security. Obtain them " +
           "from your administrator or the deployment seed configuration.",
       )
@@ -236,55 +185,16 @@ async function bootstrap() {
       .addTag("auth-mfa", "Multi-factor authentication operations")
       .addTag("auth-password", "Password management operations")
       .addTag("organizations", "Organization management (auth context)")
-      .addTag("sso", "Single sign-on operations")
-      .addTag("api-keys", "API key management")
       .addTag("tenancy-organizations", "Tenancy organization management")
       .addTag("tenancy-regions", "Tenancy region management")
       .addTag("tenancy-tenants", "Tenancy tenant management")
       .addTag("tenancy-workspaces", "Tenancy workspace management")
       .addTag("audit", "Audit log operations")
-      .addTag('telemetry/metrics', 'Metrics query and ingestion')
-      .addTag('telemetry/logs', 'Logs query and ingestion')
-      .addTag('telemetry/traces', 'Traces query and ingestion')
-      .addTag('telemetry/exemplars', 'Exemplars')
-      .addTag('telemetry/correlations', 'Signal correlations')
-      .addTag('telemetry/analysis', 'Cross-signal analysis')
-      .addTag('telemetry/status', 'Telemetry pipeline status')
-      .addTag('otel/v1', 'OpenTelemetry Protocol endpoints (OTLP)')
-      .addTag('qan', 'Query Analytics')
-      // ── DB Monitoring — Inventory & Query Analytics ─────────────────────────
-      .addTag('DB Monitoring — Inventory', 'Database inventory management')
-      .addTag('DB Monitoring — Query Analytics (QAN)', 'Query Analytics (QAN) for databases')
-      // ── DB Monitoring — Open-source databases ───────────────────────────────
-      .addTag('DB Monitoring - ClickHouse', 'ClickHouse monitoring')
-      .addTag('DB Monitoring - MySQL', 'MySQL monitoring')
-      .addTag('Database Monitoring - MariaDB', 'MariaDB monitoring')
-      .addTag('Database Monitoring - Percona', 'Percona monitoring')
-      .addTag('Database Monitoring - PostgreSQL', 'PostgreSQL monitoring')
-      .addTag('DB Monitoring - PostgreSQL Agent Ingestion', 'PostgreSQL agent ingestion')
-      .addTag('DB Monitoring - MSSQL', 'MS SQL Server monitoring')
-      .addTag('DB Monitoring - SQLite3', 'SQLite3 monitoring')
-      .addTag('DB Monitoring - CockroachDB', 'CockroachDB monitoring')
-      .addTag('DB Monitoring - TimescaleDB', 'TimescaleDB monitoring')
-      .addTag('DB Monitoring - MongoDB Community', 'MongoDB Community monitoring')
-      .addTag('DB Monitoring - MongoDB Atlas', 'MongoDB Atlas monitoring')
-      // ── DB Monitoring — AWS RDS MySQL ───────────────────────────────────────
-      .addTag('DB Monitoring - AWS RDS MySQL', 'AWS RDS MySQL monitoring')
-      .addTag('DB Monitoring - AWS RDS MySQL Agent', 'AWS RDS MySQL agent')
-      // ── DB Monitoring — AWS RDS Aurora ──────────────────────────────────────
-      .addTag('DB Monitoring - AWS RDS Aurora', 'AWS RDS Aurora monitoring')
-      .addTag('DB Monitoring - AWS RDS Aurora Metrics', 'AWS RDS Aurora metrics')
-      .addTag('DB Monitoring - Aurora Events', 'Aurora events')
-      .addTag('DB Monitoring - Aurora Features', 'Aurora features')
-      .addTag('DB Monitoring - Aurora Global Database', 'Aurora global database')
-      .addTag('DB Monitoring - Aurora Ingest', 'Aurora ingest')
-      .addTag('DB Monitoring - Aurora Performance Insights', 'Aurora Performance Insights')
-      .addTag('DB Monitoring - Aurora Serverless', 'Aurora Serverless')
-      // ── DB Monitoring — AWS RDS PostgreSQL ──────────────────────────────────
-      .addTag('DB Monitoring - AWS RDS PostgreSQL', 'AWS RDS PostgreSQL monitoring')
-      .addTag('DB Monitoring - AWS RDS PostgreSQL Agent Ingestion', 'AWS RDS PostgreSQL agent ingestion')
-      // ── DB Monitoring — AWS DynamoDB ────────────────────────────────────────
-      .addTag('DB Monitoring - AWS DynamoDB', 'AWS DynamoDB monitoring')
+      .addTag("uptime", "Uptime monitors, groups and checks")
+      .addTag("status-page", "Status pages, incidents and subscribers")
+      .addTag("alerting", "Alerts, alert rules and rule templates")
+      .addTag("notifications", "Notification channels and settings")
+      .addTag("llm", "AI Assistant and AI Agents (BYOLLM)")
       .addServer("http://localhost:3000", "Development")
       .build();
 
@@ -300,26 +210,6 @@ async function bootstrap() {
       },
     });
   }
-
-  // ── Native OTLP/gRPC receiver (TLS) ───────────────────────────────────────
-  // Standard opentelemetry-proto collector services on OTLP_GRPC_PORT (4317).
-  // Gated behind OTLP_GRPC_ENABLED (default true). TLS is required and plaintext
-  // is served ONLY with the explicit dev opt-in OTLP_GRPC_INSECURE=true.
-  // buildOtlpGrpcOptions returns null (graceful skip, already warned) when the
-  // receiver is enabled but has no TLS material and no explicit insecure opt-in,
-  // so a gRPC-only misconfig never crash-loops the backend. Non-null = connect.
-  const otlpGrpcOptions = isOtlpGrpcEnabled()
-    ? buildOtlpGrpcOptions(logger)
-    : null;
-  if (otlpGrpcOptions) {
-    app.connectMicroservice<GrpcOptions>(otlpGrpcOptions, {
-      inheritAppConfig: true,
-    });
-    logger.log(`OTLP gRPC receiver configured on ${getOtlpGrpcUrl()}`);
-  } else if (!isOtlpGrpcEnabled()) {
-    logger.log("OTLP gRPC receiver disabled (OTLP_GRPC_ENABLED=false)");
-  }
-  // (enabled-but-skipped case already logged a prominent warning above.)
 
   // ── BullMQ Board — served at /admin/queues ───────────────────────────────
   // Must run after app.init() so QueueService.onModuleInit() has populated queues.
@@ -379,13 +269,6 @@ async function bootstrap() {
     );
   }
   // ─────────────────────────────────────────────────────────────────────────
-
-  // Start all connected microservices (the OTLP gRPC receiver) before the HTTP
-  // listener so ingestion transports come up together.
-  if (otlpGrpcOptions) {
-    await app.startAllMicroservices();
-    logger.log(`OTLP gRPC receiver listening on ${getOtlpGrpcUrl()}`);
-  }
 
   const port = process.env.PORT || 3000;
   const host = process.env.HOST || "0.0.0.0";

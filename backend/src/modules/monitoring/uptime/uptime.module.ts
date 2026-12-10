@@ -25,8 +25,9 @@ import {
   UPTIME_CHECK_CLICKHOUSE_REPOSITORY,
 } from "./infrastructure/persistence/UptimeCheckClickHouseRepository";
 
-// Application - Command Handlers
+// Application - Command & Query Handlers
 import { CommandHandlers } from "./application/handlers";
+import { UptimeQueryHandlers } from "../shared/query/application/handlers";
 
 // Infrastructure - Schedulers
 import { UptimeCheckerScheduler } from "./infrastructure/schedulers/UptimeChecker.scheduler";
@@ -68,6 +69,7 @@ import { UptimeCheckerScheduler } from "./infrastructure/schedulers/UptimeChecke
     UptimeCheckClickHouseRepository,
     // Command Handlers
     ...CommandHandlers,
+    ...UptimeQueryHandlers,
     // Schedulers
     UptimeCheckerScheduler,
   ],

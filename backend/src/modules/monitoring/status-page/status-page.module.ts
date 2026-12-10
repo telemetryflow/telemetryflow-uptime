@@ -22,6 +22,7 @@ import {
   SUBSCRIBER_REPOSITORY,
 } from './infrastructure/persistence/SubscriberRepository';
 import { StatusPageCommandHandlers } from './application/handlers';
+import { StatusPageQueryHandlers } from '../shared/query/application/handlers';
 
 @Module({
   imports: [CqrsModule, TypeOrmModule.forFeature([StatusPageEntity, IncidentEntity, SubscriberEntity])],
@@ -29,6 +30,7 @@ import { StatusPageCommandHandlers } from './application/handlers';
   providers: [
     // Command Handlers
     ...StatusPageCommandHandlers,
+    ...StatusPageQueryHandlers,
     // Repositories
     {
       provide: STATUS_PAGE_REPOSITORY,

@@ -11,5 +11,3 @@ export * from "./DisableMFA.handler";
 export * from "./VerifyMFA.handler";
 export * from "./OAuthLogin.handler";
 export * from "./OAuthCallback.handler";
-export * from "./SSOLogin.handler";
-export * from "./SSOCallback.handler";

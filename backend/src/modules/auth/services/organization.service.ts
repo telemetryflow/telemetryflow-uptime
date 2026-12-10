@@ -11,7 +11,6 @@ import { Repository } from "typeorm";
 import { CreateOrganizationCommand } from "../../iam/application/commands/CreateOrganization.command";
 import { UpdateOrganizationCommand } from "../../iam/application/commands/UpdateOrganization.command";
 import { GetOrganizationQuery } from "../../iam/application/queries/GetOrganization.query";
-import { CreateApiKeyCommand } from "../../api-keys/application/commands/CreateApiKey.command";
 import { IOrganizationRepository } from "../../iam/domain/repositories/IOrganizationRepository";
 import { OrganizationId } from "../../iam/domain/value-objects/OrganizationId";
 import { RegionId } from "../../iam/domain/value-objects/RegionId";
@@ -24,12 +23,6 @@ export interface OrganizationSettings {
   domain?: string;
 }
 
-export interface DefaultApiKeys {
-  apiKeyId: string;
-  apiKeySecret: string;
-  encryptionKey: string;
-}
-
 /**
  * Organization Service
  *
@@ -37,7 +30,6 @@ export interface DefaultApiKeys {
  * - Organization creation with random name generation
  * - Organization creator validation
  * - Organization settings updates with authorization
- * - Default API keys creation (TELEMETRYFLOW_API_KEY_ID and TELEMETRYFLOW_API_KEY_SECRET)
  * - Integration with API key service
  */
 @Injectable()
@@ -183,59 +175,6 @@ export class OrganizationService {
 
     // Check if user has isOrganizationCreator flag
     return user.isOrganizationCreator === true;
-  }
-
-  /**
-   * Create default API keys for an organization
-   * Creates two API keys: TELEMETRYFLOW_API_KEY_ID and TELEMETRYFLOW_API_KEY_SECRET
-   *
-   * @param organizationId - The organization ID
-   * @param createdBy - The user ID creating the API keys
-   * @returns Object containing both API key IDs and secrets
-   */
-  async createDefaultApiKeys(
-    organizationId: string,
-    createdBy: string,
-  ): Promise<DefaultApiKeys> {
-    // Create TELEMETRYFLOW_API_KEY_ID
-    const apiKeyIdResult = await this.commandBus.execute(
-      new CreateApiKeyCommand(
-        "TELEMETRYFLOW_API_KEY_ID",
-        "Default API Key ID for telemetry ingestion",
-        "secret", // keyType
-        ["telemetry:write", "telemetry:read"], // permissions
-        ["telemetry"], // scopes
-        undefined, // rateLimit
-        undefined, // expiresAt
-        organizationId,
-        undefined, // workspaceId
-        undefined, // tenantId
-        createdBy,
-      ),
-    );
-
-    // Create TELEMETRYFLOW_API_KEY_SECRET
-    const apiKeySecretResult = await this.commandBus.execute(
-      new CreateApiKeyCommand(
-        "TELEMETRYFLOW_API_KEY_SECRET",
-        "Default API Key Secret for telemetry ingestion",
-        "secret", // keyType
-        ["telemetry:write", "telemetry:read"], // permissions
-        ["telemetry"], // scopes
-        undefined, // rateLimit
-        undefined, // expiresAt
-        organizationId,
-        undefined, // workspaceId
-        undefined, // tenantId
-        createdBy,
-      ),
-    );
-
-    return {
-      apiKeyId: apiKeyIdResult.keyId,
-      apiKeySecret: apiKeySecretResult.keyId,
-      encryptionKey: apiKeyIdResult.encryptionKey,
-    };
   }
 
   /**

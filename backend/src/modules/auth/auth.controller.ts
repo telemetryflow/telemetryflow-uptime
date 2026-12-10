@@ -50,8 +50,6 @@ import { ChangePasswordCommand } from "./application/commands/ChangePassword.com
 import { VerifyMFACommand } from "./application/commands/VerifyMFA.command";
 import { OAuthLoginCommand } from "./application/commands/OAuthLogin.command";
 import { OAuthCallbackCommand } from "./application/commands/OAuthCallback.command";
-import { SSOLoginCommand } from "./application/commands/SSOLogin.command";
-import { SSOCallbackCommand } from "./application/commands/SSOCallback.command";
 import { VerifyEmailCommand } from "./application/commands/VerifyEmail.command";
 import { RequestPasswordResetCommand } from "./application/commands/RequestPasswordReset.command";
 import { ConfirmPasswordResetCommand } from "./application/commands/ConfirmPasswordReset.command";
@@ -74,11 +72,6 @@ import {
   OAuthLoginResponseDto,
   OAuthCallbackDto,
 } from "./dto/oauth.dto";
-import {
-  SSOLoginDto,
-  SSOLoginResponseDto,
-  SSOCallbackDto,
-} from "./dto/sso.dto";
 import {
   SendVerificationEmailDto,
   VerifyEmailDto,
@@ -1023,131 +1016,6 @@ export class AuthController {
       new OAuthCallbackCommand(
         oauthCallbackDto.code,
         oauthCallbackDto.state,
-        ipAddress,
-        userAgent,
-      ),
-    );
-  }
-
-  @Public("pre-login account flow")
-  @Post("sso/login")
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: "Initiate SSO login",
-    description:
-      "Initiate SSO login flow with configured SSO provider (SAML/OIDC). Returns authorization URL to redirect user to. Supports organization-specific SSO configuration.",
-  })
-  @ApiBody({
-    type: SSOLoginDto,
-    examples: {
-      example1: {
-        summary: "SSO login",
-        value: {
-          providerId: "okta-sso-provider",
-          organizationId: "org-1234567890",
-          redirectUrl: "https://app.example.com/auth/sso/callback",
-        },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 200,
-    description: "SSO login initiated successfully. Redirect user to the returned authorization URL.",
-    type: SSOLoginResponseDto,
-    example: {
-      authorizationUrl: "https://sso.example.com/saml/login?SAMLRequest=...",
-      state: "random-state-string-for-csrf-protection",
-    },
-  })
-  @ApiResponse({
-    status: 400,
-    description: "Invalid provider ID or SSO not configured for this organization",
-    schema: {
-      example: {
-        error: {
-          code: "VALIDATION_FAILED",
-          message: "Invalid SSO provider or SSO not configured",
-          timestamp: "2026-02-27T10:30:00Z",
-          requestId: "req-123456",
-        },
-      },
-    },
-  })
-  async ssoLogin(
-    @Body() ssoLoginDto: SSOLoginDto,
-  ): Promise<SSOLoginResponseDto> {
-    // Use CQRS command for SSO login initiation (Requirement: 1.4)
-    return this.commandBus.execute(
-      new SSOLoginCommand(
-        ssoLoginDto.providerId,
-        ssoLoginDto.organizationId,
-        ssoLoginDto.redirectUrl,
-      ),
-    );
-  }
-
-  @Public("pre-login account flow")
-  @Post("sso/callback")
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: "Handle SSO callback",
-    description:
-      "Handle SSO callback from provider. Exchanges authorization code/SAML response for tokens and creates/links user account. Creates session with device information. Sends email notification for new device login.",
-  })
-  @ApiBody({
-    type: SSOCallbackDto,
-    examples: {
-      example1: {
-        summary: "SSO callback",
-        value: {
-          code: "authorization-code-from-sso-provider",
-          state: "random-state-string-for-csrf-protection",
-        },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 200,
-    description: "SSO authentication successful. User account created or linked. Returns access token, refresh token, and user profile.",
-    type: TokenResponseDto,
-    example: {
-      accessToken: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-      refreshToken: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-      expiresIn: 900,
-      user: {
-        id: "550e8400-e29b-41d4-a716-446655440000",
-        email: "john.doe@example.com",
-        username: "johndoe",
-        isEmailVerified: true,
-      },
-    },
-  })
-  @ApiResponse({
-    status: 401,
-    description: "Invalid authorization code or state mismatch (CSRF protection)",
-    schema: {
-      example: {
-        error: {
-          code: "AUTH_INVALID_CREDENTIALS",
-          message: "Invalid authorization code or state",
-          timestamp: "2026-02-27T10:30:00Z",
-          requestId: "req-123456",
-        },
-      },
-    },
-  })
-  async ssoCallback(
-    @Body() ssoCallbackDto: SSOCallbackDto,
-    @Request() req: any,
-  ): Promise<TokenResponseDto> {
-    const ipAddress = req.ip || req.socket.remoteAddress || "unknown";
-    const userAgent = req.headers["user-agent"] || "unknown";
-
-    // Use CQRS command for SSO callback (Requirements: 1.4, 1.5, 1.7)
-    return this.commandBus.execute(
-      new SSOCallbackCommand(
-        ssoCallbackDto.code,
-        ssoCallbackDto.state,
         ipAddress,
         userAgent,
       ),

@@ -52,7 +52,6 @@ describe("Organization access", () => {
     ["getOrganization", "organization:read"],
     ["getOrganizationUsers", "users:read"],
     ["getOrganizationAdministrators", "users:read"],
-    ["getOrganizationApiKeys", "api-keys:read"],
   ])("%s requires %s", (method, permission) => {
     expect(
       Reflect.getMetadata(

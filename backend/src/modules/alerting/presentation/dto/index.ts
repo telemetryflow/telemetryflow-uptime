@@ -7,4 +7,3 @@ export * from "./ResolveAlert.request";
 export * from "./SilenceAlert.request";
 export * from "./CreateNotificationChannel.request";
 export * from "./UpdateNotificationChannel.request";
-export * from "./ValidateTfqlQuery.request";

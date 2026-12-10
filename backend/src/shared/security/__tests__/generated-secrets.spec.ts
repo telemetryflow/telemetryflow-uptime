@@ -15,7 +15,7 @@ const REQUIRED_KEYS = [
   "LLM_ENCRYPTION_KEY",
   "DB_MONITORING_ENCRYPTION_KEY",
   "ATLAS_ENCRYPTION_KEY",
-  "ITSM_ENCRYPTION_KEY",
+  "NOTIFICATION_ENCRYPTION_KEY",
 ];
 
 function generate(): Record<string, string> {

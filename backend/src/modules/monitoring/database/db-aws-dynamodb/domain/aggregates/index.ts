@@ -1,1 +1,0 @@
-export { DynamoDBTable } from './DynamoDBTable';

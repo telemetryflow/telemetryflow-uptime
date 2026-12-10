@@ -44,13 +44,13 @@ import { Type } from "class-transformer";
 import { JwtAuthGuard } from "@/modules/auth/guards/jwt-auth.guard";
 import { PermissionsGuard } from "@/modules/auth/guards/permissions.guard";
 import { RequirePermissions } from "@/modules/auth/decorators/permissions.decorator";
-import { TenantContext } from "@/modules/query/domain/value-objects";
+import { TenantContext } from "@/modules/monitoring/shared/query/domain/value-objects";
 import {
   QueryStatusPagesQuery,
   GetStatusPageByIdQuery,
   QueryIncidentsQuery,
   GetIncidentByIdQuery,
-} from "@/modules/query/application/queries";
+} from "@/modules/monitoring/shared/query/application/queries";
 import { StatusPage, OverallStatus } from "../../domain/aggregates/StatusPage";
 import {
   Incident,
