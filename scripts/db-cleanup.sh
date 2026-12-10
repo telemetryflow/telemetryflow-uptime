@@ -138,49 +138,6 @@ done
 docker exec -i telemetryflow_platform_clickhouse clickhouse-client --multiquery << 'CHEOF'
 
 -- ═══════════════════════════════════════════════════════════════
--- CORE: Interval Views (1704240000006 / 1704240000007)
--- ═══════════════════════════════════════════════════════════════
-DROP VIEW IF EXISTS telemetryflow_db.metrics_5m;
-DROP VIEW IF EXISTS telemetryflow_db.metrics_15m;
-DROP VIEW IF EXISTS telemetryflow_db.metrics_6h;
-DROP VIEW IF EXISTS telemetryflow_db.logs_5m;
-DROP VIEW IF EXISTS telemetryflow_db.logs_15m;
-DROP VIEW IF EXISTS telemetryflow_db.logs_6h;
-DROP VIEW IF EXISTS telemetryflow_db.traces_5m;
-DROP VIEW IF EXISTS telemetryflow_db.traces_15m;
-DROP VIEW IF EXISTS telemetryflow_db.traces_6h;
-
--- ═══════════════════════════════════════════════════════════════
--- CORE: Optimization Views (1704240000005)
--- ═══════════════════════════════════════════════════════════════
-DROP VIEW IF EXISTS telemetryflow_db.service_latency_percentiles_1h;
-DROP VIEW IF EXISTS telemetryflow_db.service_error_rates_1h;
-DROP VIEW IF EXISTS telemetryflow_db.traces_1h;
-DROP VIEW IF EXISTS telemetryflow_db.logs_1h;
-DROP VIEW IF EXISTS telemetryflow_db.metrics_1d;
-
--- ═══════════════════════════════════════════════════════════════
--- CORE: Logs Views + Table (1704240000002)
--- ═══════════════════════════════════════════════════════════════
-DROP VIEW IF EXISTS telemetryflow_db.logs_errors;
-DROP VIEW IF EXISTS telemetryflow_db.logs_stats;
-DROP TABLE IF EXISTS telemetryflow_db.logs;
-
--- ═══════════════════════════════════════════════════════════════
--- CORE: Metrics Views + Table (1704240000003)
--- ═══════════════════════════════════════════════════════════════
-DROP VIEW IF EXISTS telemetryflow_db.metrics_1h;
-DROP VIEW IF EXISTS telemetryflow_db.metrics_1m;
-DROP TABLE IF EXISTS telemetryflow_db.metrics;
-
--- ═══════════════════════════════════════════════════════════════
--- CORE: Traces Views + Table (1704240000004)
--- ═══════════════════════════════════════════════════════════════
-DROP VIEW IF EXISTS telemetryflow_db.traces_errors;
-DROP VIEW IF EXISTS telemetryflow_db.traces_stats;
-DROP TABLE IF EXISTS telemetryflow_db.traces;
-
--- ═══════════════════════════════════════════════════════════════
 -- AUDIT: Interval Views (1709000000002)
 -- ═══════════════════════════════════════════════════════════════
 DROP VIEW IF EXISTS telemetryflow_db.audit_logs_5m;
@@ -197,44 +154,6 @@ DROP VIEW IF EXISTS telemetryflow_db.audit_logs_stats;
 DROP TABLE IF EXISTS telemetryflow_db.audit_logs;
 
 -- ═══════════════════════════════════════════════════════════════
--- EXEMPLARS: Interval Views + Table (1708000000010 / 011)
--- ═══════════════════════════════════════════════════════════════
-DROP VIEW IF EXISTS telemetryflow_db.exemplars_5m;
-DROP VIEW IF EXISTS telemetryflow_db.exemplars_15m;
-DROP VIEW IF EXISTS telemetryflow_db.exemplars_1h;
-DROP TABLE IF EXISTS telemetryflow_db.exemplars;
-
--- ═══════════════════════════════════════════════════════════════
--- CORRELATIONS: Interval Views + Table (1708000000020 / 021)
--- ═══════════════════════════════════════════════════════════════
-DROP VIEW IF EXISTS telemetryflow_db.signal_correlations_5m;
-DROP VIEW IF EXISTS telemetryflow_db.signal_correlations_15m;
-DROP VIEW IF EXISTS telemetryflow_db.signal_correlations_1h;
-DROP TABLE IF EXISTS telemetryflow_db.signal_correlations;
-
--- ═══════════════════════════════════════════════════════════════
--- KUBERNETES: Interval Views + Base Views + Table
--- (1711000000015 / 016 / 017)
--- ═══════════════════════════════════════════════════════════════
-DROP VIEW IF EXISTS telemetryflow_db.kubernetes_metrics_5m;
-DROP VIEW IF EXISTS telemetryflow_db.kubernetes_metrics_15m;
-DROP VIEW IF EXISTS telemetryflow_db.kubernetes_metrics_6h;
-DROP VIEW IF EXISTS telemetryflow_db.kubernetes_metrics_1d;
-DROP VIEW IF EXISTS telemetryflow_db.kubernetes_metrics_1h;
-DROP TABLE IF EXISTS telemetryflow_db.kubernetes_metrics;
-
--- ═══════════════════════════════════════════════════════════════
--- VM: Interval Views + Base Views + Table
--- (1711000000034 / 035 / 036)
--- ═══════════════════════════════════════════════════════════════
-DROP VIEW IF EXISTS telemetryflow_db.vm_metrics_5m;
-DROP VIEW IF EXISTS telemetryflow_db.vm_metrics_15m;
-DROP VIEW IF EXISTS telemetryflow_db.vm_metrics_6h;
-DROP VIEW IF EXISTS telemetryflow_db.vm_metrics_1d;
-DROP VIEW IF EXISTS telemetryflow_db.vm_metrics_1h;
-DROP TABLE IF EXISTS telemetryflow_db.vm_metrics;
-
--- ═══════════════════════════════════════════════════════════════
 -- UPTIME: Interval Views + Base Views + Table
 -- (1719000000010 / 011 / 012 / 013)
 -- ═══════════════════════════════════════════════════════════════
@@ -246,36 +165,7 @@ DROP VIEW IF EXISTS telemetryflow_db.uptime_checks_1h;
 DROP TABLE IF EXISTS telemetryflow_db.uptime_checks;
 
 -- ═══════════════════════════════════════════════════════════════
--- SERVICE MAP: Interval Views + Base Views + Table
--- (1720000000010 / 011)
--- ═══════════════════════════════════════════════════════════════
-DROP VIEW IF EXISTS telemetryflow_db.service_map_metrics_5m;
-DROP VIEW IF EXISTS telemetryflow_db.service_map_metrics_15m;
-DROP VIEW IF EXISTS telemetryflow_db.service_map_metrics_6h;
-DROP VIEW IF EXISTS telemetryflow_db.service_map_metrics_1d;
-DROP VIEW IF EXISTS telemetryflow_db.service_map_metrics_1h;
-DROP TABLE IF EXISTS telemetryflow_db.service_map_metrics;
-
--- ═══════════════════════════════════════════════════════════════
--- NETWORK MAP: Interval Views + Base Views + Tables
--- (1721500000010 / 011)
--- ═══════════════════════════════════════════════════════════════
-DROP VIEW IF EXISTS telemetryflow_db.network_map_traffic_5m;
-DROP VIEW IF EXISTS telemetryflow_db.network_map_traffic_15m;
-DROP VIEW IF EXISTS telemetryflow_db.network_map_traffic_6h;
-DROP VIEW IF EXISTS telemetryflow_db.network_map_traffic_1d;
-DROP VIEW IF EXISTS telemetryflow_db.network_map_traffic_1h;
-DROP TABLE IF EXISTS telemetryflow_db.network_map_traffic;
-
-DROP VIEW IF EXISTS telemetryflow_db.network_map_connection_metrics_5m;
-DROP VIEW IF EXISTS telemetryflow_db.network_map_connection_metrics_15m;
-DROP VIEW IF EXISTS telemetryflow_db.network_map_connection_metrics_6h;
-DROP VIEW IF EXISTS telemetryflow_db.network_map_connection_metrics_1d;
-DROP VIEW IF EXISTS telemetryflow_db.network_map_connection_metrics_1h;
-DROP TABLE IF EXISTS telemetryflow_db.network_map_connection_metrics;
-
--- ═══════════════════════════════════════════════════════════════
--- LLM: Interval Views + Base Views + Table
+-- LLM: Usage analytics Views + Table (Ask-TFO-Assistant / BYOLLM)
 -- (1721000000010 / 011)
 -- ═══════════════════════════════════════════════════════════════
 DROP VIEW IF EXISTS telemetryflow_db.llm_usage_5m_mv;
@@ -295,17 +185,7 @@ DROP TABLE IF EXISTS telemetryflow_db.schema_migrations;
 -- Stale objects in default database
 -- (Legacy migrations that were missing ${database}. prefix)
 -- ═══════════════════════════════════════════════════════════════
-DROP VIEW IF EXISTS default.kubernetes_metrics_1d;
-DROP VIEW IF EXISTS default.kubernetes_metrics_1h;
-DROP TABLE IF EXISTS default.kubernetes_metrics;
-DROP VIEW IF EXISTS default.vm_metrics_1d;
-DROP VIEW IF EXISTS default.vm_metrics_1h;
-DROP TABLE IF EXISTS default.vm_metrics;
-DROP TABLE IF EXISTS default.exemplars;
-DROP TABLE IF EXISTS default.signal_correlations;
-DROP TABLE IF EXISTS default.service_map_metrics;
-DROP TABLE IF EXISTS default.network_map_traffic;
-DROP TABLE IF EXISTS default.network_map_connection_metrics;
+DROP TABLE IF EXISTS default.audit_logs;
 DROP TABLE IF EXISTS default.llm_usage_raw;
 DROP TABLE IF EXISTS default.uptime_checks;
 
