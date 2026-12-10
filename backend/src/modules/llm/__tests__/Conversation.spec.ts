@@ -7,13 +7,13 @@ describe('Conversation aggregate', () => {
         organizationId: 'org-1',
         userId: 'user-1',
         providerId: 'provider-claude',
-        contextType: 'metrics',
+        contextType: 'uptime',
       });
 
       expect(conv.getOrganizationId()).toBe('org-1');
       expect(conv.getUserId()).toBe('user-1');
       expect(conv.getProviderId()).toBe('provider-claude');
-      expect(conv.getContextType()).toBe('metrics');
+      expect(conv.getContextType()).toBe('uptime');
       expect(conv.getMessageCount()).toBe(0);
       expect(conv.getTotalTokensUsed()).toBe(0);
       expect(conv.isArchived()).toBe(false);
@@ -26,7 +26,7 @@ describe('Conversation aggregate', () => {
         organizationId: 'org-1',
         userId: 'user-1',
         providerId: 'prov-1',
-        contextType: 'logs',
+        contextType: 'alerts',
       });
       expect(conv.getId()).toMatch(
         /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
@@ -54,7 +54,7 @@ describe('Conversation aggregate', () => {
         organizationId: 'org-1',
         userId: 'user-1',
         providerId: 'prov-1',
-        contextType: 'metrics',
+        contextType: 'uptime',
       });
       conv.clearEvents();
     });
@@ -102,7 +102,7 @@ describe('Conversation aggregate', () => {
   describe('updateTitle()', () => {
     it('should update title with trimmed string', () => {
       const conv = Conversation.create({
-        organizationId: 'org-1', userId: 'u', providerId: 'p', contextType: 'logs',
+        organizationId: 'org-1', userId: 'u', providerId: 'p', contextType: 'alerts',
       });
       conv.updateTitle('  New Title  ');
       expect(conv.getTitle()).toBe('New Title');
@@ -110,7 +110,7 @@ describe('Conversation aggregate', () => {
 
     it('should not update title with empty string', () => {
       const conv = Conversation.create({
-        organizationId: 'org-1', userId: 'u', providerId: 'p', contextType: 'logs',
+        organizationId: 'org-1', userId: 'u', providerId: 'p', contextType: 'alerts',
         title: 'Original',
       });
       conv.updateTitle('');
@@ -121,7 +121,7 @@ describe('Conversation aggregate', () => {
   describe('getMessages()', () => {
     it('should return a copy of the messages array to preserve immutability', () => {
       const conv = Conversation.create({
-        organizationId: 'org-1', userId: 'u', providerId: 'p', contextType: 'metrics',
+        organizationId: 'org-1', userId: 'u', providerId: 'p', contextType: 'uptime',
       });
       conv.addMessage('user', 'msg');
       const msgs = conv.getMessages();
@@ -133,7 +133,7 @@ describe('Conversation aggregate', () => {
   describe('clearEvents()', () => {
     it('should clear all accumulated domain events', () => {
       const conv = Conversation.create({
-        organizationId: 'org-1', userId: 'u', providerId: 'p', contextType: 'logs',
+        organizationId: 'org-1', userId: 'u', providerId: 'p', contextType: 'alerts',
       });
       expect(conv.domainEvents).toHaveLength(1);
       conv.clearEvents();

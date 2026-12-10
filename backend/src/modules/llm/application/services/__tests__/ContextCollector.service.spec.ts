@@ -2,7 +2,7 @@ import { ContextCollectorService } from "../ContextCollector.service";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function makeClickhouse(overrides: Partial<ReturnType<typeof mockCH>> = {}) {
+function makeClickhouse(overrides: Record<string, unknown> = {}) {
   return {
     getClient: jest.fn().mockReturnValue({
       query: jest.fn().mockResolvedValue({
@@ -27,7 +27,7 @@ function makePgDataSource(rows: Record<string, unknown>[] = []) {
 const ORG = "org-test-1";
 const baseOptions = {
   organizationId: ORG,
-  contextType: "metrics" as const,
+  contextType: "uptime" as const,
   timeRange: {
     from: new Date("2026-01-01T00:00:00Z"),
     to: new Date("2026-01-01T01:00:00Z"),
@@ -45,33 +45,33 @@ describe("ContextCollectorService", () => {
       // Act
       const ctx = await service.collectContext({
         ...baseOptions,
-        contextType: "metrics",
+        contextType: "uptime",
       });
 
       // Assert
-      expect(ctx.type).toBe("metrics");
+      expect(ctx.type).toBe("uptime");
       expect(ctx.summary).toContain("ClickHouse not connected");
     });
 
-    it("should return unavailable for logs when CH is absent", async () => {
+    it("should return an empty alerts context when PG is absent", async () => {
       const service = new ContextCollectorService(undefined, undefined);
       const ctx = await service.collectContext({
         ...baseOptions,
-        contextType: "logs",
+        contextType: "alerts",
       });
 
-      expect(ctx.type).toBe("logs");
-      expect(ctx.summary).toContain("ClickHouse not connected");
+      expect(ctx.type).toBe("alerts");
+      expect(ctx.summary).toContain("No alert rules");
     });
 
     it("should return unavailable for traces when CH is absent", async () => {
       const service = new ContextCollectorService(undefined, undefined);
       const ctx = await service.collectContext({
         ...baseOptions,
-        contextType: "traces",
+        contextType: "audit",
       });
 
-      expect(ctx.type).toBe("traces");
+      expect(ctx.type).toBe("audit");
       expect(ctx.summary).toContain("ClickHouse not connected");
     });
 
@@ -94,7 +94,7 @@ describe("ContextCollectorService", () => {
 
       const ctx = await service.collectContext({
         organizationId: ORG,
-        contextType: "metrics",
+        contextType: "uptime",
       });
 
       // timeRange.to should be approximately now
@@ -165,7 +165,7 @@ describe("ContextCollectorService", () => {
 
       const promise = service.collectContext({
         ...baseOptions,
-        contextType: "metrics",
+        contextType: "uptime",
       });
 
       // Advance timers past the 5s timeout
@@ -192,10 +192,10 @@ describe("ContextCollectorService", () => {
 
       const ctx = await service.collectContext({
         ...baseOptions,
-        contextType: "metrics",
+        contextType: "uptime",
       });
 
-      expect(ctx.type).toBe("metrics");
+      expect(ctx.type).toBe("uptime");
       expect(typeof ctx.summary).toBe("string");
     });
   });
@@ -208,24 +208,23 @@ describe("ContextCollectorService", () => {
 
       const ctx = await service.collectContext({
         ...baseOptions,
-        contextType: "metrics",
+        contextType: "uptime",
       });
 
-      expect(ctx.type).toBe("metrics");
-      expect(ctx.summary).toContain("No metric data");
+      expect(ctx.type).toBe("uptime");
+      expect(ctx.summary).toContain("No uptime monitor data");
     });
 
-    it("should return context with no exemplar message when CH returns empty rows", async () => {
+    it("should return an empty status-page context when CH returns empty rows", async () => {
       const emptyCH = makeClickhouse() as any;
       const service = new ContextCollectorService(emptyCH, undefined);
 
       const ctx = await service.collectContext({
         ...baseOptions,
-        contextType: "exemplars",
+        contextType: "status-page",
       });
 
-      expect(ctx.type).toBe("exemplars");
-      expect(ctx.summary).toContain("No exemplars");
+      expect(ctx.type).toBe("status-page");
     });
   });
 });

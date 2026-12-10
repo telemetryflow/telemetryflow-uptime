@@ -2,7 +2,7 @@ import { PromptBuilderService, TelemetryContext } from "../PromptBuilder.service
 import type { ContextType } from "../../../domain/aggregates/Conversation";
 
 function makeContext(
-  type: ContextType = "metrics",
+  type: ContextType = "uptime",
   summary = "5 metric series across 2 services.",
   data: unknown = { metrics: [] },
 ): TelemetryContext {
@@ -26,15 +26,15 @@ describe("PromptBuilderService", () => {
 
   describe("buildSystemPrompt", () => {
     it("should return a string containing the context-specific role", () => {
-      const prompt = service.buildSystemPrompt("metrics");
+      const prompt = service.buildSystemPrompt("uptime");
 
       expect(typeof prompt).toBe("string");
       expect(prompt.length).toBeGreaterThan(0);
-      expect(prompt).toContain("metrics");
+      expect(prompt).toContain("uptime");
     });
 
     it("should include the IMPORTANT INSTRUCTIONS block", () => {
-      const prompt = service.buildSystemPrompt("logs");
+      const prompt = service.buildSystemPrompt("alerts");
 
       expect(prompt).toContain("IMPORTANT INSTRUCTIONS");
       expect(prompt).toContain("LIVE DATA");
@@ -53,7 +53,7 @@ describe("PromptBuilderService", () => {
 
     it("should append customPrompt when provided", () => {
       const prompt = service.buildSystemPrompt(
-        "traces",
+        "audit",
         "Only focus on latency.",
       );
 
@@ -61,15 +61,15 @@ describe("PromptBuilderService", () => {
     });
 
     it("should not include 'Additional instructions' section when customPrompt is absent", () => {
-      const prompt = service.buildSystemPrompt("traces");
+      const prompt = service.buildSystemPrompt("audit");
 
       expect(prompt).not.toContain("Additional instructions:");
     });
 
     it("should have a distinct prompt for each major context type", () => {
-      const metricsPrompt = service.buildSystemPrompt("metrics");
-      const logsPrompt = service.buildSystemPrompt("logs");
-      const tracesPrompt = service.buildSystemPrompt("traces");
+      const metricsPrompt = service.buildSystemPrompt("uptime");
+      const logsPrompt = service.buildSystemPrompt("alerts");
+      const tracesPrompt = service.buildSystemPrompt("audit");
 
       expect(metricsPrompt).not.toBe(logsPrompt);
       expect(logsPrompt).not.toBe(tracesPrompt);
@@ -78,14 +78,14 @@ describe("PromptBuilderService", () => {
 
   describe("buildContextPrompt", () => {
     it("should include context type in the output", () => {
-      const context = makeContext("traces", "10 spans analyzed.");
+      const context = makeContext("audit", "10 spans analyzed.");
       const prompt = service.buildContextPrompt(context);
 
-      expect(prompt).toContain("traces");
+      expect(prompt).toContain("audit");
     });
 
     it("should include the summary", () => {
-      const context = makeContext("logs", "500 ERROR logs detected.");
+      const context = makeContext("alerts", "500 ERROR logs detected.");
       const prompt = service.buildContextPrompt(context);
 
       expect(prompt).toContain("500 ERROR logs detected.");
@@ -101,7 +101,7 @@ describe("PromptBuilderService", () => {
 
     it("should include serialised data as JSON", () => {
       const data = { metrics: [{ name: "cpu.usage", value: 85 }] };
-      const context = makeContext("metrics", "Summary", data);
+      const context = makeContext("uptime", "Summary", data);
       const prompt = service.buildContextPrompt(context);
 
       expect(prompt).toContain("cpu.usage");
@@ -109,7 +109,7 @@ describe("PromptBuilderService", () => {
 
     it("should truncate large data payloads at 10000 chars", () => {
       const bigData = { blob: "x".repeat(15000) };
-      const context = makeContext("metrics", "Large", bigData);
+      const context = makeContext("uptime", "Large", bigData);
       const prompt = service.buildContextPrompt(context);
 
       // The data section should end with '...' indicating truncation
@@ -136,7 +136,7 @@ describe("PromptBuilderService", () => {
     });
 
     it("should tailor content to the 'root-cause' type", () => {
-      const context = makeContext("traces");
+      const context = makeContext("audit");
       const prompt = service.buildInsightPrompt("root-cause", context);
 
       expect(prompt).toContain("root cause");
@@ -161,17 +161,17 @@ describe("PromptBuilderService", () => {
     it("should include all core telemetry context types", () => {
       const types = service.getAvailableContextTypes();
 
-      expect(types).toContain("metrics");
-      expect(types).toContain("logs");
-      expect(types).toContain("traces");
+      expect(types).toContain("uptime");
+      expect(types).toContain("alerts");
+      expect(types).toContain("audit");
       expect(types).toContain("alerts");
     });
 
-    it("should include kubernetes context types", () => {
+    it("should include status-page and alert-rule context types", () => {
       const types = service.getAvailableContextTypes();
 
-      expect(types).toContain("kubernetes-overview");
-      expect(types).toContain("kubernetes-pods");
+      expect(types).toContain("status-page");
+      expect(types).toContain("alert-rules");
     });
   });
 });
