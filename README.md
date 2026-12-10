@@ -41,6 +41,24 @@ notifications.
 > agent, tracing backend or gRPC ingest port — monitors actively probe your
 > endpoints and record results.
 
+## Screenshots
+
+A quick look at the running app — sign-in, the uptime dashboard, the status-page
+admin, and the public status page. See **[docs/UI_TESTING.md](docs/UI_TESTING.md)**
+for the full visual walkthrough and how these were captured.
+
+| Login | Uptime Monitoring |
+| :---: | :---: |
+| [![Login](docs/screenshots/01-login.png)](docs/screenshots/01-login.png) | [![Uptime Monitoring](docs/screenshots/02-uptime.png)](docs/screenshots/02-uptime.png) |
+| **Sign-in** — 5-tier RBAC · MFA · SSO-ready | **Uptime** — monitors, SSL, latency & availability |
+
+| Status Pages (admin) | Public Status Page |
+| :---: | :---: |
+| [![Status Pages](docs/screenshots/03-status-page.png)](docs/screenshots/03-status-page.png) | [![Public Status Page](docs/screenshots/04-status-page-public.png)](docs/screenshots/04-status-page-public.png) |
+| **Status Pages** — manage branded public pages | **Public page** (`/status/:slug`) — live uptime bars |
+
+> Captured with the built-in demo-data mode — representative sample data, shipping layout.
+
 ## Features
 
 - **Uptime Monitoring** — active HTTP/port checks with per-monitor history,
@@ -224,7 +242,7 @@ navigation, a system diagram and a map of every guide.
 
 **API, frontend & security**
 
-- [API Reference](docs/API_REFERENCE.md) · [Frontend Guide](docs/FRONTEND_GUIDE.md)
+- [API Reference](docs/API_REFERENCE.md) · [Frontend Guide](docs/FRONTEND_GUIDE.md) · [UI Testing (screenshots)](docs/UI_TESTING.md)
 - [Security Architecture](docs/SECURITY_ARCHITECTURE.md) · [Email Templates](docs/EMAIL_TEMPLATES.md)
 
 ## Security
