@@ -1,0 +1,91 @@
+/* =============================================================================
+   TfoStepper — theme-aware wizard step indicator. Token-only styling so it
+   follows the active [data-tfo-theme] automatically. Loaded via
+   <style scoped src="..."> in TfoStepper.vue — no styles in the SFC.
+   ============================================================================= */
+
+.tfo-stepper {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.tfo-stepper__step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  min-width: 96px;
+  font: inherit;
+  color: var(--text-tertiary);
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &.is-active {
+    color: var(--text-primary);
+
+    .tfo-stepper__index {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      box-shadow: var(--tfo-glow-primary);
+    }
+
+    .tfo-stepper__label {
+      font-weight: 600;
+    }
+  }
+
+  &.is-done {
+    color: var(--text-secondary);
+
+    .tfo-stepper__index {
+      background: var(--tfo-success-bg);
+      border-color: var(--tfo-success);
+      color: var(--tfo-success);
+    }
+  }
+}
+
+.tfo-stepper__index {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-tertiary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: all var(--tfo-t-fast) ease;
+}
+
+.tfo-stepper__label {
+  font-size: 0.78rem;
+  line-height: 1.2;
+  text-align: center;
+  max-width: 110px;
+}
+
+.tfo-stepper__connector {
+  flex: 1;
+  height: 2px;
+  margin-top: 14px;
+  border-radius: 1px;
+  background: var(--border);
+  min-width: 16px;
+
+  &.is-done {
+    background: var(--tfo-success);
+  }
+}

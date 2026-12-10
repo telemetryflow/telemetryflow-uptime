@@ -1,0 +1,135 @@
+@import "@/styles/tfo-table-styles.scss";
+
+.detail-content {
+  margin-top: 4px;
+}
+
+.status-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  // Fixed 47px height so every detail-panel status banner renders identically.
+  height: 47px;
+  min-height: 47px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  margin-bottom: 20px;
+  border: 1px solid;
+
+  :deep(svg) {
+    font-size: 18px;
+  }
+}
+
+.workspace-banner {
+  background-color: rgba(59, 130, 246, 0.1);
+  color: #3b82f6;
+  border-color: rgba(59, 130, 246, 0.3);
+}
+
+.detail-section {
+  margin-top: 24px;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+// List Container
+.list-container {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.list-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.list-item-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(34, 197, 94, 0.1);
+  color: #22c55e;
+  font-size: 16px;
+}
+
+.list-item-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-item-name {
+  font-weight: 500;
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.list-item-meta {
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+}
+
+.list-more {
+  padding: 10px 12px;
+  font-size: 0.8125rem;
+  color: var(--text-tertiary);
+  text-align: center;
+  background: var(--bg-tertiary);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  color: var(--text-tertiary);
+}
+
+.empty-icon {
+  font-size: 32px;
+  opacity: 0.5;
+}
+
+// Actions Card
+.actions-card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-card);
+}
+
+// Responsive
+@media (max-width: 768px) {
+  .actions-card {
+    flex-direction: column;
+
+    :deep(.tfo-btn) {
+      width: 100%;
+    }
+  }
+}

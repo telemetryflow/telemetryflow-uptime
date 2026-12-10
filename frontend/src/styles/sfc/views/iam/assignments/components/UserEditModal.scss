@@ -1,0 +1,78 @@
+.user-edit-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.user-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+  background: rgba(128, 128, 128, 0.05);
+  border-radius: 12px;
+
+  .user-avatar-large {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 700;
+    font-size: 24px;
+    flex-shrink: 0;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  }
+
+  .user-info {
+    flex: 1;
+
+    .user-name {
+      margin: 0 0 4px 0;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .user-id {
+      margin: 0;
+      font-size: 13px;
+      color: var(--n-text-color-3);
+
+      code {
+        font-size: 12px;
+        background: rgba(128, 128, 128, 0.1);
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+    }
+  }
+}
+
+// ── Vertical tab form fields (rail + boxed panel = TfoVerticalTabs) ──
+:deep(.tfo-vtabs__panel) {
+  .n-form-item {
+    margin-bottom: 12px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  .n-form-item-label {
+    font-weight: 500;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+}
+
+.status-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.status-toggle-label {
+  font-size: 14px;
+}

@@ -1,0 +1,87 @@
+// TfoStatCard — KPI tile global overrides.
+// TfoStatCard — KPI tile with delta + sparkline slot
+// Standard heights: normal = 118px, small = 86px
+.tfo-stat {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  min-height: 118px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: var(--primary);
+    opacity: 0.7;
+  }
+
+  &.is-success::before {
+    background: var(--tfo-success);
+  }
+  &.is-warning::before {
+    background: var(--tfo-warning);
+  }
+  &.is-error::before {
+    background: var(--tfo-error);
+  }
+  &.is-info::before {
+    background: var(--tfo-info);
+  }
+
+  &__label {
+    font-size: 0.74rem;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  &__value {
+    font-family: var(--font-display);
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.1;
+    // Long string values (e.g. "host.svc.cluster.local:8123") must show in
+    // FULL — wrap instead of being clipped by the card's `overflow: hidden`.
+    // Short numeric KPIs have no break points and stay on one line unchanged.
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    hyphens: none;
+  }
+
+  &__delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.78rem;
+    font-weight: 600;
+
+    &.is-up {
+      color: var(--tfo-success);
+    }
+    &.is-down {
+      color: var(--tfo-error);
+    }
+    &.is-flat {
+      color: var(--text-tertiary);
+    }
+  }
+
+  &__spark {
+    height: 36px;
+    margin-top: auto;
+  }
+}
+

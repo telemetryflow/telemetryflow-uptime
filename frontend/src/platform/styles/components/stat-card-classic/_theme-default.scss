@@ -1,0 +1,15 @@
+/* Theme: DEFAULT — the current TfoStatCard look (left accent rail, uppercase
+   label with inline icon, accent-coloured value, no badge). Plain by default. */
+.tfo-stat-classic.is-theme-default {
+  &::before {
+    content: ""; position: absolute; inset: 0 auto 0 0; width: 3px;
+    background: var(--c); opacity: 0.7; z-index: 2;
+  }
+  .tfo-stat-classic__badge { display: none; }
+
+  &.is-primary .tfo-stat-classic__value { color: var(--primary); }
+  &.is-success .tfo-stat-classic__value { color: var(--tfo-success); }
+  &.is-warning .tfo-stat-classic__value { color: var(--tfo-warning); }
+  &.is-error   .tfo-stat-classic__value { color: var(--tfo-error); }
+  &.is-info    .tfo-stat-classic__value { color: var(--tfo-info); }
+}

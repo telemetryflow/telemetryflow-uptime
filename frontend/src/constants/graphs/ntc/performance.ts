@@ -1,0 +1,55 @@
+import type { GraphDefinition } from "../types";
+
+export const NTC_PERFORMANCE_GRAPHS: GraphDefinition[] = [
+  {
+    graphId: "NTC10010",
+    module: "NTC",
+    title: "Connections",
+    component: "RegistryGraphPanel",
+    chartType: "timeseries",
+    signalType: "metrics",
+    unit: "count",
+    description: "Active client connections trend (performance panel)",
+    dataSource: "queue_metrics",
+    defaultQueries: [
+      { dialect: "tfql", expression: "FETCH metrics WHERE metric_name = 'nats.connections' AGGREGATE avg(value) BY server", legendFormat: "{{server}}", seriesKey: "server" },
+    ],
+    view: "monitoring/queue/nats-core/components/NatsCoreDetailCharts.vue",
+    position: "perf-connections",
+    toggleable: false,
+  },
+  {
+    graphId: "NTC10011",
+    module: "NTC",
+    title: "Messages In / Out",
+    component: "RegistryGraphPanel",
+    chartType: "timeseries",
+    signalType: "metrics",
+    unit: "msg/s",
+    description: "Messages in and out per second (performance panel)",
+    dataSource: "queue_metrics",
+    defaultQueries: [
+      { dialect: "tfql", expression: "FETCH metrics WHERE metric_name = 'nats.msgs_per_sec' AGGREGATE avg(value) BY direction", legendFormat: "{{direction}}", seriesKey: "direction" },
+    ],
+    view: "monitoring/queue/nats-core/components/NatsCoreDetailCharts.vue",
+    position: "perf-messages",
+    toggleable: false,
+  },
+  {
+    graphId: "NTC10012",
+    module: "NTC",
+    title: "Subscriptions",
+    component: "RegistryGraphPanel",
+    chartType: "timeseries",
+    signalType: "metrics",
+    unit: "count",
+    description: "Active subscriptions trend (performance panel)",
+    dataSource: "queue_metrics",
+    defaultQueries: [
+      { dialect: "tfql", expression: "FETCH metrics WHERE metric_name = 'nats.subscriptions' AGGREGATE avg(value) BY server", legendFormat: "{{server}}", seriesKey: "server" },
+    ],
+    view: "monitoring/queue/nats-core/components/NatsCoreDetailCharts.vue",
+    position: "perf-subscriptions",
+    toggleable: false,
+  },
+];

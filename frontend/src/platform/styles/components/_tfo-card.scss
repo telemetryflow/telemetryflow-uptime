@@ -1,0 +1,9 @@
+/* =============================================================================
+   TfoCard — section container; only the `is-flush` modifier lives here. The
+   base `.tfo-card*` styles are global in _components.scss.
+   Loaded via <style scoped src="..."> in TfoCard.vue.
+   ============================================================================= */
+
+.tfo-card__body.is-flush {
+  padding: 0;
+}

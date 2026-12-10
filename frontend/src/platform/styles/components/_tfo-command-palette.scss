@@ -1,0 +1,165 @@
+/* =============================================================================
+   TfoCommandPalette — Cmd+K global search overlay.
+   Loaded via <style scoped src="..."> in TfoCommandPalette.vue.
+   ============================================================================= */
+
+.tfo-cmd-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+  z-index: var(--tfo-z-cmd);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+}
+
+.tfo-cmd {
+  width: min(640px, 92vw);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  max-height: 70vh;
+}
+
+.tfo-cmd__input-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-tertiary);
+}
+
+.tfo-cmd__input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-family: var(--font-body);
+}
+
+.tfo-cmd__list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.tfo-cmd__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background var(--tfo-t-fast);
+}
+
+.tfo-cmd__item:hover,
+.tfo-cmd__item.is-active {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.tfo-cmd__item.is-active {
+  background: color-mix(in srgb, var(--primary, #0d9488) 18%, transparent);
+  color: var(--primary);
+}
+
+.tfo-cmd__item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.tfo-cmd__item-text .label {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.tfo-cmd__item-text .sublabel {
+  font-size: 0.72rem;
+  color: var(--text-tertiary);
+}
+
+.kind {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--tfo-default-bg);
+  color: var(--tfo-default);
+}
+
+.kind--nav {
+  background: var(--tfo-info-bg);
+  color: var(--tfo-info);
+}
+
+.kind--dashboard {
+  background: var(--tfo-success-bg);
+  color: var(--tfo-success);
+}
+
+.kind--service {
+  background: var(--tfo-warning-bg);
+  color: var(--tfo-warning);
+}
+
+.kind--recent {
+  background: var(--tfo-default-bg);
+  color: var(--tfo-default);
+}
+
+.tfo-cmd__empty {
+  padding: 40px;
+  text-align: center;
+  color: var(--text-tertiary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.tfo-cmd__foot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.72rem;
+  color: var(--text-tertiary);
+}
+
+.kbd {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  margin-right: 2px;
+}
+
+.tfo-cmd-enter-active,
+.tfo-cmd-leave-active {
+  transition: opacity 0.18s ease;
+}
+
+.tfo-cmd-enter-from,
+.tfo-cmd-leave-to {
+  opacity: 0;
+}

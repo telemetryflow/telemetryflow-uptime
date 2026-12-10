@@ -1,0 +1,10 @@
+export { default as RabbitmqStatPanels } from "./RabbitmqStatPanels.vue";
+export { default as RabbitmqCharts } from "./RabbitmqCharts.vue";
+export { default as RabbitmqTopLists } from "./RabbitmqTopLists.vue";
+export { default as RabbitmqTables } from "./RabbitmqTables.vue";
+export { default as RabbitmqDetailMeta } from "./RabbitmqDetailMeta.vue";
+export { default as RabbitmqDetailStatRow } from "./RabbitmqDetailStatRow.vue";
+export { default as RabbitmqDetailCharts } from "./RabbitmqDetailCharts.vue";
+export { default as RabbitmqDetailTables } from "./RabbitmqDetailTables.vue";
+export { default as RabbitmqDetailEvents } from "./RabbitmqDetailEvents.vue";
+export { default as RabbitmqInstanceDetailPanel } from "./RabbitmqInstanceDetailPanel.vue";

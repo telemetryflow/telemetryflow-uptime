@@ -1,0 +1,46 @@
+/* =============================================================================
+   TfoChart — ECharts wrapper; independent sizing per chart.
+   ============================================================================= */
+
+/* Wrapper — natural height, does NOT stretch */
+.tfo-chart-wrapper {
+  display: flex;
+  padding: 5px 5px;
+  flex-direction: column;
+  width: 100%;
+}
+
+/* Chart canvas — fixed min-height, badge sits inside */
+.tfo-chart {
+  width: 100%;
+  min-height: 200px;
+  position: relative;
+  overflow: visible;
+}
+
+.tfo-chart :deep(.echarts) {
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 1;
+}
+
+/* Zoom timeframe badge — between x-axis and legend */
+.zoom-timeframe-badge {
+  position: absolute;
+  bottom: 5px;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  background: var(--tfo-info-bg);
+  color: var(--tfo-info);
+  border: 1px solid var(--tfo-info-bd);
+  white-space: nowrap;
+  z-index: 100;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}

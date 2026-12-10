@@ -1,0 +1,102 @@
+@import "@/styles/tfo-table-styles.scss";
+
+.analytics-page {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.topbar-label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--n-text-color-3);
+  white-space: nowrap;
+}
+
+// Summary charts area
+.summary-chart-area {
+  display: flex;
+  gap: 24px;
+  padding: 16px;
+  min-height: 240px;
+}
+
+.donut-wrapper {
+  width: 240px;
+  height: 220px;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.donut-center-label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+}
+
+.donut-total {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--n-text-color);
+  line-height: 1.2;
+}
+
+.donut-metric-label {
+  display: block;
+  font-size: 0.6875rem;
+  color: var(--n-text-color-3);
+  margin-top: 2px;
+}
+
+// Top-N summary table
+.topn-table-wrapper {
+  flex: 1;
+  overflow-y: auto;
+  min-width: 0;
+}
+
+.topn-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.topn-th {
+  padding: 6px 10px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--n-text-color-3);
+  text-align: left;
+  border-bottom: 1px solid var(--n-border-color);
+  white-space: nowrap;
+  &--right { text-align: right; }
+}
+
+.topn-row {
+  &:hover { background: rgba(100, 116, 139, 0.05); }
+}
+
+.topn-td {
+  padding: 6px 10px;
+  color: var(--n-text-color);
+  border-bottom: 1px solid var(--border);
+  &--right { text-align: right; font-weight: 500; }
+}
+
+.topn-td-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.topn-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}

@@ -1,0 +1,75 @@
+import type { GraphDefinition } from "../types";
+
+export const DBM_CLICKHOUSE_MERGETREE_GRAPHS: GraphDefinition[] = [
+  // ── MergeTree / Tables ───────────────────────────────
+
+  {
+    graphId: "DBM10407",
+    module: "DBM",
+    title: "MergeTree Bytes on Disk",
+    component: "RegistryGraphPanel",
+    chartType: "stacked-area",
+    signalType: "metrics",
+    unit: "bytes",
+    description: "Physical bytes on disk per table",
+    dataSource: "db_clickhouse_metrics",
+    view: "db-monitoring/clickhouse/ClickHouseTablesView.vue",
+    position: "ch-mt-bytes-disk",
+    defaultQueries: [
+      { dialect: "tfql", expression: "db.clickhouse.mergetree.bytes_on_disk", legend: "On Disk", legendFormat: "{{table}}" },
+    ],
+    toggleable: true,
+  },
+  {
+    graphId: "DBM10408",
+    module: "DBM",
+    title: "MergeTree Compression Breakdown",
+    component: "RegistryGraphPanel",
+    chartType: "bar",
+    signalType: "metrics",
+    unit: "bytes",
+    description: "Compressed vs uncompressed bytes per table",
+    dataSource: "db_clickhouse_metrics",
+    view: "db-monitoring/clickhouse/ClickHouseTablesView.vue",
+    position: "ch-mt-compression",
+    defaultQueries: [
+      { dialect: "tfql", expression: "db.clickhouse.mergetree.compressed_bytes", legend: "Compressed", legendFormat: "{{table}}" },
+      { dialect: "tfql", expression: "db.clickhouse.mergetree.uncompressed_bytes", legend: "Uncompressed", legendFormat: "{{table}}" },
+    ],
+    toggleable: true,
+  },
+  {
+    graphId: "DBM10409",
+    module: "DBM",
+    title: "MergeTree Row Count",
+    component: "RegistryGraphPanel",
+    chartType: "timeseries",
+    signalType: "metrics",
+    unit: "rows",
+    description: "Total rows per table over time",
+    dataSource: "db_clickhouse_metrics",
+    view: "db-monitoring/clickhouse/ClickHouseTablesView.vue",
+    position: "ch-mt-rows",
+    defaultQueries: [
+      { dialect: "tfql", expression: "db.clickhouse.mergetree.rows", legend: "Rows", legendFormat: "{{table}}" },
+    ],
+    toggleable: true,
+  },
+  {
+    graphId: "DBM10410",
+    module: "DBM",
+    title: "MergeTree Partition Count",
+    component: "RegistryGraphPanel",
+    chartType: "timeseries",
+    signalType: "metrics",
+    unit: "partitions",
+    description: "Number of partitions per table",
+    dataSource: "db_clickhouse_metrics",
+    view: "db-monitoring/clickhouse/ClickHouseTablesView.vue",
+    position: "ch-mt-partitions",
+    defaultQueries: [
+      { dialect: "tfql", expression: "db.clickhouse.mergetree.partition_count", legend: "Partitions", legendFormat: "{{table}}" },
+    ],
+    toggleable: true,
+  },
+];

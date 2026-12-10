@@ -1,0 +1,12 @@
+@import './settings-shared';
+
+.avatar-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+
+  @media (max-width: 768px) {
+    padding: 16px;
+  }
+}

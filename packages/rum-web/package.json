@@ -1,0 +1,47 @@
+{
+  "name": "@telemetryflow/rum-web",
+  "version": "0.1.0",
+  "description": "TelemetryFlow browser RUM Web SDK — auto-instruments page views, web-vitals, errors and resource timing and beacons OTLP/JSON to the TFO RUM ingestion edge.",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "unpkg": "./dist/tfo-rum.iife.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./vue": {
+      "types": "./dist/vue.d.ts",
+      "import": "./dist/vue.js",
+      "require": "./dist/vue.cjs"
+    },
+    "./iife": "./dist/tfo-rum.iife.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node build.mjs && node build.mjs --types",
+    "build:js": "node build.mjs",
+    "build:types": "node build.mjs --types",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "clean": "rm -rf dist",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "keywords": [
+    "rum",
+    "real-user-monitoring",
+    "web-vitals",
+    "otlp",
+    "observability",
+    "telemetryflow"
+  ]
+}

@@ -1,0 +1,115 @@
+// TfoCard / TfoSectionCard — global base styles.
+// TfoCard / TfoSectionCard
+.tfo-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  // Dashboard-standard elevation: a visible resting shadow so every card reads
+  // as a surface instead of a flat 1px outline (matches the .dashboard-card
+  // reference: 0 2px 4px rgba(0,0,0,0.1)).
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  transition:
+    border-color var(--tfo-t-fast),
+    box-shadow var(--tfo-t-fast);
+
+  &:hover {
+    border-color: var(--border-hover);
+  }
+
+  // Content cards (TfoCard) get the dashboard hover lift-shadow; the big
+  // TfoSectionCard container does NOT light up on hover (it carries both
+  // `.tfo-card` and `.tfo-section-card`). Click-only cues (translateY lift,
+  // cursor:pointer) stay opt-in per card, so form/filter cards are unaffected.
+  &:not(.tfo-section-card):hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  }
+}
+
+.tfo-card__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+
+  .title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.96rem;
+    color: var(--text-primary);
+  }
+
+  .iconify {
+    color: var(--primary);
+    font-size: 18px;
+  }
+
+  .actions {
+    margin-left: auto;
+    display: flex;
+    gap: 6px;
+  }
+}
+
+// When a card body wraps a self-framed block (a TfoDataTable with its own
+// section header, a node-graph, a waterfall scroller, …), the card's 16px
+// padding stacks on top of that block's own framing → a large doubled gap.
+// Use a slim 3px inset instead (not flush) so the two no longer double-inset.
+.tfo-card__body:has(.tfo-datatable),
+.tfo-card__body:has(.node-graph-wrapper),
+.tfo-card__body:has(.viz-waterfall-scroll) {
+  padding: 10px;
+}
+
+.tfo-card__body {
+  padding: 8px;
+
+  // ── Naive UI form elements inside any TfoCard — consistent TFO styling ──
+  // Applied globally (platform layer) so every filter sidebar, form card, and
+  // settings panel looks the same without per-view style overrides.
+
+  // Inputs + selects: full-width, consistent height
+  .n-input,
+  .n-input-number,
+  .n-base-selection {
+    width: 100%;
+  }
+
+  // Form rows: consistent vertical rhythm (16px — matches ProviderFormModal)
+  .n-form-item {
+    margin-bottom: 16px;
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  // Labels: muted, uppercase, tight
+  .n-form-item-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding-bottom: 6px !important;
+  }
+
+  // Button rows (Search + Clear): full-width, equal split
+  .n-button-group,
+  .tfo-inline-actions {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+
+    .n-button {
+      flex: 1;
+    }
+  }
+
+  // Filter sidebars: stack elements with breathing room
+  .trace-filter-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+}

@@ -1,0 +1,221 @@
+@use "@/styles/section-styles.scss" as *;
+
+.non-collapsible {
+  cursor: default !important;
+  &:hover {
+    background: var(--k8s-section-header-bg) !important;
+  }
+}
+
+// Step bar — 38px control-height band, items vertically centered.
+// Rendered as a <nav> of <button>s for accessibility (keyboard-focusable).
+.step-bar {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex-wrap: wrap;
+  min-height: 38px;
+}
+
+.step-item {
+  // Reset native <button> chrome — we own the visual styling.
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 0 8px;
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  color: var(--n-text-color-3);
+  transition: color 0.2s, opacity 0.2s;
+
+  &:disabled {
+    cursor: not-allowed;
+    .step-circle {
+      opacity: 0.35;
+    }
+  }
+
+  &.active {
+    color: var(--n-text-color);
+    .step-circle {
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--n-primary-color, #6366f1) 30%, transparent);
+      transform: scale(1.1);
+    }
+    .step-text {
+      color: var(--n-primary-color, #6366f1);
+    }
+  }
+
+  &.done {
+    color: var(--n-text-color-2);
+    .step-circle {
+      opacity: 0.55;
+    }
+    .step-text {
+      color: var(--n-text-color-2);
+    }
+  }
+
+  &.clickable:not(:disabled) {
+    cursor: pointer;
+    color: var(--n-text-color-2);
+    &:hover {
+      color: var(--n-text-color);
+      .step-circle {
+        opacity: 0.88;
+      }
+      .step-text {
+        color: var(--n-primary-color, #6366f1);
+      }
+    }
+  }
+}
+
+// Colorful numbered badges — each step has its own TFO accent color.
+// Step 1: primary (blue) · Step 2: info (cyan) · Step 3: success (green)
+// Step 4: warning (amber) · Step 5: error (red/purple)
+.step-circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  // Number/checkmark must stay light on the colored circle in BOTH themes.
+  // (`--n-base-color` is dark in dark mode → the digit disappeared.)
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  transition: box-shadow 0.2s, opacity 0.2s, transform 0.2s;
+}
+
+// Explicit colorful palette — naive `--n-*-color` vars do NOT resolve outside
+// naive components (this bar lives in a plain TfoCard), so the circle was
+// transparent and the white number vanished. Hardcoded colors show in BOTH themes.
+.step-item:nth-child(1) .step-circle { background: #6366f1; } // indigo
+.step-item:nth-child(2) .step-circle { background: #06b6d4; } // cyan
+.step-item:nth-child(3) .step-circle { background: #22c55e; } // green
+.step-item:nth-child(4) .step-circle { background: #f59e0b; } // amber
+.step-item:nth-child(5) .step-circle { background: #ef4444; } // red
+
+.step-text {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: inherit;
+  transition: color 0.2s;
+}
+
+.step-arrow {
+  color: var(--n-text-color-3);
+  margin: 0 4px;
+  flex-shrink: 0;
+}
+
+// Form
+.form-grid {
+  max-width: 600px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.field-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--n-text-color-3);
+}
+
+.field-hint {
+  font-size: 0.75rem;
+  color: var(--n-text-color-3);
+}
+
+// Input + hint stacked inside a left-labelled TfoFormItem (Instance Name),
+// so the hint sits under the control column aligned with the connection fields.
+.field-with-hint {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+// Section footer
+.section-footer {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-top: 1px solid var(--k8s-border-color);
+
+  @media (min-width: 768px) {
+    padding: 14px 20px;
+  }
+}
+
+// Review grid
+.review-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.review-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  &.full {
+    grid-column: 1 / -1;
+  }
+}
+
+.review-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--n-text-color-3);
+}
+
+.review-value {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--n-text-color);
+}
+
+// Thin divider replacing <NDivider> (naive) — theme-aware.
+.add-divider {
+  height: 1px;
+  background: var(--k8s-border-color, var(--border));
+  margin: 16px 0;
+}
+
+// Database type selection grid — symmetric grid cells + equal-height card bodies.
+.db-type-grid {
+  &.grid--4 {
+    gap: 12px;
+  }
+  // Every DatabaseTypeCard fills its cell → equal width AND height.
+  :deep(.tfo-card) {
+    height: 100%;
+  }
+  :deep(.tfo-card__body) {
+    min-height: 170px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}

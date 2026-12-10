@@ -1,0 +1,247 @@
+// The vertical-tab rail + boxed panel now come from the global TfoVerticalTabs
+// component (`boxed` variant). This stylesheet only keeps the form-field polish,
+// footer, and section-specific styling used by the tab section components.
+
+:deep(.tfo-vtabs__panel) {
+  .n-form-item {
+    margin-bottom: 12px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  .n-form-item-label {
+    font-weight: 500;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+
+  .n-input {
+
+    .n-input__input-el,
+    .n-input__placeholder {
+      font-size: 14px;
+    }
+
+    .n-input__textarea-el,
+    .n-input__textarea-mirror {
+      line-height: 1.5;
+      font-size: 14px;
+    }
+  }
+}
+
+.form-row {
+  display: flex;
+  gap: 12px;
+
+  > :deep(.n-form-item) {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.form-hint {
+  font-size: 11px;
+  color: var(--n-text-color-3);
+  margin-top: 4px;
+  padding-left: 2px;
+}
+
+.empty-notifications {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  text-align: center;
+
+  .empty-icon {
+    font-size: 48px;
+    color: var(--n-text-color-3);
+    opacity: 0.5;
+    margin-bottom: 12px;
+  }
+
+  p {
+    margin: 0;
+    color: var(--n-text-color-2);
+    font-size: 14px;
+
+    &.hint {
+      font-size: 12px;
+      color: var(--n-text-color-3);
+      margin-top: 4px;
+    }
+  }
+}
+
+.notification-channels-list {
+  .section-hint {
+    margin: 0 0 12px 0;
+    font-size: 12px;
+    color: var(--n-text-color-3);
+  }
+}
+
+.notification-channel-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--n-color);
+  border: 1px solid var(--n-border-color);
+  margin-bottom: 8px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  .channel-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .channel-name {
+    font-size: 14px;
+    font-weight: 500;
+  }
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  padding-top: 15px;
+
+  :deep(.n-button) {
+    width: 160px;
+    height: 36px !important;
+    line-height: 34px;
+    padding: 0 !important;
+    box-sizing: border-box;
+  }
+}
+
+.switch-align {
+  height: 34px;
+  display: flex;
+  align-items: center;
+}
+
+// Tags input styling
+.tags-input-wrapper {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid var(--n-border-color);
+  border-radius: 6px;
+  padding: 8px 12px;
+  background: var(--n-input-color);
+  transition: border-color 0.2s ease;
+
+  &:focus-within {
+    border-color: var(--n-primary-color);
+  }
+
+  [data-tfo-theme="dark"] & {
+    background: rgba(30, 41, 59, 0.5);
+  }
+}
+
+.tags-display {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.tag-item {
+  position: relative;
+  padding-right: 24px !important;
+  cursor: default;
+  background: rgba(var(--n-primary-color-rgb, 99, 102, 241), 0.08) !important;
+  color: var(--n-primary-color) !important;
+  font-weight: 500;
+
+  :deep(.n-tag__close) {
+    color: var(--n-primary-color) !important;
+    opacity: 0.6;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
+
+  [data-tfo-theme="dark"] & {
+    background: rgba(var(--n-primary-color-rgb, 99, 102, 241), 0.15) !important;
+    color: var(--n-primary-color) !important;
+
+    :deep(.n-tag__close) {
+      color: var(--n-primary-color) !important;
+    }
+  }
+}
+
+.tag-input-inline {
+  flex: 1;
+  min-width: 150px;
+  border: none !important;
+
+  :deep(.n-input__border),
+  :deep(.n-input__state-border) {
+    display: none !important;
+  }
+
+  :deep(.n-input-wrapper) {
+    padding: 0 !important;
+  }
+
+  :deep(.n-input__input-el) {
+    padding: 6px 8px !important;
+    font-size: 13px !important;
+  }
+
+  :deep(.n-input__placeholder) {
+    font-size: 13px !important;
+    padding-left: 8px !important;
+    color: #9ca3af !important;
+  }
+}
+
+// Responsive
+@media (max-width: 768px) {
+  .form-row {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .modal-footer {
+    flex-direction: column-reverse;
+
+    :deep(.n-button) {
+      width: 100%;
+    }
+  }
+}
+
+// Dark mode input fixes (unscoped — the panel is a child component)
+[data-tfo-theme="dark"] {
+  .tfo-vtabs__panel {
+
+    .n-input,
+    .n-input-number {
+      --n-color: rgba(255, 255, 255, 0.08) !important;
+      --n-color-focus: rgba(255, 255, 255, 0.12) !important;
+      background-color: rgba(255, 255, 255, 0.08) !important;
+    }
+
+    .n-input:focus-within,
+    .n-input-number:focus-within {
+      background-color: rgba(255, 255, 255, 0.12) !important;
+    }
+  }
+}

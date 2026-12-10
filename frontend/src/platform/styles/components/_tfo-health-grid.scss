@@ -1,0 +1,129 @@
+// PRTG-style device health grid — TfoHealthGrid.vue
+.tfo-health-grid {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  .health-grid-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 120px;
+    color: var(--tfo-text-3, #94a3b8);
+    font-size: 0.8125rem;
+  }
+
+  .health-grid-canvas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 8px;
+  }
+
+  .health-tile {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    aspect-ratio: 1 / 1;
+    min-height: 56px;
+    padding: 6px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    background: var(--tile-color, #94a3b8);
+    color: #ffffff;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+      0 1px 2px rgba(0, 0, 0, 0.18);
+    transition:
+      transform 120ms ease,
+      box-shadow 120ms ease,
+      filter 120ms ease;
+
+    &:hover,
+    &.is-active {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+        0 4px 12px rgba(0, 0, 0, 0.28);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--tile-color, #94a3b8);
+      outline-offset: 2px;
+    }
+
+    // Pulse when the device is down.
+    &.is-down {
+      animation: tfo-health-pulse 1.4s ease-in-out infinite;
+    }
+  }
+
+  .health-tile-name {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.15;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    word-break: break-word;
+  }
+
+  .health-tile-alerts {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.35);
+    color: #ffffff;
+    font-size: 0.625rem;
+    font-weight: 700;
+  }
+
+  .health-grid-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding-top: 4px;
+    font-size: 0.75rem;
+    color: var(--tfo-text-2, #64748b);
+  }
+
+  .health-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-transform: capitalize;
+  }
+
+  .health-legend-swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+}
+
+@keyframes tfo-health-pulse {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+      0 0 0 0 rgba(239, 68, 68, 0.55);
+  }
+  50% {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+      0 0 0 6px rgba(239, 68, 68, 0);
+  }
+}

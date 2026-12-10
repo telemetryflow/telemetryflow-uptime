@@ -1,0 +1,180 @@
+/* TfoAlertDetail — comprehensive alert metadata sections for the alert drawer.
+ * Snapshot image, caption, comprehensive tags, impacted resources, policy,
+ * query. Loaded via the component's <style scoped src="...">. */
+
+.tfo-alert-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tfo-alert-detail__section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Snapshot — the image/placeholder carry their own border+radius, so add a
+ * small top margin to separate the media from its section heading above (the
+ * heading now reads as its own boxed unit; flush media looked overlapping). */
+.tfo-alert-detail__snapshot-img {
+  display: block;
+  margin-top: 4px;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  // The SVG snapshot bakes in its own white background, so keep the card chrome
+  // border subtle and theme-adaptive (no light-only fallback).
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.tfo-alert-detail__snapshot-meta {
+  margin: 0;
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.tfo-alert-detail__snapshot-status {
+  font-style: italic;
+}
+
+.tfo-alert-detail__snapshot-error {
+  margin: 0;
+  font-size: 12px;
+  color: #ef4444;
+}
+
+.tfo-alert-detail__snapshot-placeholder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 12px;
+  border: 1px dashed rgba(148, 163, 184, 0.35);
+  border-radius: 8px;
+  font-size: 12px;
+  color: inherit;
+  opacity: 0.75;
+}
+
+/* Tags */
+.tfo-alert-detail__tags {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tfo-alert-detail__tag-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.tfo-alert-detail__tag-category {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  min-width: 92px;
+}
+
+.tfo-alert-detail__tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.tfo-alert-detail__tag-key {
+  opacity: 0.6;
+  font-family: var(--font-mono, monospace);
+}
+
+.tfo-alert-detail__tag-value {
+  font-weight: 600;
+}
+
+/* Impacted resources */
+.tfo-alert-detail__resources {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tfo-alert-detail__resource {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-family: var(--font-mono, monospace);
+}
+
+.tfo-alert-detail__resource-icon {
+  opacity: 0.6;
+}
+
+/* Policy */
+.tfo-alert-detail__policy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tfo-alert-detail__policy-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tfo-alert-detail__policy-desc {
+  margin: 0;
+  font-size: 12px;
+  color: inherit;
+  opacity: 0.7;
+  line-height: 1.5;
+}
+
+.tfo-alert-detail__policy-runbook {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  text-decoration: none;
+  color: #3b82f6;
+}
+
+.tfo-alert-detail__policy-runbook:hover {
+  text-decoration: underline;
+}
+
+/* Query — theme-safe: translucent slate surface + ambient text color so the
+ * code block reads correctly on both light and dark themes. */
+.tfo-alert-detail__query {
+  margin: 0;
+  padding: 10px 12px;
+  background: rgba(148, 163, 184, 0.14);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 6px;
+  overflow-x: auto;
+  color: inherit;
+}
+
+.tfo-alert-detail__query code {
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre;
+  color: inherit;
+}

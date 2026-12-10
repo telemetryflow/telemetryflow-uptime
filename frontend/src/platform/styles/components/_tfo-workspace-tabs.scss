@@ -1,0 +1,88 @@
+/* =============================================================================
+   TfoWorkspaceTabs — compact horizontal browser-style tab strip. Loaded via
+   <style scoped src="..."> on TfoWorkspaceTabs.vue (design-system rule: no
+   styles in the SFC). Theme-aware (light/dark).
+   ============================================================================= */
+
+.tfo-workspace-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-bottom: 4px;
+}
+
+.tfo-workspace-tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 220px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px 8px 0 0;
+  background: var(--bg-secondary, rgba(148, 163, 184, 0.08));
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background var(--duration-fast, 150ms) ease,
+    color var(--duration-fast, 150ms) ease,
+    border-color var(--duration-fast, 150ms) ease;
+}
+
+.tfo-workspace-tabs__tab:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong, var(--border-subtle));
+}
+
+.tfo-workspace-tabs__tab.is-active {
+  background: var(--bg-card);
+  color: var(--primary, #6366f1);
+  border-color: var(--primary, #6366f1);
+  border-bottom-color: var(--bg-card);
+}
+
+.tfo-workspace-tabs__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tfo-workspace-tabs__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  color: var(--text-tertiary, var(--text-muted));
+  flex-shrink: 0;
+  transition: background var(--duration-fast, 150ms) ease, color var(--duration-fast, 150ms) ease;
+}
+
+.tfo-workspace-tabs__close:hover {
+  background: var(--danger-soft, rgba(239, 68, 68, 0.14));
+  color: var(--danger, #ef4444);
+}
+
+.tfo-workspace-tabs__new {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px dashed var(--border-subtle);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background var(--duration-fast, 150ms) ease, color var(--duration-fast, 150ms) ease, border-color var(--duration-fast, 150ms) ease;
+}
+
+.tfo-workspace-tabs__new:hover {
+  color: var(--primary, #6366f1);
+  border-color: var(--primary, #6366f1);
+  background: var(--primary-soft, rgba(99, 102, 241, 0.1));
+}

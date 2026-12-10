@@ -1,0 +1,7 @@
+/* Theme: SPECTRUM EDGE — a bold left stripe in the tone colour. */
+.tfo-stat-classic.is-theme-spectrum-edge {
+  padding-left: 4px;
+  background:
+    linear-gradient(180deg, var(--c), color-mix(in srgb, var(--c) 55%, var(--bg-card))) left / 4px 100% no-repeat,
+    var(--bg-card);
+}

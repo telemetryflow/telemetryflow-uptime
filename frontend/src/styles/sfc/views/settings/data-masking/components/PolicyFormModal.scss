@@ -1,0 +1,162 @@
+/* ── Vertical tab form fields (rail + boxed panel = TfoVerticalTabs) ── */
+:deep(.tfo-vtabs__panel) {
+  .n-form-item {
+    margin-bottom: 14px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+}
+
+/* ── General tab ── */
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.status-hint {
+  font-size: 12px;
+  opacity: 0.6;
+  line-height: 1.4;
+}
+
+/* ── Rules tab ── */
+.rules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rule-row {
+  border: 1px solid var(--n-border-color);
+  border-radius: 8px;
+  padding: 12px;
+  background: var(--n-color-base);
+}
+
+.rule-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.rule-index {
+  font-size: 12px;
+  opacity: 0.4;
+  font-weight: 600;
+  min-width: 20px;
+}
+
+.rule-body {
+  margin-top: 4px;
+}
+
+.no-rules-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  opacity: 0.6;
+
+  p {
+    margin: 0;
+    font-size: 13px;
+  }
+}
+
+.add-rule-btn {
+  margin-top: 4px;
+}
+
+.rule-test-result {
+  margin-top: 10px;
+  padding: 10px;
+  background: var(--n-color-modal);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.test-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.test-label {
+  opacity: 0.55;
+  min-width: 60px;
+}
+
+.test-value {
+  font-family: monospace;
+  font-size: 12px;
+}
+
+.test-value.changed {
+  color: var(--n-color-success);
+}
+
+/* ── Test tab ── */
+.test-no-rules {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px;
+  text-align: center;
+  opacity: 0.6;
+
+  p {
+    margin: 0;
+    font-size: 13px;
+  }
+}
+
+.test-result-panel {
+  margin-top: 4px;
+}
+
+.test-result-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 8px;
+  align-items: flex-start;
+}
+
+.test-result-label {
+  min-width: 64px;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.6;
+  padding-top: 2px;
+}
+
+.test-result-value {
+  font-family: monospace;
+  font-size: 13px;
+  background: var(--n-color-modal);
+  padding: 4px 8px;
+  border-radius: 4px;
+  word-break: break-all;
+}
+
+.result-changed {
+  color: var(--n-color-success);
+}
+
+.test-result-meta {
+  margin-top: 8px;
+}
+
+/* ── Footer ── */
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

@@ -1,0 +1,30 @@
+// TfoFilterPanel — header actions (Apply/Refresh) + applied-filter chips row.
+// The .filter-row / .filter-item / .filter-label / .filter-select grid classes
+// are provided globally by section-styles.scss (shared across filter panels).
+// Consumed via `<style scoped src>` on TfoFilterPanel.vue.
+
+.filter-buttons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.filter-btn-ghost {
+  --n-border: 1px solid var(--border);
+}
+
+.current-filter-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.filter-status-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}

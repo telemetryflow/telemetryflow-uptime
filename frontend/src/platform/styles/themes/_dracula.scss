@@ -1,0 +1,49 @@
+// =============================================================================
+// Color Theme: DRACULA DARK / ALUCARD LIGHT  (palette = "dracula")
+// -----------------------------------------------------------------------------
+// Dark  = "Dracula" — #282a36 surfaces, #44475a current-line, #6272a4 comment.
+// Light = "Alucard" (Dracula's official light) — warm cream paper.
+// Brand teal accent kept (Dracula's purple lives in surfaces/structure).
+// =============================================================================
+
+[data-tfo-palette='dracula'][data-tfo-theme='dark'] {
+  --bg-primary: #21222c;
+  --bg-secondary: #282a36;
+  --bg-card: #2d2f3b;
+  --bg-section: #2d2f3b;
+  --bg-section-head: #343746;
+  --bg-tertiary: #44475a;
+  --bg-input: #1e1f29;
+  --bg-table-label: #343746;
+  --bg-table-head: #3a3d4d;
+  --text-primary: #f8f8f2;
+  --text-secondary: #c3c6d4;
+  --text-tertiary: #6272a4;
+  --border: #44475a;
+  --border-subtle: #363948;
+  --border-hover: #565872;
+  --scrollbar-track: #21222c;
+  --scrollbar-thumb: #44475a;
+  color-scheme: dark;
+}
+
+[data-tfo-palette='dracula'][data-tfo-theme='light'] {
+  --bg-primary: #f5f3ec;
+  --bg-secondary: #efede4;
+  --bg-card: #fffdf6;
+  --bg-section: #f1efe6;
+  --bg-section-head: #e9e7dc;
+  --bg-tertiary: #e1dfd2;
+  --bg-input: #fffdf6;
+  --bg-table-label: #e9e7dc;
+  --bg-table-head: #e1dfd2;
+  --text-primary: #1f1f1f;
+  --text-secondary: #4c4f69;
+  --text-tertiary: #6c6f85;
+  --border: #d9d8cc;
+  --border-subtle: #e6e4d9;
+  --border-hover: #c7c6ba;
+  --scrollbar-track: #efede4;
+  --scrollbar-thumb: #c7c6ba;
+  color-scheme: light;
+}

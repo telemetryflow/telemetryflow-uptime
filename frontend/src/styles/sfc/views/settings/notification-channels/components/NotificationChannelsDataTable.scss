@@ -1,0 +1,27 @@
+@import '@/styles/tfo-table-styles.scss';
+
+:deep(.channel-name-cell) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+:deep(.channel-cell-icon) {
+  color: var(--n-text-color-2);
+  flex-shrink: 0;
+}
+
+:deep(.channel-cell-info) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

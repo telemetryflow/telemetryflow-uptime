@@ -1,0 +1,83 @@
+import { ClickHouseClient } from "@clickhouse/client";
+import { BaseClickHouseMigration } from "@/database/shared/BaseClickHouseMigration";
+
+/**
+ * DB AWS RDS PostgreSQL Monitoring — Queries Rollup Materialized View (1d)
+ *
+ * Creates the 1-day rollup target table and MV from raw db_rds_postgresql_queries.
+ * Uses AggregatingMergeTree engine.
+ *
+ * Aggregates by query_id + user + source with
+ * sum(exec_count), sum(total_latency_ms), avg(avg_latency_ms),
+ * sum(rows_processed), sum(deadlocks).
+ *
+ * TTL: 365 days
+ */
+export class CreateRdsPostgresQueries1dMV1724012000018 extends BaseClickHouseMigration {
+  name = "CreateRdsPostgresQueries1dMV1724012000018";
+  moduleName = "monitoring-db-aws-rds-postgresql";
+
+  async up(client: ClickHouseClient, database: string): Promise<void> {
+    // -- 1-day target table
+    this.log("Creating db_rds_postgresql_queries_1d table and MV...");
+
+    await client.command({
+      query: `
+        CREATE TABLE IF NOT EXISTS ${database}.db_rds_postgresql_queries_1d (
+          timestamp          DateTime,
+          organization_id    String,
+          instance_id        String,
+          query_id           String,
+          user               LowCardinality(String),
+          source             LowCardinality(String),
+          total_exec_count   UInt64,
+          total_latency_ms   Float64,
+          avg_latency_ms     Float64,
+          total_rows         UInt64,
+          total_deadlocks    UInt64
+        )
+        ENGINE = AggregatingMergeTree()
+        PARTITION BY toYYYYMM(timestamp)
+        ORDER BY (organization_id, instance_id, query_id, user, source, timestamp)
+        TTL timestamp + INTERVAL 365 DAY
+        SETTINGS index_granularity = 8192
+      `,
+    });
+
+    await client.command({
+      query: `
+        CREATE MATERIALIZED VIEW IF NOT EXISTS ${database}.mv_db_rds_postgresql_queries_1d
+        TO ${database}.db_rds_postgresql_queries_1d AS
+        SELECT
+          toStartOfDay(timestamp)     AS timestamp,
+          organization_id,
+          instance_id,
+          query_id,
+          user,
+          source,
+          sum(exec_count)             AS total_exec_count,
+          sum(total_latency_ms)       AS total_latency_ms,
+          avg(avg_latency_ms)         AS avg_latency_ms,
+          sum(rows_processed)         AS total_rows,
+          sum(deadlocks)              AS total_deadlocks
+        FROM ${database}.db_rds_postgresql_queries
+        GROUP BY timestamp, organization_id, instance_id, query_id, user, source
+      `,
+    });
+
+    this.log("db_rds_postgresql_queries_1d table and MV created");
+  }
+
+  async down(client: ClickHouseClient, database: string): Promise<void> {
+    this.log("Dropping RDS PostgreSQL queries _1d MV and target table...");
+
+    await client.command({
+      query: `DROP VIEW IF EXISTS ${database}.mv_db_rds_postgresql_queries_1d`,
+    });
+    await client.command({
+      query: `DROP TABLE IF EXISTS ${database}.db_rds_postgresql_queries_1d`,
+    });
+
+    this.log("RDS PostgreSQL queries _1d MV and target table dropped");
+  }
+}

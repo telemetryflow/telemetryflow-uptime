@@ -1,0 +1,65 @@
+// TfoModelLabel — "[provider icon] model_name" colorful badge.
+// The badge is tinted with the provider brand color (--model-color); the model
+// name stays in the primary text color so it is always clearly readable.
+
+.tfo-model-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  line-height: 1.2;
+
+  &.is-badge {
+    // Give the icon + text vertical breathing room so they never sit flush
+    // against the badge edges.
+    min-height: 26px;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--model-color) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--model-color) 32%, transparent);
+  }
+
+  // Large variant — global TFO label height (38px); used as a content header
+  // (e.g. above the completion tab-rails) so it never looks cramped or overlaps.
+  &.is-large {
+    min-height: 38px;
+    gap: 8px;
+
+    &.is-badge {
+      padding: 0 12px;
+      border-radius: 8px;
+    }
+
+    .tfo-model-label__name {
+      font-size: 13px;
+    }
+  }
+
+  &__icon {
+    flex-shrink: 0;
+    color: var(--model-color);
+  }
+
+  &__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary, #1a1a1a);
+
+    &.is-mono {
+      font-family: var(
+        --font-mono,
+        "JetBrains Mono",
+        "SFMono-Regular",
+        Menlo,
+        Consolas,
+        monospace
+      );
+      font-weight: 500;
+      letter-spacing: -0.01em;
+    }
+  }
+}

@@ -1,0 +1,20 @@
+// =============================================================================
+// _components.scss — BARREL file.
+// All global component styles are split into components/ partials.
+// This file @forward's them so existing `@use 'components' as *` imports
+// continue working without changes.
+// =============================================================================
+
+@forward 'components/btn';
+@forward 'components/card';
+@forward 'components/sidebar';
+@forward 'components/stat';
+@forward 'components/badge';
+@forward 'components/form';
+@forward 'components/misc';
+@forward 'components/tables';
+@forward 'components/layout';
+@forward 'components/tfo-code';
+@forward 'components/tabs';
+@forward 'components/trace-detail';
+@forward 'components/trace-misc';

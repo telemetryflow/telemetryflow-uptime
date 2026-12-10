@@ -1,0 +1,226 @@
+/* Vertical tab form fields (rail + boxed panel = TfoVerticalTabs) */
+:deep(.tfo-vtabs__panel) {
+  .n-form-item {
+    margin-bottom: 12px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  .n-form-item-label {
+    font-weight: 500;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.form-hint {
+  font-size: 11px;
+  color: var(--n-text-color-3);
+  margin-top: 4px;
+}
+
+.code-input {
+  :deep(textarea) {
+    font-family: "SF Mono", Monaco, monospace;
+    font-size: 12px;
+  }
+}
+
+.color-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 250px;
+  min-width: 180px;
+
+  .color-hex-input {
+    width: 180px;
+  }
+}
+
+// ==================== MONITORS SECTION ====================
+
+.monitors-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.monitors-header {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.monitor-groups-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.monitor-group-item {
+  border: 1px solid var(--n-border-color);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: rgba(0, 0, 0, 0.02);
+  border-bottom: 1px solid var(--n-border-color);
+
+  [data-tfo-theme="dark"] & {
+    background: rgba(255, 255, 255, 0.02);
+  }
+}
+
+.group-name-input {
+  flex: 1;
+  max-width: 200px;
+
+  :deep(.n-input__input-el) {
+    font-weight: 600;
+  }
+}
+
+.group-monitors {
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.monitor-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: var(--n-color);
+  border: 1px solid var(--n-border-color);
+  border-radius: 6px;
+}
+
+.monitor-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.monitor-name {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.add-monitor-select {
+  margin-top: 4px;
+}
+
+.select-empty {
+  padding: 12px;
+  text-align: center;
+  color: var(--n-text-color-3);
+  font-size: 12px;
+}
+
+.empty-monitors {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  text-align: center;
+
+  .empty-icon {
+    font-size: 48px;
+    color: var(--n-text-color-3);
+    opacity: 0.5;
+    margin-bottom: 12px;
+  }
+
+  p {
+    margin: 0;
+    color: var(--n-text-color-2);
+    font-size: 14px;
+
+    &.hint {
+      font-size: 12px;
+      color: var(--n-text-color-3);
+      margin-top: 4px;
+    }
+  }
+}
+
+// ==================== DISPLAY TAB ====================
+
+.toggle-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.toggle-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--n-color);
+  border: 1px solid var(--n-border-color);
+  border-radius: 6px;
+}
+
+.toggle-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toggle-title {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.toggle-desc {
+  font-size: 11px;
+  color: var(--n-text-color-3);
+}
+
+// ==================== FOOTER ====================
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  padding-top: 15px;
+
+  :deep(.n-button) {
+    width: 180px;
+    height: 36px !important;
+    line-height: 34px;
+    padding: 0 !important;
+    box-sizing: border-box;
+  }
+}
+
+// ==================== RESPONSIVE ====================
+
+@media (max-width: 768px) {
+  .modal-footer {
+    flex-direction: column-reverse;
+
+    :deep(.n-button) {
+      width: 100%;
+    }
+  }
+}

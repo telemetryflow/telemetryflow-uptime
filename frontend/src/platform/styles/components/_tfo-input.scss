@@ -1,0 +1,34 @@
+/* =============================================================================
+   TfoInput — leading/trailing icon positioning. The base `.tfo-input` styles
+   are global in _components.scss.
+   Loaded via <style scoped src="..."> in TfoInput.vue.
+   ============================================================================= */
+
+.tfo-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.tfo-input-wrap.has-icon-left .tfo-input {
+  padding-left: 34px;
+}
+
+.tfo-input-wrap.has-icon-right .tfo-input {
+  padding-right: 34px;
+}
+
+.leading-icon,
+.trailing-icon {
+  position: absolute;
+  color: var(--text-tertiary);
+  pointer-events: none;
+}
+
+.leading-icon {
+  left: 10px;
+}
+
+.trailing-icon {
+  right: 10px;
+}

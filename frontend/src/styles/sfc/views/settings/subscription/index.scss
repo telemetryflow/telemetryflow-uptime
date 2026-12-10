@@ -1,0 +1,260 @@
+@import '@/styles/tfo-table-styles.scss';
+
+/* ==================== RESPONSIVE BREAKPOINTS ==================== */
+/* Mobile: max-width 768px, Tablet: max-width 1024px */
+
+.subscription-view {
+  padding: 0;
+}
+
+// The stat-cards grid and the main tabs both sit INSIDE <NSpin>, whose content
+// wrapper provides no vertical rhythm — the sections rendered flush (and the
+// stat-card borders/shadows read as overlapping the segment tabs). Restore the
+// standard 16px page gap between the NSpin children.
+.subscription-view :deep(.n-spin-content) {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// Main tabs styles
+.main-tabs {
+  :deep(.n-tabs-rail) {
+    background: rgba(128, 128, 128, 0.1);
+    border: 1px solid rgba(128, 128, 128, 0.2);
+    border-radius: 8px;
+    padding: 4px;
+  }
+
+  :deep(.n-tabs-tab) {
+    font-weight: 700 !important;
+  }
+}
+
+.tab-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tab-icon {
+  font-size: 16px;
+}
+
+.features-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.feature-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.feature-icon {
+  color: var(--success-color);
+  font-size: 16px;
+}
+
+.feature-name {
+  flex: 1;
+}
+
+.feature-limit {
+  font-weight: 500;
+}
+
+.feature-unit {
+  color: var(--text-color-3);
+  font-weight: normal;
+}
+
+.plan-card {
+  height: 100%;
+  transition: border-color 0.2s;
+}
+
+.plan-card--current {
+  border-color: var(--primary-color);
+}
+
+.plan-price {
+  margin-bottom: 12px;
+}
+
+.price-amount {
+  font-size: 32px;
+  font-weight: 600;
+}
+
+.price-period {
+  color: var(--text-color-3);
+}
+
+.plan-features {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.plan-feature {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.feature-check {
+  color: var(--success-color);
+}
+
+
+/* ==================== TABLET STYLES (max-width: 1024px) ==================== */
+@media (max-width: 1024px) {
+  .subscription-view {
+    padding: 20px 16px;
+  }
+
+  /* Stat cards - 2 columns on tablet */
+  .stat-cards-container :deep(.n-grid) {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  /* Plan cards handled by NGrid responsive="screen" + NGi :span */
+}
+
+/* ==================== MOBILE STYLES (max-width: 768px) ==================== */
+@media (max-width: 768px) {
+  .subscription-view {
+    padding: 16px 12px;
+  }
+
+  /* All grids to single column on mobile */
+  :deep(.n-grid) {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  /* Descriptions responsive */
+  :deep(.n-descriptions) {
+    font-size: 13px;
+  }
+
+  :deep(.n-descriptions[column="1"]) {
+    --n-descriptions-column: 1 !important;
+  }
+
+  :deep(.n-descriptions-table-row) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  :deep(.n-descriptions-table-header),
+  :deep(.n-descriptions-table-content) {
+    width: 100% !important;
+    padding: 6px 8px !important;
+  }
+
+  /* Pagination styling to match dashboard design */
+  .table-content :deep(.n-pagination) {
+    margin-top: 1px;
+    padding: 0 16px 12px;
+    justify-content: flex-end;
+  }
+
+  /* Add border to table body bottom and remove padding */
+  .table-content :deep(.n-data-table-base-table-body) {
+    border-bottom: 1px solid var(--k8s-border-color);
+    padding-bottom: 0 !important;
+  }
+
+  /* Remove margin/padding from last row */
+  .table-content :deep(.n-data-table-tbody) {
+    padding-bottom: 0 !important;
+  }
+
+  /* Plan pricing responsive */
+  .price-amount {
+    font-size: 28px;
+  }
+
+  .plan-feature {
+    font-size: 12px;
+  }
+
+  /* Table responsive */
+  :deep(.n-data-table-wrapper) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  :deep(.n-data-table-base-table) {
+    min-width: 700px;
+  }
+
+  /* Card footer buttons */
+  :deep(.n-card__footer .n-space) {
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+
+  :deep(.n-card__footer .n-button) {
+    width: 100%;
+  }
+}
+
+/* ==================== SMALL MOBILE (max-width: 480px) ==================== */
+@media (max-width: 480px) {
+  .subscription-view {
+    padding: 12px 8px;
+  }
+
+  .price-amount {
+    font-size: 24px;
+  }
+
+  .feature-item {
+    font-size: 13px;
+  }
+
+  .plan-feature {
+    font-size: 11px;
+    gap: 6px;
+  }
+}
+
+/* ==================== MODAL RESPONSIVE STYLES ==================== */
+:deep(.n-modal) {
+  max-width: 95vw !important;
+  margin: 16px auto;
+}
+
+@media (max-width: 768px) {
+  :deep(.n-modal[style*="width: 500px"]) {
+    width: 95vw !important;
+    max-width: 95vw !important;
+  }
+
+  :deep(.n-modal .n-space) {
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  :deep(.n-modal .n-select) {
+    width: 100% !important;
+  }
+
+  :deep(.n-modal .n-card) {
+    margin-bottom: 12px;
+  }
+
+  :deep(.n-modal .n-alert) {
+    font-size: 13px;
+  }
+}

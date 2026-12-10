@@ -1,0 +1,10 @@
+/* Theme: HEADER BAR — a tinted title bar on top, content below. */
+.tfo-stat-classic.is-theme-header-bar {
+  .tfo-stat-classic__label {
+    margin: -16px -16px 12px;
+    padding: 9px 14px;
+    background: var(--bg-head, rgba(51, 65, 85, 0.4));
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  &.is-small .tfo-stat-classic__label { margin: -10px -12px 9px; padding: 7px 12px; }
+}

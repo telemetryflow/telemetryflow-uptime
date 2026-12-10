@@ -1,0 +1,203 @@
+/* =============================================================================
+   TfoRawJsonSection — the SINGLE standard TFO "Raw JSON" viewer for every
+   module's detail Right-Panel. Compact 12px / 18px mono, fully light+dark aware,
+   and a line-number gutter that stays put with an opaque background on BOTH
+   horizontal and vertical scroll (vertical scroll lives on __body, horizontal on
+   __scroll — the same split the VM-detail viewer uses, so the sticky gutter can
+   never repaint away). Loaded via <style scoped src> on TfoRawJsonSection.vue.
+   ============================================================================= */
+
+.tfo-rawjson-section {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border, #334155);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg-card, #0f172a);
+}
+
+.tfo-rawjson-section__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  background: var(--bg-secondary, #1e293b);
+  border-bottom: 1px solid var(--border-subtle, rgba(51, 65, 85, 0.6));
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-secondary, #cbd5e1);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+
+  .tfo-icon {
+    color: var(--primary, #14b8a6);
+    flex-shrink: 0;
+  }
+}
+
+.tfo-rawjson-section__viewer {
+  padding: 10px;
+}
+
+.tfo-rawjson-section__toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 2px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  color: var(--text-primary, #f1f5f9);
+  font-size: 0.84rem;
+  font-weight: 500;
+  text-align: left;
+
+  .tfo-icon {
+    flex-shrink: 0;
+    color: var(--text-tertiary, #94a3b8);
+  }
+}
+
+.tfo-rawjson-section__toggle-title {
+  color: var(--text-primary, #f1f5f9);
+}
+
+.tfo-rawjson-section__copy {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--border, #334155);
+  border-radius: 4px;
+  font-size: 0.72rem;
+  color: var(--text-secondary, #cbd5e1);
+  background: transparent;
+  transition: border-color 0.15s ease, color 0.15s ease;
+
+  &:hover { border-color: var(--primary, #0f766e); }
+  &.is-copied {
+    color: var(--success, #22c55e);
+    border-color: var(--success, #22c55e);
+  }
+}
+
+/* Body = framed viewer. Rows are [number][code] flex pairs, so word-wrapped
+   JSON keeps each number aligned (wrap default). No-wrap mode scrolls
+   horizontally with the number sticking left. */
+.tfo-rawjson-section__body {
+  margin-top: 8px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid var(--border-subtle, rgba(51, 65, 85, 0.6));
+  border-radius: 6px;
+  background: #182032;
+  padding: 8px 0;
+  font-family: "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas,
+    "Courier New", monospace;
+  font-size: 11px;
+  line-height: 16px;
+
+  &::-webkit-scrollbar { width: 10px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.3);
+    border-radius: 5px;
+    &:hover { background: rgba(148, 163, 184, 0.5); }
+  }
+
+  // No-wrap mode: horizontal scroll instead of wrapping
+  &:not(.is-wrap) {
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+
+/* Row: number rides its own code row — wrapping keeps alignment. */
+.tfo-rawjson-section__row {
+  display: flex;
+  align-items: flex-start;
+  min-height: 16px;
+}
+
+.tfo-rawjson-section__num {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  flex-shrink: 0;
+  min-width: 44px;
+  padding: 0 12px;
+  text-align: right;
+  color: #64748b;
+  background: #182032;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  user-select: none;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.tfo-rawjson-section__code {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  padding: 0 12px;
+  background: transparent;
+  color: #cbd5e1;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+/* Wrap mode (default): JSON wraps at the viewer width. */
+.tfo-rawjson-section__body.is-wrap .tfo-rawjson-section__code {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+/* No-wrap mode: single-line rows, horizontal scroll. */
+.tfo-rawjson-section__body:not(.is-wrap) .tfo-rawjson-section__code {
+  white-space: pre;
+}
+
+/* Syntax colors. The .tfo-rj-* spans are injected via v-html, so they are NOT
+   scoped — they must be targeted with :global() (a `:deep()` under an html[]
+   prefix compiles the scope attr onto <html> and never matches, which is why
+   light mode previously kept the dark pastel colors and looked washed out).
+   Namespaced under .tfo-rawjson-section__code so they never leak app-wide. */
+:global(.tfo-rawjson-section__code .tfo-rj-key)  { color: #7dd3fc; }
+:global(.tfo-rawjson-section__code .tfo-rj-str)  { color: #86efac; }
+:global(.tfo-rawjson-section__code .tfo-rj-num)  { color: #fbbf24; }
+:global(.tfo-rawjson-section__code .tfo-rj-bool) { color: #c4b5fd; }
+:global(.tfo-rawjson-section__code .tfo-rj-null) { color: #94a3b8; }
+
+:global(html[data-tfo-theme="light"] .tfo-rawjson-section__code .tfo-rj-key)  { color: #0369a1; }
+:global(html[data-tfo-theme="light"] .tfo-rawjson-section__code .tfo-rj-str)  { color: #15803d; }
+:global(html[data-tfo-theme="light"] .tfo-rawjson-section__code .tfo-rj-num)  { color: #c2410c; }
+:global(html[data-tfo-theme="light"] .tfo-rawjson-section__code .tfo-rj-bool) { color: #7c3aed; }
+:global(html[data-tfo-theme="light"] .tfo-rawjson-section__code .tfo-rj-null) { color: #64748b; }
+
+/* Light theme — softer (not bright-white) surfaces, readable contrast. */
+html[data-tfo-theme="light"] {
+  .tfo-rawjson-section__header {
+    background: #eef2f6;
+    border-bottom-color: #dbe2ea;
+    color: #475569;
+  }
+  .tfo-rawjson-section__body {
+    background: #e2e8f0;
+    border-color: #cbd5e1;
+  }
+  .tfo-rawjson-section__num {
+    background: #e2e8f0;
+    color: #64748b;
+    border-right-color: #cbd5e1;
+  }
+  .tfo-rawjson-section__code {
+    background: transparent;
+    color: #1e293b;
+  }
+}

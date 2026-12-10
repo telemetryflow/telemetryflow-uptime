@@ -1,0 +1,97 @@
+// Collapsible status-aware navigation tree — TfoTreeNav.vue
+.tfo-tree-nav {
+  width: 100%;
+  font-size: 0.8125rem;
+
+  .tree-nav-empty {
+    padding: 16px;
+    text-align: center;
+    color: var(--tfo-text-3, #94a3b8);
+    font-size: 0.8125rem;
+  }
+
+  .tree-nav-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .tree-nav-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border: none;
+    background: transparent;
+    border-radius: 6px;
+    cursor: pointer;
+    color: var(--tfo-text-1, #e2e8f0);
+    text-align: left;
+    transition: background 120ms ease;
+
+    &:hover {
+      background: var(--tfo-hover-bg, rgba(148, 163, 184, 0.12));
+    }
+    &:focus-visible {
+      outline: 2px solid var(--tfo-accent, #6366f1);
+      outline-offset: -2px;
+    }
+  }
+
+  .tree-nav-level-1 .tree-nav-row {
+    padding-left: 22px;
+  }
+  .tree-nav-level-2 .tree-nav-row {
+    padding-left: 40px;
+  }
+
+  .tree-nav-chevron {
+    flex-shrink: 0;
+    color: var(--tfo-text-3, #94a3b8);
+  }
+
+  .tree-nav-dot {
+    flex-shrink: 0;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.18);
+  }
+
+  .tree-nav-icon {
+    flex-shrink: 0;
+    color: var(--tfo-text-2, #94a3b8);
+  }
+
+  .tree-nav-label {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+  }
+
+  .tree-nav-level-0 > .tree-nav-row .tree-nav-label {
+    font-weight: 600;
+  }
+
+  .tree-nav-caption {
+    flex-shrink: 0;
+    font-family: monospace;
+    font-size: 0.6875rem;
+    color: var(--tfo-text-3, #94a3b8);
+  }
+
+  .tree-nav-count {
+    flex-shrink: 0;
+    min-width: 20px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--tfo-badge-bg, rgba(148, 163, 184, 0.18));
+    color: var(--tfo-text-2, #cbd5e1);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-align: center;
+  }
+}

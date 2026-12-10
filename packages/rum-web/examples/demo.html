@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TFO RUM Web SDK — demo</title>
+    <!--
+      Local demo for @telemetryflow/rum-web.
+      1) Build:  node build.mjs
+      2) Serve:  npx serve packages/rum-web/examples  (or any static server)
+      3) Set your RUM public key + endpoint below, or via the <script data-*> snippet.
+      Note: the backend RUM edge must have RUM_INGESTION_ENABLED=true and the demo
+      origin must be in the rum_apps origin_allowlist.
+    -->
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; }
+      button { padding: 0.5rem 1rem; margin: 0.25rem 0.25rem 0.25rem 0; cursor: pointer; }
+      code { background: #f2f2f2; padding: 0.1rem 0.3rem; border-radius: 3px; }
+    </style>
+  </head>
+  <body>
+    <h1>TelemetryFlow RUM — demo</h1>
+    <p>Open DevTools → Network and watch for <code>POST /v1/rum/traces</code> and
+      <code>POST /v1/rum/metrics</code> beacons.</p>
+
+    <button id="view">Track SPA view (/demo/next)</button>
+    <button id="err">Throw an error</button>
+    <button id="reject">Unhandled rejection</button>
+    <button id="fetch">fetch() a resource</button>
+    <button id="flush">Flush now</button>
+    <button id="consent-off">Revoke consent</button>
+
+    <script type="module">
+      import { tfoRum } from '../dist/index.js';
+
+      const rum = tfoRum({
+        key: 'tfo_rum_pk_REPLACE_ME',
+        endpoint: 'http://localhost:3000', // TFO backend RUM edge
+        sampleRate: 1.0,
+        app: 'rum-web-demo',
+        release: 'demo',
+        debug: true,
+      });
+
+      document.getElementById('view').onclick = () => {
+        history.pushState({}, '', '/demo/next');
+        rum.trackView('/demo/next');
+      };
+      document.getElementById('err').onclick = () => {
+        throw new Error('demo synthetic error');
+      };
+      document.getElementById('reject').onclick = () => {
+        Promise.reject(new Error('demo unhandled rejection'));
+      };
+      document.getElementById('fetch').onclick = () => {
+        fetch('/favicon.ico').catch(() => {});
+      };
+      document.getElementById('flush').onclick = () => rum.flush();
+      document.getElementById('consent-off').onclick = () => rum.setConsent(false);
+    </script>
+  </body>
+</html>

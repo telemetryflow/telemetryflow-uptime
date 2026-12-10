@@ -1,0 +1,117 @@
+// TfoVolumeBars — compact volume bar-chart cell (the Logs Patterns "volume"
+// look). Consumed via `<style scoped src>` on TfoVolumeBars.vue.
+
+.dd-bar-chart {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 4px;
+
+  // Bars + optional time axis stacked; peak label sits beside them.
+  .dd-bar-main {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .dd-bar-svg {
+    // Fills the cell/panel width; height comes from the component's height prop
+    // (inline style). preserveAspectRatio="none" stretches bars to fit.
+    width: 100%;
+    display: block;
+    overflow: visible;
+  }
+  .dd-bar-axis {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid var(--border);
+    font-size: 0.625rem;
+    color: var(--n-text-color-3);
+    font-variant-numeric: tabular-nums;
+
+    span:first-child { text-align: left; }
+    span:last-child { text-align: right; }
+  }
+  .peak-label { flex-shrink: 0; }
+  .bar-rect { transition: opacity 0.15s; }
+  &:hover .bar-rect { opacity: 0.75; }
+  .peak-line { stroke: #6b7280; }
+  .peak-label {
+    font-size: 12px;
+    font-weight: 700;
+    font-family: system-ui, sans-serif;
+    color: var(--n-text-color);
+    white-space: nowrap;
+    line-height: 1;
+    margin-top: 1px;
+  }
+}
+
+.no-data-text {
+  color: var(--n-text-color-3);
+  font-size: 0.75rem;
+}
+
+// Rich TFO tooltip (detail mode) — `yyyy-mm-dd hh:mm:ss` header + dashed divider
+// + colored key:value row. The header and divider are global primitives in
+// `@/styles/tfo-chart-tooltip.scss` (`.tfo-chart-tooltip-title` /
+// `.tfo-chart-tooltip-divider`), shared with the ECharts `tooltip.formatter`
+// HTML; only the row layout lives here. Kept at top level (NOT nested under
+// .dd-bar-chart) because the tooltip is <Teleport>ed to <body>, so it is no
+// longer a DOM descendant of the chart — the scoped [data-v-*] attribute alone
+// must match it.
+.ddv-tooltip {
+  // position:fixed at the cursor's VIEWPORT coords (left/top set inline from
+  // clientX/clientY). Teleporting to <body> guarantees no transformed ancestor
+  // hijacks the fixed containing block, so the tooltip follows the cursor and
+  // still escapes every ancestor overflow clip (table cell, section box, drawer).
+  position: fixed;
+  // left/top are computed in JS (cursor offset + viewport clamp/flip), so no
+  // CSS translate offset here — that would double-shift and defeat the clamp.
+  z-index: 9999;
+  pointer-events: none;
+  background: #1e293b;
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 6px;
+  padding: 6px 9px;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  &__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  &__key {
+    flex: 1;
+    color: #cbd5e1;
+  }
+  &__val {
+    margin-left: 16px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+html[data-tfo-theme="light"] .ddv-tooltip {
+  background: #ffffff;
+  color: #1e293b;
+  border-color: #e2e8f0;
+
+  .ddv-tooltip__key {
+    color: #475569;
+  }
+}

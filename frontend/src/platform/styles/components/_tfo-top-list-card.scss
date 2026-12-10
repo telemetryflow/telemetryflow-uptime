@@ -1,0 +1,198 @@
+/* =============================================================================
+   TfoTopListCard — Datadog-style ranked top list. Theme-aware via --bg-* /
+   --text-* / --border tokens. Loaded via <style scoped src> in TfoTopListCard.vue.
+   ============================================================================= */
+
+.tfo-toplist {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  min-height: 100%;
+}
+
+.tfo-toplist__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--bg-tertiary);
+  border-bottom: 1px solid var(--border);
+  color: var(--primary);
+}
+
+.tfo-toplist__title {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.tfo-toplist__actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tfo-toplist__body {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  gap: 2px;
+}
+
+/* Fixed-height scroll viewport (opt-in via `maxVisibleRows`): min == max so the
+   card is always N rows tall and scrolls once more than N rows are present. */
+.tfo-toplist__body.is-scrollable {
+  --tfo-toplist-row-h: 63px;
+  --_rows: var(--tfo-toplist-visible-rows, 5);
+  min-height: calc(var(--_rows) * var(--tfo-toplist-row-h) + 16px);
+  max-height: calc(var(--_rows) * var(--tfo-toplist-row-h) + 16px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+
+  &::-webkit-scrollbar { width: 8px; }
+  &::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+}
+
+.tfo-toplist__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: background var(--duration-fast, 150ms) ease;
+
+  &:hover {
+    background: var(--bg-tertiary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+}
+
+.tfo-toplist__rank {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-tertiary);
+  background: var(--bg-tertiary);
+  border-radius: 5px;
+}
+
+.tfo-toplist__meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tfo-toplist__label-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tfo-toplist__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.tfo-toplist__value {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.tfo-toplist__trend {
+  display: inline-flex;
+  align-items: center;
+
+  &.is-up {
+    color: var(--tfo-error, #ef4444);
+  }
+  &.is-down {
+    color: var(--tfo-success, #22c55e);
+  }
+  &.is-flat {
+    color: var(--text-tertiary);
+  }
+}
+
+.tfo-toplist__sublabel {
+  font-size: 0.7rem;
+  color: var(--text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tfo-toplist__track {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bg-tertiary);
+  overflow: hidden;
+}
+
+.tfo-toplist__bar {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  min-width: 2px;
+  transition: width var(--duration-normal, 300ms) ease;
+}
+
+.tfo-toplist__empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 28px 14px;
+  color: var(--text-tertiary);
+  font-size: 0.8rem;
+}
+
+.tfo-toplist__skeleton {
+  height: 34px;
+  margin: 4px 6px;
+  border-radius: var(--radius-sm, 6px);
+  background: var(--bg-tertiary);
+  animation: tfo-toplist-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes tfo-toplist-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}

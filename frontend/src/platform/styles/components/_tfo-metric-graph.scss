@@ -1,0 +1,47 @@
+// =============================================================================
+// TfoMetricGraph — wrapper + viewport-lazy skeleton placeholder.
+// Loaded via <style scoped src="..."> in TfoMetricGraph.vue.
+// Mirrors _tfo-registry-graph.scss so registry-driven and data-driven metric
+// panels read as one system.
+// =============================================================================
+
+.tfo-metric-graph {
+  width: 100%;
+}
+
+.tfo-metric-graph__placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md, 10px);
+  background: var(--bg-secondary);
+}
+
+// Subtle breathing pulse so a not-yet-loaded chart reads as "pending", not broken.
+.tfo-metric-graph__pulse {
+  width: 40%;
+  max-width: 220px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border-hover, var(--border-subtle));
+  opacity: 0.5;
+  animation: tfo-mg-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes tfo-mg-pulse {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tfo-metric-graph__pulse {
+    animation: none;
+  }
+}

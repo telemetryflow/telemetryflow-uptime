@@ -1,0 +1,57 @@
+// =============================================================================
+// TfoTableActions — global datatable Action-column button theme.
+// Loaded via <style scoped src="..."> in TfoTableActions.vue.
+// =============================================================================
+
+.tfo-table-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tfo-table-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+
+  &:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-hover);
+    color: var(--text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+  }
+
+  &.is-primary:hover {
+    background: color-mix(in srgb, var(--primary, #0d9488) 10%, transparent);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  &.is-danger:hover {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: var(--tfo-error);
+    color: var(--tfo-error);
+  }
+
+  &.is-disabled,
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}

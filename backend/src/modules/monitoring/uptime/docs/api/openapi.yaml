@@ -1,0 +1,1054 @@
+openapi: 3.0.3
+info:
+  title: TelemetryFlow Uptime Monitoring API
+  description: |
+    API for managing uptime monitors and retrieving monitoring results.
+    Supports 24+ monitor types including HTTP, TCP, DNS, database, and more.
+  version: 1.0.0
+  contact:
+    name: TelemetryFlow Team
+    email: support@telemetryflow.id
+
+servers:
+  - url: /api/v1/monitoring/uptime
+    description: Uptime monitoring API base path
+
+tags:
+  - name: Monitors
+    description: Monitor management endpoints
+  - name: Monitor Groups
+    description: Monitor group management
+  - name: Checks
+    description: Check history and statistics
+
+paths:
+  /monitors:
+    get:
+      tags:
+        - Monitors
+      summary: List all monitors
+      description: Retrieve a paginated list of monitors for the organization
+      operationId: listMonitors
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: status
+          in: query
+          description: Filter by monitor status
+          schema:
+            $ref: '#/components/schemas/MonitorStatus'
+        - name: type
+          in: query
+          description: Filter by monitor type
+          schema:
+            $ref: '#/components/schemas/MonitorType'
+        - name: groupId
+          in: query
+          description: Filter by monitor group
+          schema:
+            type: string
+            format: uuid
+        - name: isActive
+          in: query
+          description: Filter by active state
+          schema:
+            type: boolean
+        - name: search
+          in: query
+          description: Search by name or URL
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of monitors
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Monitor'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags:
+        - Monitors
+      summary: Create a new monitor
+      description: Create a new uptime monitor with the specified configuration
+      operationId: createMonitor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMonitorRequest'
+      responses:
+        '201':
+          description: Monitor created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Monitor'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /monitors/{monitorId}:
+    parameters:
+      - $ref: '#/components/parameters/MonitorIdParam'
+
+    get:
+      tags:
+        - Monitors
+      summary: Get monitor details
+      description: Retrieve detailed information about a specific monitor
+      operationId: getMonitor
+      responses:
+        '200':
+          description: Monitor details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Monitor'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags:
+        - Monitors
+      summary: Update a monitor
+      description: Update an existing monitor configuration
+      operationId: updateMonitor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMonitorRequest'
+      responses:
+        '200':
+          description: Monitor updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Monitor'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags:
+        - Monitors
+      summary: Delete a monitor
+      description: Delete a monitor and its check history
+      operationId: deleteMonitor
+      responses:
+        '204':
+          description: Monitor deleted successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /monitors/{monitorId}/pause:
+    parameters:
+      - $ref: '#/components/parameters/MonitorIdParam'
+
+    post:
+      tags:
+        - Monitors
+      summary: Pause a monitor
+      description: Temporarily pause monitoring for this monitor
+      operationId: pauseMonitor
+      responses:
+        '200':
+          description: Monitor paused successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Monitor'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /monitors/{monitorId}/resume:
+    parameters:
+      - $ref: '#/components/parameters/MonitorIdParam'
+
+    post:
+      tags:
+        - Monitors
+      summary: Resume a monitor
+      description: Resume monitoring for a paused monitor
+      operationId: resumeMonitor
+      responses:
+        '200':
+          description: Monitor resumed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Monitor'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /monitors/{monitorId}/checks:
+    parameters:
+      - $ref: '#/components/parameters/MonitorIdParam'
+
+    get:
+      tags:
+        - Checks
+      summary: Get check history
+      description: Retrieve historical check results for a monitor
+      operationId: getMonitorChecks
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: startDate
+          in: query
+          description: Start date for the time range
+          schema:
+            type: string
+            format: date-time
+        - name: endDate
+          in: query
+          description: End date for the time range
+          schema:
+            type: string
+            format: date-time
+        - name: status
+          in: query
+          description: Filter by check status
+          schema:
+            $ref: '#/components/schemas/CheckStatus'
+      responses:
+        '200':
+          description: Check history
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/UptimeCheck'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /monitors/{monitorId}/stats:
+    parameters:
+      - $ref: '#/components/parameters/MonitorIdParam'
+
+    get:
+      tags:
+        - Checks
+      summary: Get monitor statistics
+      description: Retrieve uptime statistics for a monitor
+      operationId: getMonitorStats
+      parameters:
+        - name: period
+          in: query
+          description: Time period for statistics
+          schema:
+            type: string
+            enum: [24h, 7d, 30d, 90d]
+            default: 24h
+      responses:
+        '200':
+          description: Monitor statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UptimeStats'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /groups:
+    get:
+      tags:
+        - Monitor Groups
+      summary: List monitor groups
+      description: Retrieve all monitor groups for the organization
+      operationId: listMonitorGroups
+      responses:
+        '200':
+          description: List of monitor groups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MonitorGroup'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags:
+        - Monitor Groups
+      summary: Create a monitor group
+      description: Create a new monitor group
+      operationId: createMonitorGroup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMonitorGroupRequest'
+      responses:
+        '201':
+          description: Monitor group created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MonitorGroup'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /groups/{groupId}:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+
+    put:
+      tags:
+        - Monitor Groups
+      summary: Update a monitor group
+      description: Update an existing monitor group
+      operationId: updateMonitorGroup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMonitorGroupRequest'
+      responses:
+        '200':
+          description: Monitor group updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MonitorGroup'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags:
+        - Monitor Groups
+      summary: Delete a monitor group
+      description: Delete a monitor group (monitors are not deleted)
+      operationId: deleteMonitorGroup
+      responses:
+        '204':
+          description: Monitor group deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  parameters:
+    MonitorIdParam:
+      name: monitorId
+      in: path
+      required: true
+      description: Monitor UUID
+      schema:
+        type: string
+        format: uuid
+
+    PageParam:
+      name: page
+      in: query
+      description: Page number
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+
+    LimitParam:
+      name: limit
+      in: query
+      description: Items per page
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+  schemas:
+    MonitorType:
+      type: string
+      enum:
+        - http
+        - https
+        - tcp
+        - udp
+        - ping
+        - dns
+        - smtp
+        - pop3
+        - imap
+        - grpc
+        - websocket
+        - postgres
+        - mysql
+        - mongodb
+        - redis
+        - cassandra
+        - elasticsearch
+        - kafka
+        - rabbitmq
+        - docker
+        - kubernetes
+        - cloudwatch
+        - push
+        - gamedig
+        - custom
+
+    MonitorStatus:
+      type: string
+      enum:
+        - up
+        - down
+        - degraded
+        - paused
+        - pending
+        - unknown
+
+    CheckStatus:
+      type: string
+      enum:
+        - success
+        - failure
+        - timeout
+        - error
+
+    HttpMethod:
+      type: string
+      enum:
+        - GET
+        - POST
+        - PUT
+        - PATCH
+        - DELETE
+        - HEAD
+        - OPTIONS
+
+    AuthMethod:
+      type: string
+      enum:
+        - none
+        - basic
+        - bearer
+        - api_key
+        - oauth2
+        - certificate
+
+    Monitor:
+      type: object
+      required:
+        - id
+        - organizationId
+        - name
+        - type
+        - interval
+        - status
+        - isActive
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        workspaceId:
+          type: string
+          format: uuid
+        groupId:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+        type:
+          $ref: '#/components/schemas/MonitorType'
+        url:
+          type: string
+          format: uri
+          nullable: true
+        host:
+          type: string
+          nullable: true
+        port:
+          type: integer
+          nullable: true
+        interval:
+          type: integer
+          description: Check interval in seconds
+          minimum: 30
+          maximum: 86400
+        timeout:
+          type: integer
+          description: Timeout in milliseconds
+          default: 30000
+        retries:
+          type: integer
+          default: 3
+        status:
+          $ref: '#/components/schemas/MonitorStatus'
+        isActive:
+          type: boolean
+        httpConfig:
+          $ref: '#/components/schemas/HttpConfig'
+        keywordConfig:
+          $ref: '#/components/schemas/KeywordConfig'
+        jsonQueryConfig:
+          $ref: '#/components/schemas/JsonQueryConfig'
+        authConfig:
+          $ref: '#/components/schemas/AuthConfig'
+        databaseConfig:
+          $ref: '#/components/schemas/DatabaseConfig'
+        dnsConfig:
+          $ref: '#/components/schemas/DnsConfig'
+        sslConfig:
+          $ref: '#/components/schemas/SslConfig'
+        notificationConfig:
+          $ref: '#/components/schemas/NotificationConfig'
+        maintenanceMode:
+          type: boolean
+          default: false
+        maintenanceStart:
+          type: string
+          format: date-time
+          nullable: true
+        maintenanceEnd:
+          type: string
+          format: date-time
+          nullable: true
+        checkRegions:
+          type: array
+          items:
+            type: string
+        tags:
+          type: object
+          additionalProperties:
+            type: string
+        lastCheckAt:
+          type: string
+          format: date-time
+          nullable: true
+        lastCheckStatus:
+          $ref: '#/components/schemas/MonitorStatus'
+        lastResponseTime:
+          type: integer
+          nullable: true
+        nextCheckAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    HttpConfig:
+      type: object
+      properties:
+        method:
+          $ref: '#/components/schemas/HttpMethod'
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+        body:
+          type: string
+        expectedStatusCodes:
+          type: array
+          items:
+            type: integer
+        followRedirects:
+          type: boolean
+          default: true
+        maxRedirects:
+          type: integer
+          default: 5
+        validateSsl:
+          type: boolean
+          default: true
+
+    KeywordConfig:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [contains, not_contains, regex]
+        keywords:
+          type: array
+          items:
+            type: string
+        caseSensitive:
+          type: boolean
+          default: false
+
+    JsonQueryConfig:
+      type: object
+      properties:
+        path:
+          type: string
+          description: JSONPath expression
+        operator:
+          type: string
+          enum: [equals, not_equals, contains, greater_than, less_than, exists]
+        expectedValue:
+          type: string
+
+    AuthConfig:
+      type: object
+      properties:
+        method:
+          $ref: '#/components/schemas/AuthMethod'
+        username:
+          type: string
+        password:
+          type: string
+          format: password
+        token:
+          type: string
+        apiKeyHeader:
+          type: string
+        apiKeyValue:
+          type: string
+
+    DatabaseConfig:
+      type: object
+      properties:
+        connectionString:
+          type: string
+        query:
+          type: string
+        expectedValue:
+          type: string
+        maxConnections:
+          type: integer
+          default: 5
+
+    DnsConfig:
+      type: object
+      properties:
+        recordType:
+          type: string
+          enum: [A, AAAA, CNAME, MX, TXT, NS, SOA]
+        expectedIp:
+          type: string
+        resolver:
+          type: string
+
+    SslConfig:
+      type: object
+      properties:
+        checkExpiry:
+          type: boolean
+          default: true
+        expiryThresholdDays:
+          type: integer
+          default: 30
+        notifyOnExpiry:
+          type: boolean
+          default: true
+
+    NotificationConfig:
+      type: object
+      properties:
+        channels:
+          type: array
+          items:
+            type: string
+        alertAfterFailures:
+          type: integer
+          default: 3
+        notifyOnRecovery:
+          type: boolean
+          default: true
+        recoveryPeriod:
+          type: integer
+          description: Seconds to wait before declaring recovery
+          default: 300
+
+    CreateMonitorRequest:
+      type: object
+      required:
+        - name
+        - type
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        type:
+          $ref: '#/components/schemas/MonitorType'
+        url:
+          type: string
+          format: uri
+        host:
+          type: string
+        port:
+          type: integer
+        interval:
+          type: integer
+          minimum: 30
+          maximum: 86400
+          default: 60
+        timeout:
+          type: integer
+          default: 30000
+        retries:
+          type: integer
+          default: 3
+        groupId:
+          type: string
+          format: uuid
+        httpConfig:
+          $ref: '#/components/schemas/HttpConfig'
+        keywordConfig:
+          $ref: '#/components/schemas/KeywordConfig'
+        jsonQueryConfig:
+          $ref: '#/components/schemas/JsonQueryConfig'
+        authConfig:
+          $ref: '#/components/schemas/AuthConfig'
+        databaseConfig:
+          $ref: '#/components/schemas/DatabaseConfig'
+        dnsConfig:
+          $ref: '#/components/schemas/DnsConfig'
+        sslConfig:
+          $ref: '#/components/schemas/SslConfig'
+        notificationConfig:
+          $ref: '#/components/schemas/NotificationConfig'
+        checkRegions:
+          type: array
+          items:
+            type: string
+        tags:
+          type: object
+          additionalProperties:
+            type: string
+
+    UpdateMonitorRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        url:
+          type: string
+          format: uri
+        host:
+          type: string
+        port:
+          type: integer
+        interval:
+          type: integer
+          minimum: 30
+          maximum: 86400
+        timeout:
+          type: integer
+        retries:
+          type: integer
+        groupId:
+          type: string
+          format: uuid
+          nullable: true
+        httpConfig:
+          $ref: '#/components/schemas/HttpConfig'
+        keywordConfig:
+          $ref: '#/components/schemas/KeywordConfig'
+        jsonQueryConfig:
+          $ref: '#/components/schemas/JsonQueryConfig'
+        authConfig:
+          $ref: '#/components/schemas/AuthConfig'
+        databaseConfig:
+          $ref: '#/components/schemas/DatabaseConfig'
+        dnsConfig:
+          $ref: '#/components/schemas/DnsConfig'
+        sslConfig:
+          $ref: '#/components/schemas/SslConfig'
+        notificationConfig:
+          $ref: '#/components/schemas/NotificationConfig'
+        checkRegions:
+          type: array
+          items:
+            type: string
+        tags:
+          type: object
+          additionalProperties:
+            type: string
+
+    UptimeCheck:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        monitorId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/CheckStatus'
+        responseTime:
+          type: integer
+          nullable: true
+        statusCode:
+          type: integer
+          nullable: true
+        errorMessage:
+          type: string
+          nullable: true
+        timing:
+          $ref: '#/components/schemas/CheckTiming'
+        sslInfo:
+          $ref: '#/components/schemas/SslInfo'
+        checkRegion:
+          type: string
+          nullable: true
+        checkedAt:
+          type: string
+          format: date-time
+
+    CheckTiming:
+      type: object
+      properties:
+        dnsLookup:
+          type: integer
+        tcpConnect:
+          type: integer
+        tlsHandshake:
+          type: integer
+        timeToFirstByte:
+          type: integer
+        contentTransfer:
+          type: integer
+        total:
+          type: integer
+
+    SslInfo:
+      type: object
+      properties:
+        valid:
+          type: boolean
+        issuer:
+          type: string
+        subject:
+          type: string
+        validFrom:
+          type: string
+          format: date-time
+        validTo:
+          type: string
+          format: date-time
+        daysUntilExpiry:
+          type: integer
+        protocol:
+          type: string
+        fingerprint:
+          type: string
+
+    UptimeStats:
+      type: object
+      properties:
+        uptime24h:
+          type: number
+          format: float
+        uptime7d:
+          type: number
+          format: float
+        uptime30d:
+          type: number
+          format: float
+        uptime90d:
+          type: number
+          format: float
+        avgResponseTime:
+          type: integer
+        p50ResponseTime:
+          type: integer
+        p95ResponseTime:
+          type: integer
+        p99ResponseTime:
+          type: integer
+        totalChecks:
+          type: integer
+        successfulChecks:
+          type: integer
+        failedChecks:
+          type: integer
+        currentIncidents:
+          type: integer
+        totalIncidents:
+          type: integer
+        lastCheckAt:
+          type: string
+          format: date-time
+        lastCheckStatus:
+          $ref: '#/components/schemas/MonitorStatus'
+
+    MonitorGroup:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        workspaceId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+        sortOrder:
+          type: integer
+        isCollapsed:
+          type: boolean
+        monitorCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateMonitorGroupRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        sortOrder:
+          type: integer
+
+    UpdateMonitorGroupRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        sortOrder:
+          type: integer
+        isCollapsed:
+          type: boolean
+
+    PaginatedResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items: {}
+        meta:
+          type: object
+          properties:
+            page:
+              type: integer
+            limit:
+              type: integer
+            total:
+              type: integer
+            totalPages:
+              type: integer
+
+    Error:
+      type: object
+      properties:
+        statusCode:
+          type: integer
+        message:
+          type: string
+        error:
+          type: string
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+security:
+  - bearerAuth: []

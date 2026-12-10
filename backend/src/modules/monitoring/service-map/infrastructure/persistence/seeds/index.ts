@@ -1,0 +1,1 @@
+export { ServiceMapSeeds } from "./postgresql";

@@ -1,0 +1,9 @@
+@use "@/styles/section-styles.scss" as *;
+
+/* Force pagination right spacing */
+.table-content :deep(.n-data-table .n-data-table-pagination) {
+  padding-right: 25px !important;
+}
+
+.text-center { text-align: center; }
+.py-16 { padding-top: 4rem; padding-bottom: 4rem; }

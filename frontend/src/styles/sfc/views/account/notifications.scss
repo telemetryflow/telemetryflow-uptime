@@ -1,0 +1,11 @@
+@import './settings-shared';
+
+.time-input {
+  width: 200px;
+}
+
+@media (max-width: 768px) {
+  .time-input {
+    width: 100%;
+  }
+}

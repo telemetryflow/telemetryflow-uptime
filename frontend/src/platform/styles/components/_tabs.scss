@@ -1,0 +1,72 @@
+// =============================================================================
+// Segment "tab rails" — GLOBAL STANDARD.
+// Unifies every naive segment-type tab bar to the Retentions reference look:
+// a soft tinted rail (rounded 8px, 4px padding, subtle border) with bold tabs.
+//
+// naive markup: `.n-tabs-nav--segment-type.n-tabs-nav--top .n-tabs-rail`.
+// This is a global (non-scoped) baseline so pages that don't ship their own
+// override render identically. Theme-aware via neutral rgba tints.
+// =============================================================================
+
+.n-tabs .n-tabs-rail {
+  background: rgba(128, 128, 128, 0.1);
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.n-tabs .n-tabs-tab {
+  font-weight: 700;
+}
+
+// Standard tab-label cluster (icon + text) used across pages.
+.n-tabs .tab-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  .tab-icon {
+    font-size: 16px;
+  }
+}
+
+// =============================================================================
+// Adaptive horizontal scroll — GLOBAL STANDARD for crowded tab rails.
+// Reference case: the Operations alert-family shortcut rail (TfoShortcutTabs,
+// 11 tabs: Alerts / Alert Rules / Rule Templates / Incidents / Events /
+// RCA Reports / Postmortems / Channels / Deliveries / Templates /
+// Notification Settings), which otherwise crams against the viewport edge and
+// overlaps on narrow screens.
+//
+// Behaviour: the rail scrolls horizontally ONLY when its tabs exceed the
+// available width. `min-width: max-content` stops tabs shrinking/cramping, which
+// is what forces the overflow that reveals the slim scrollbar. On wide screens
+// where every tab fits, naive's `flex: 1` still distributes them evenly and NO
+// scrollbar shows — so the appearance adapts purely to the viewport width. Small
+// 2–4 tab bars are unaffected (they always fit).
+// =============================================================================
+.n-tabs .n-tabs-rail {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin; // Firefox
+  scrollbar-color: rgba(128, 128, 128, 0.4) transparent;
+
+  // Slim webkit scrollbar (Chrome / Safari / Edge)
+  &::-webkit-scrollbar {
+    height: 6px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: rgba(128, 128, 128, 0.35);
+    border-radius: 3px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+// Keep every tab at its natural (content) width so icon + label never wrap or
+// overlap; this is the overflow trigger that drives the adaptive scrollbar above.
+.n-tabs .n-tabs-rail .n-tabs-tab {
+  min-width: max-content;
+  white-space: nowrap;
+}

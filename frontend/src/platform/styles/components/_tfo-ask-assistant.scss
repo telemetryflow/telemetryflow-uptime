@@ -1,0 +1,49 @@
+/* =============================================================================
+   Ask TFO-Assistant — standalone chat page layout. Wraps the shared
+   <ChatSurface> in a full-height panel with the multi-context tag picker
+   prominent at the top. Loaded via <style scoped src="..."> in
+   views/ai/ask-assistant/index.vue — no styles in the SFC.
+   ============================================================================= */
+
+.ask-assistant {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  /* Standard page layout: the shell `.content` already applies the outer gutter
+     (var(--content-pad)); the page wrapper only sets the gap (like `.page` /
+     `.rbac-overview-page`). The extra 20px padding here made the header sit
+     indented vs every other page — removed so Ask-Assistant matches the standard. */
+  height: 100%;
+  min-height: 0;
+}
+
+/* ── Prominent multi-context tag picker ────────────────────────────────────── */
+.ask-assistant__picker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ask-assistant__picker-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.ask-assistant__picker-hint {
+  font-size: 0.78rem;
+  color: var(--text-tertiary);
+}
+
+/* ── Chat surface host — bounded height so messages scroll internally ───────── */
+.ask-assistant__surface {
+  flex: 1;
+  display: flex;
+  min-height: 420px;
+  height: calc(100vh - 240px);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-card);
+}

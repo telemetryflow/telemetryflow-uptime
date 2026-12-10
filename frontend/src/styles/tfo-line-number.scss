@@ -1,0 +1,575 @@
+/**
+ * Global TFO-Line-Number Styles
+ * Used for:
+ * 1. Editable code inputs (line-numbered-editor-wrapper)
+ * 2. Read-only JSON views (json-code-wrapper)
+ * 3. Raw data viewers in detail panels
+ */
+
+// ============================================
+// 1. LINE-NUMBERED EDITOR (Editable)
+// ============================================
+
+// Wrapper for line-numbered editor
+.line-numbered-editor-wrapper {
+  display: flex;
+  border: 1px solid var(--n-border-color);
+  border-radius: 6px;
+  overflow: hidden;
+  background: #f8fafc; // Default light mode
+  transition: border-color 0.3s ease, background 0.3s ease;
+
+  &:focus-within {
+    border-color: var(--n-primary-color);
+  }
+
+  // For read-only views (no focus effect)
+  &.readonly {
+    &:focus-within {
+      border-color: var(--n-border-color);
+    }
+  }
+}
+
+// Line numbers column
+.line-numbered-editor-numbers {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 0;
+  background: rgba(0, 0, 0, 0.05);
+  border-right: 1px solid rgba(0, 0, 0, 0.1);
+  user-select: none;
+  flex-shrink: 0;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+
+  .line-number {
+    padding: 0 12px;
+    font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+    font-size: 11px;
+    line-height: 16px;
+    height: 16px;
+    color: #64748b;
+    text-align: right;
+    min-width: 48px;
+    white-space: nowrap;
+    display: block;
+  }
+}
+
+// Textarea for editable content
+.line-numbered-editor-textarea {
+  flex: 1;
+  padding: 10px 12px;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--n-text-color);
+  resize: none;
+  min-height: 200px;
+  width: 100%;
+
+  &::placeholder {
+    color: var(--n-text-color-3);
+    opacity: 0.6;
+  }
+
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.3);
+    border-radius: 4px;
+
+    &:hover {
+      background: rgba(100, 116, 139, 0.5);
+    }
+  }
+}
+
+// Pre element for read-only content
+.line-numbered-editor-content {
+  flex: 1;
+  padding: 10px 12px;
+  margin: 0;
+  background: transparent;
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--n-text-color);
+  white-space: pre;
+  overflow: auto;
+  min-height: 200px;
+  max-height: 300px;
+
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.3);
+    border-radius: 4px;
+
+    &:hover {
+      background: rgba(100, 116, 139, 0.5);
+    }
+  }
+
+  code {
+    background: transparent;
+    color: var(--n-text-color);
+  }
+
+  .json-line {
+    display: block;
+    height: 16px;
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.05);
+    }
+  }
+}
+
+// Size variants
+.line-numbered-editor-wrapper {
+
+  // Small size (for compact views)
+  &.size-small {
+    .line-numbered-editor-numbers .line-number {
+      font-size: 11px;
+      line-height: 16px;
+      height: 16px;
+      padding: 0 10px;
+      min-width: 40px;
+    }
+
+    .line-numbered-editor-textarea,
+    .line-numbered-editor-content {
+      font-size: 11px;
+      line-height: 16px;
+      padding: 8px 10px;
+      min-height: 120px;
+    }
+  }
+
+  // Medium size (default)
+  &.size-medium {
+
+    .line-numbered-editor-textarea,
+    .line-numbered-editor-content {
+      min-height: 200px;
+    }
+  }
+
+  // Large size (for expanded views)
+  &.size-large {
+    .line-numbered-editor-numbers .line-number {
+      font-size: 11px;
+      line-height: 16px;
+      height: 16px;
+    }
+
+    .line-numbered-editor-textarea,
+    .line-numbered-editor-content {
+      font-size: 11px;
+      line-height: 16px;
+      padding: 12px 14px;
+      min-height: 200px;
+    }
+  }
+}
+
+// Light mode styling
+html:not(.dark) {
+  .line-numbered-editor-wrapper {
+    background: #f8fafc;
+  }
+
+  .line-numbered-editor-numbers {
+    background: rgba(0, 0, 0, 0.05);
+    border-right: 1px solid rgba(0, 0, 0, 0.1);
+
+    .line-number {
+      color: #64748b;
+    }
+  }
+
+  .line-numbered-editor-content {
+    .json-line {
+      &:hover {
+        background: rgba(0, 0, 0, 0.05);
+      }
+    }
+
+    :deep(.json-key) {
+      color: #0369a1 !important;
+    }
+
+    :deep(.json-string) {
+      color: #15803d !important;
+    }
+
+    :deep(.json-number) {
+      color: #c2410c !important;
+    }
+
+    :deep(.json-boolean) {
+      color: #7c3aed !important;
+    }
+
+    :deep(.json-null) {
+      color: #64748b !important;
+    }
+
+    :deep(.json-bracket) {
+      color: #1e293b !important;
+    }
+  }
+}
+
+// Dark mode styling
+html.dark {
+  .line-numbered-editor-wrapper {
+    background: #1e293b;
+  }
+
+  .line-numbered-editor-numbers {
+    background: rgba(0, 0, 0, 0.2);
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+
+    .line-number {
+      color: #64748b;
+    }
+  }
+
+  .line-numbered-editor-content {
+    .json-line {
+      &:hover {
+        background: rgba(255, 255, 255, 0.05);
+      }
+    }
+
+    :deep(.json-key) {
+      color: #7dd3fc !important;
+    }
+
+    :deep(.json-string) {
+      color: #86efac !important;
+    }
+
+    :deep(.json-number) {
+      color: #fbbf24 !important;
+    }
+
+    :deep(.json-boolean) {
+      color: #c4b5fd !important;
+    }
+
+    :deep(.json-null) {
+      color: #94a3b8 !important;
+    }
+
+    :deep(.json-bracket) {
+      color: #f8fafc !important;
+    }
+  }
+}
+
+// ============================================
+// 2. JSON CODE WRAPPER (Read-only JSON Viewer)
+// ============================================
+
+// JSON Code Wrapper - used in detail drawers/panels
+// Vertical scroll lives here; background matches line-numbers color as fallback
+.json-code-wrapper {
+  border: 1px solid var(--k8s-border-color);
+  border-radius: 0 0 8px 8px;
+  max-height: 500px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  // Default: dark (TFO default theme) — !important beats Naive UI inline vars
+  background: #182032 !important;
+
+  // Custom scrollbar (vertical)
+  &::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.3);
+    border-radius: 5px;
+
+    &:hover {
+      background: rgba(148, 163, 184, 0.5);
+    }
+  }
+}
+
+// ── ROW-BASED lines (wrap-capable global standard) ─────────────────────────────
+// Used by TfoRawJson and the raw-JSON drawers: each [number][code] pair is one
+// flex row, so word-wrapped JSON keeps its number aligned. The legacy
+// column-gutter (.json-with-lines) desynced the moment code wrapped.
+// (A previous cleanup mangled this into a dangling `code` selector — after
+// comment-stripping the following rules compiled as `code .json-…` and NONE
+// of the row styles ever applied to the drawer JSON views.)
+.json-code-wrapper .json-line-row {
+  display: flex;
+  align-items: flex-start;
+  min-height: 16px;
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+  font-size: 11px;
+  line-height: 16px;
+
+  .line-number {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    flex-shrink: 0;
+    min-width: 48px;
+    padding: 0 12px;
+    text-align: right;
+    color: #64748b;
+    background: #182032;
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    user-select: none;
+    font-size: 11px;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+
+  code.json-highlight {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    padding: 0 12px;
+    margin: 0;
+    background: transparent;
+    color: #cbd5e1;
+    font-family: inherit;
+    font-size: 11px;
+    line-height: 16px;
+  }
+}
+
+// Wrap mode (default): JSON wraps at the viewer width.
+.json-code-wrapper.is-wrap .json-line-row code.json-highlight {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+// No-wrap mode: single-line rows, horizontal scroll on the wrapper.
+.json-code-wrapper:not(.is-wrap) {
+  overflow-x: auto;
+
+  .json-line-row code.json-highlight {
+    white-space: pre;
+  }
+}
+
+// Light theme — row-based numbers/code.
+html[data-tfo-theme='light'] .json-code-wrapper .json-line-row {
+  .line-number {
+    background: #f1f5f9;
+    color: #94a3b8;
+    border-right-color: #e2e8f0;
+  }
+
+  code.json-highlight {
+    color: #1e293b;
+  }
+}
+
+// ── Dark mode ──────────────────────────────────────────────────────────────────
+html[data-tfo-theme='dark'] .json-code-wrapper {
+  background: #182032;
+  border-color: var(--k8s-border-color);
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.3);
+    &:hover { background: rgba(148, 163, 184, 0.5); }
+  }
+}
+
+// ── Light mode ─────────────────────────────────────────────────────────────────
+html[data-tfo-theme='light'] .json-code-wrapper {
+  background: #f1f5f9 !important;
+  border-color: #e2e8f0 !important;
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.3);
+    &:hover { background: rgba(100, 116, 139, 0.5); }
+  }
+}
+
+
+
+
+
+// JSON Syntax Highlighting — defaults are dark-theme colours because TFO's
+// default theme is dark. Light mode overrides via html[data-tfo-theme='light'].
+.json-key {
+  color: #7dd3fc !important;
+  font-weight: 500;
+}
+
+.json-string {
+  color: #86efac !important;
+}
+
+.json-number {
+  color: #fbbf24 !important;
+}
+
+.json-boolean {
+  color: #c4b5fd !important;
+  font-weight: 600;
+}
+
+.json-null {
+  color: #94a3b8 !important;
+  font-style: italic;
+}
+
+.json-bracket {
+  color: #f8fafc !important;
+  font-weight: 600;
+}
+
+// Dark mode — same as defaults; explicit block for clarity.
+html[data-tfo-theme='dark'] {
+  .json-key     { color: #7dd3fc !important; }
+  .json-string  { color: #86efac !important; }
+  .json-number  { color: #fbbf24 !important; }
+  .json-boolean { color: #c4b5fd !important; font-weight: 600; }
+  .json-null    { color: #94a3b8 !important; font-style: italic; }
+  .json-bracket { color: #f8fafc !important; font-weight: 600; }
+}
+
+// Light mode overrides.
+html[data-tfo-theme='light'] {
+  .json-key     { color: #0369a1 !important; }
+  .json-string  { color: #15803d !important; }
+  .json-number  { color: #c2410c !important; }
+  .json-boolean { color: #7c3aed !important; font-weight: 600; }
+  .json-null    { color: #64748b !important; font-style: italic; }
+  .json-bracket { color: #1e293b !important; font-weight: 600; }
+}
+
+// ============================================
+// 3. RAW-JSON-COLLAPSE (n-collapse wrapper)
+// ============================================
+
+// Make the Naive UI collapse content area transparent and paddingless so the
+// .json-code-wrapper inside controls all background colours. Using !important
+// to beat Naive UI's component-level inline styles.
+.raw-json-collapse {
+  .n-collapse-item__content-wrapper {
+    background: transparent !important;
+  }
+
+  .n-collapse-item__content-inner {
+    padding: 0 !important;
+  }
+}
+
+// Dark theme: json-code-wrapper already has bg #182032 so no extra rule needed.
+// Light theme: override json-code-wrapper to match the light surface.
+html[data-tfo-theme='light'] .raw-json-collapse {
+  .json-code-wrapper {
+    background: #f1f5f9 !important;
+    border-color: #e2e8f0 !important;
+  }
+
+  // Row-based numbers already carry their own light colors via the global
+  // .json-line-row rules — nothing extra needed here.
+}
+
+// Compact variant for JSON viewer — smaller row metrics (row-based)
+.json-code-wrapper.compact {
+  font-size: 11px;
+  line-height: 16px;
+
+  .json-line-row {
+    min-height: 16px;
+    font-size: 11px;
+    line-height: 16px;
+
+    .line-number {
+      padding: 0 10px;
+      font-size: 11px;
+      line-height: 16px;
+      min-width: 40px;
+    }
+
+    code.json-highlight {
+      padding: 0 10px;
+      font-size: 11px;
+      line-height: 16px;
+    }
+  }
+}
+
+// Large variant for JSON viewer — larger row metrics (row-based)
+.json-code-wrapper.large {
+  font-size: 11px;
+  line-height: 16px;
+
+  .json-line-row {
+    min-height: 16px;
+    font-size: 11px;
+    line-height: 16px;
+
+    .line-number {
+      padding: 0 14px;
+      font-size: 11px;
+      line-height: 16px;
+      min-width: 52px;
+    }
+
+    code.json-highlight {
+      padding: 0 14px;
+      font-size: 11px;
+      line-height: 16px;
+    }
+  }
+}
+
+// No wrap variant (for single-line JSON) — row-based
+.json-code-wrapper.no-wrap {
+  overflow-x: auto;
+
+  .json-line-row code.json-highlight {
+    white-space: pre;
+  }
+}
+
+// Wrap variant (for multi-line values) — row-based
+.json-code-wrapper.wrap {
+  .json-line-row code.json-highlight {
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+}

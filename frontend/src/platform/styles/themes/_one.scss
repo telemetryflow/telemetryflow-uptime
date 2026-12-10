@@ -1,0 +1,49 @@
+// =============================================================================
+// Color Theme: ONE DARK / ONE LIGHT  (palette = "one")
+// -----------------------------------------------------------------------------
+// Atom's ORIGINAL "One Dark" / "One Light" UI themes — the cousins of One Dark
+// Pro. Cooler foreground (#9da5b4) and deeper panel borders (#181a1f) give it a
+// flatter, higher-contrast feel than One Dark Pro. Brand teal accent kept.
+// =============================================================================
+
+[data-tfo-palette='one'][data-tfo-theme='dark'] {
+  --bg-primary: #21252b;
+  --bg-secondary: #282c34;
+  --bg-card: #2f343e;
+  --bg-section: #2f343e;
+  --bg-section-head: #333842;
+  --bg-tertiary: #3b4048;
+  --bg-input: #1b1d23;
+  --bg-table-label: #333842;
+  --bg-table-head: #383e49;
+  --text-primary: #9da5b4;
+  --text-secondary: #7f8794;
+  --text-tertiary: #5c6370;
+  --border: #181a1f;
+  --border-subtle: #2c313a;
+  --border-hover: #3e4451;
+  --scrollbar-track: #21252b;
+  --scrollbar-thumb: #3e4451;
+  color-scheme: dark;
+}
+
+[data-tfo-palette='one'][data-tfo-theme='light'] {
+  --bg-primary: #fafafa;
+  --bg-secondary: #eaeaeb;
+  --bg-card: #ffffff;
+  --bg-section: #f2f2f3;
+  --bg-section-head: #eaeaeb;
+  --bg-tertiary: #dbdbdc;
+  --bg-input: #ffffff;
+  --bg-table-label: #eaeaeb;
+  --bg-table-head: #e3e3e4;
+  --text-primary: #383a42;
+  --text-secondary: #696c77;
+  --text-tertiary: #a0a1a7;
+  --border: #dbdbdc;
+  --border-subtle: #e7e7e8;
+  --border-hover: #c9c9cb;
+  --scrollbar-track: #eaeaeb;
+  --scrollbar-thumb: #c9c9cb;
+  color-scheme: light;
+}

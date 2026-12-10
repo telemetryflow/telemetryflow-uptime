@@ -1,0 +1,90 @@
+/* =============================================================================
+   TfoStatCard — KPI tile accent variants + delta label. Base layout lives in
+   _components.scss; this file holds the value/delta color overrides.
+   Loaded via <style scoped src="..."> in TfoStatCard.vue.
+   ============================================================================= */
+
+.tfo-stat__value {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.1;
+  // Long string values (host:port, FQDNs) wrap in full instead of being
+  // clipped by the card's `overflow: hidden`. Short numerics stay one line.
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  hyphens: none;
+}
+
+.tfo-stat.is-primary .tfo-stat__value {
+  color: var(--primary);
+}
+.tfo-stat.is-success .tfo-stat__value {
+  color: var(--tfo-success);
+}
+.tfo-stat.is-warning .tfo-stat__value {
+  color: var(--tfo-warning);
+}
+.tfo-stat.is-error .tfo-stat__value {
+  color: var(--tfo-error);
+}
+.tfo-stat.is-info .tfo-stat__value {
+  color: var(--tfo-info);
+}
+
+.tfo-stat__delta-label {
+  color: var(--text-tertiary);
+  font-weight: 500;
+  margin-left: 4px;
+}
+
+// Small size variant — compact KPI tile for detail right panels
+.tfo-stat.is-small {
+  padding: 10px 12px;
+  min-height: 86px;
+  gap: 4px;
+
+  .tfo-stat__label {
+    font-size: 0.68rem;
+    gap: 4px;
+  }
+
+  .tfo-stat__value {
+    font-size: 1.3rem;
+  }
+
+  .tfo-stat__delta {
+    font-size: 0.7rem;
+  }
+
+  .tfo-stat__spark {
+    height: 28px;
+  }
+}
+
+// Tiny — the most compact KPI tile (dense inventory rows, side panels).
+.tfo-stat.is-tiny {
+  padding: 8px 10px;
+  min-height: 62px;
+  gap: 3px;
+
+  .tfo-stat__label {
+    font-size: 0.6rem;
+    gap: 3px;
+    letter-spacing: 0.02em;
+  }
+
+  .tfo-stat__value {
+    font-size: 1.05rem;
+  }
+
+  .tfo-stat__delta {
+    font-size: 0.62rem;
+  }
+
+  .tfo-stat__spark {
+    height: 20px;
+  }
+}

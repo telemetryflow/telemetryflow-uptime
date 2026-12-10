@@ -1,0 +1,623 @@
+openapi: 3.0.3
+info:
+  title: TelemetryFlow Subscription API
+  description: Subscription management, billing, and usage tracking API
+  version: 1.0.0
+
+servers:
+  - url: /api/v2
+
+tags:
+  - name: Plans
+    description: Subscription plan management
+  - name: Subscription
+    description: Subscription lifecycle management
+  - name: Usage
+    description: Usage tracking and limits
+  - name: Invoices
+    description: Billing and invoices
+
+paths:
+  /subscription/plans:
+    get:
+      tags: [Plans]
+      summary: List all available plans
+      operationId: listPlans
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlanResponse'
+
+  /subscription/plans/{id}:
+    get:
+      tags: [Plans]
+      summary: Get plan by ID
+      operationId: getPlan
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Plan details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanResponse'
+        '404':
+          description: Plan not found
+
+  /subscription:
+    get:
+      tags: [Subscription]
+      summary: Get current organization subscription
+      operationId: getSubscription
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Subscription details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionResponse'
+        '404':
+          description: Subscription not found
+
+    post:
+      tags: [Subscription]
+      summary: Create subscription for organization
+      operationId: createSubscription
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSubscriptionRequest'
+      responses:
+        '201':
+          description: Subscription created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionResponse'
+        '400':
+          description: Organization already has a subscription
+
+  /subscription/plan:
+    put:
+      tags: [Subscription]
+      summary: Change subscription plan
+      operationId: changePlan
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePlanRequest'
+      responses:
+        '200':
+          description: Plan changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionResponse'
+
+  /subscription/cancel:
+    post:
+      tags: [Subscription]
+      summary: Cancel subscription
+      operationId: cancelSubscription
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelSubscriptionRequest'
+      responses:
+        '200':
+          description: Subscription canceled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionResponse'
+
+  /subscription/reactivate:
+    post:
+      tags: [Subscription]
+      summary: Reactivate canceled subscription
+      operationId: reactivateSubscription
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Subscription reactivated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionResponse'
+
+  /subscription/pause:
+    post:
+      tags: [Subscription]
+      summary: Pause subscription
+      operationId: pauseSubscription
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PauseSubscriptionRequest'
+      responses:
+        '200':
+          description: Subscription paused
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionResponse'
+
+  /subscription/resume:
+    post:
+      tags: [Subscription]
+      summary: Resume paused subscription
+      operationId: resumeSubscription
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Subscription resumed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionResponse'
+
+  /subscription/usage:
+    get:
+      tags: [Usage]
+      summary: Get current usage
+      operationId: getUsage
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current usage
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsageResponse'
+
+  /subscription/usage/check/{metricType}:
+    get:
+      tags: [Usage]
+      summary: Check usage limit for a metric
+      operationId: checkUsageLimit
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: metricType
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/UsageMetricType'
+      responses:
+        '200':
+          description: Usage limit check result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsageLimitCheckResponse'
+
+  /subscription/usage/increment:
+    post:
+      tags: [Usage]
+      summary: Increment usage metric
+      operationId: incrementUsage
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncrementUsageRequest'
+      responses:
+        '200':
+          description: Usage incremented
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+
+  /subscription/invoices:
+    get:
+      tags: [Invoices]
+      summary: List invoices
+      operationId: listInvoices
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/InvoiceStatus'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: List of invoices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InvoiceResponse'
+
+  /subscription/invoices/{id}:
+    get:
+      tags: [Invoices]
+      summary: Get invoice by ID
+      operationId: getInvoice
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Invoice details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceResponse'
+        '404':
+          description: Invoice not found
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    PlanType:
+      type: string
+      enum: [free, starter, professional, enterprise, custom]
+
+    BillingCycle:
+      type: string
+      enum: [monthly, yearly]
+
+    SubscriptionStatus:
+      type: string
+      enum: [active, trialing, past_due, canceled, unpaid, paused]
+
+    InvoiceStatus:
+      type: string
+      enum: [draft, open, paid, void, uncollectible]
+
+    UsageMetricType:
+      type: string
+      enum:
+        - log_ingestion_gb
+        - metric_data_points
+        - trace_spans
+        - api_calls
+        - users
+        - dashboards
+        - alert_rules
+        - api_keys
+
+    PlanFeature:
+      type: object
+      properties:
+        name:
+          type: string
+        code:
+          type: string
+        limit:
+          type: integer
+          nullable: true
+        unit:
+          type: string
+
+    PlanPricing:
+      type: object
+      properties:
+        billingCycle:
+          $ref: '#/components/schemas/BillingCycle'
+        amount:
+          type: integer
+          description: Amount in cents
+        currency:
+          type: string
+        discountPercent:
+          type: number
+
+    PlanResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/PlanType'
+        description:
+          type: string
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanFeature'
+        pricing:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanPricing'
+        isActive:
+          type: boolean
+        isDefault:
+          type: boolean
+        trialDays:
+          type: integer
+        monthlyPrice:
+          type: integer
+        yearlyPrice:
+          type: integer
+
+    CreateSubscriptionRequest:
+      type: object
+      properties:
+        planType:
+          $ref: '#/components/schemas/PlanType'
+        billingCycle:
+          $ref: '#/components/schemas/BillingCycle'
+        withTrial:
+          type: boolean
+          default: true
+
+    ChangePlanRequest:
+      type: object
+      required: [planType]
+      properties:
+        planType:
+          $ref: '#/components/schemas/PlanType'
+        billingCycle:
+          $ref: '#/components/schemas/BillingCycle'
+        immediate:
+          type: boolean
+          default: false
+
+    CancelSubscriptionRequest:
+      type: object
+      properties:
+        immediate:
+          type: boolean
+          default: false
+        reason:
+          type: string
+
+    PauseSubscriptionRequest:
+      type: object
+      properties:
+        resumeAt:
+          type: string
+          format: date-time
+
+    SubscriptionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        planId:
+          type: string
+          format: uuid
+        planType:
+          $ref: '#/components/schemas/PlanType'
+        status:
+          $ref: '#/components/schemas/SubscriptionStatus'
+        billingCycle:
+          $ref: '#/components/schemas/BillingCycle'
+        currentPeriodStart:
+          type: string
+          format: date-time
+        currentPeriodEnd:
+          type: string
+          format: date-time
+        trialStart:
+          type: string
+          format: date-time
+        trialEnd:
+          type: string
+          format: date-time
+        canceledAt:
+          type: string
+          format: date-time
+        cancelAtPeriodEnd:
+          type: boolean
+        daysRemainingInPeriod:
+          type: integer
+        daysRemainingInTrial:
+          type: integer
+        isActive:
+          type: boolean
+        isTrialing:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    IncrementUsageRequest:
+      type: object
+      required: [metricType]
+      properties:
+        metricType:
+          $ref: '#/components/schemas/UsageMetricType'
+        amount:
+          type: integer
+          default: 1
+
+    UsageResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        subscriptionId:
+          type: string
+          format: uuid
+        periodStart:
+          type: string
+          format: date-time
+        periodEnd:
+          type: string
+          format: date-time
+        daysRemaining:
+          type: integer
+        metrics:
+          type: object
+          additionalProperties:
+            type: number
+        lastUpdated:
+          type: string
+          format: date-time
+
+    UsageLimitCheckResponse:
+      type: object
+      properties:
+        allowed:
+          type: boolean
+        current:
+          type: number
+        limit:
+          type: integer
+          nullable: true
+        percentUsed:
+          type: number
+
+    InvoiceLineItem:
+      type: object
+      properties:
+        id:
+          type: string
+        description:
+          type: string
+        quantity:
+          type: integer
+        unitAmount:
+          type: integer
+        amount:
+          type: integer
+        periodStart:
+          type: string
+          format: date-time
+        periodEnd:
+          type: string
+          format: date-time
+
+    InvoiceResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        subscriptionId:
+          type: string
+          format: uuid
+        invoiceNumber:
+          type: string
+        status:
+          $ref: '#/components/schemas/InvoiceStatus'
+        currency:
+          type: string
+        subtotal:
+          type: integer
+        tax:
+          type: integer
+        taxRate:
+          type: number
+        discount:
+          type: integer
+        total:
+          type: integer
+        amountPaid:
+          type: integer
+        amountDue:
+          type: integer
+        formattedTotal:
+          type: string
+        formattedAmountDue:
+          type: string
+        lineItems:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceLineItem'
+        periodStart:
+          type: string
+          format: date-time
+        periodEnd:
+          type: string
+          format: date-time
+        dueDate:
+          type: string
+          format: date-time
+        paidAt:
+          type: string
+          format: date-time
+        hostedInvoiceUrl:
+          type: string
+        pdfUrl:
+          type: string
+        isOverdue:
+          type: boolean
+        daysUntilDue:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time

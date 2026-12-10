@@ -1,0 +1,51 @@
+// =============================================================================
+// Color Theme: ONE DARK PRO / ONE LIGHT PRO  (palette = "one-dark-pro")
+// -----------------------------------------------------------------------------
+// The TFO DEFAULT. Surfaces/text/borders only — the TFO brand teal accent
+// ($tfo-primary) is kept across every theme (brand identity, per _tokens.scss).
+// Dark  = Atom/VS Code "One Dark Pro". Light = "One Light Pro".
+// Keyed by [data-tfo-palette][data-tfo-theme] so it overrides the _root.scss
+// base (which is the same default) when a palette is explicitly selected.
+// =============================================================================
+
+[data-tfo-palette='one-dark-pro'][data-tfo-theme='dark'] {
+  --bg-primary: #21252b;
+  --bg-secondary: #282c34;
+  --bg-card: #2c313c;
+  --bg-section: #2c313c;
+  --bg-section-head: #31363f;
+  --bg-tertiary: #3a3f4b;
+  --bg-input: #1e2228;
+  --bg-table-label: #31363f;
+  --bg-table-head: #353b45;
+  --text-primary: #abb2bf;
+  --text-secondary: #828997;
+  --text-tertiary: #5c6370;
+  --border: #3e4451;
+  --border-subtle: #353b45;
+  --border-hover: #4b5263;
+  --scrollbar-track: #21252b;
+  --scrollbar-thumb: #3e4451;
+  color-scheme: dark;
+}
+
+[data-tfo-palette='one-dark-pro'][data-tfo-theme='light'] {
+  --bg-primary: #fafafa;
+  --bg-secondary: #f0f0f1;
+  --bg-card: #ffffff;
+  --bg-section: #f4f4f5;
+  --bg-section-head: #ececed;
+  --bg-tertiary: #e5e5e6;
+  --bg-input: #ffffff;
+  --bg-table-label: #f0f0f1;
+  --bg-table-head: #ececed;
+  --text-primary: #383a42;
+  --text-secondary: #696c77;
+  --text-tertiary: #a0a1a7;
+  --border: #e5e5e6;
+  --border-subtle: #ededee;
+  --border-hover: #d0d0d2;
+  --scrollbar-track: #f0f0f1;
+  --scrollbar-thumb: #cfcfd1;
+  color-scheme: light;
+}

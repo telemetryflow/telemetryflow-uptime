@@ -1,0 +1,16 @@
+// =============================================================================
+// TFO Color Themes — aggregator. Each editor-inspired color theme lives in its
+// OWN partial (mirrors the stat-card-classic/ theme-per-file layout) and is
+// keyed by [data-tfo-palette='<name>'][data-tfo-theme='dark'|'light'] so it
+// overrides the _root.scss default base when a palette is explicitly selected.
+// Surfaces/text/borders only — the TFO brand teal accent is constant across
+// every theme (brand identity). Loaded by globals.scss AFTER 'root'.
+// =============================================================================
+@use 'one-dark-pro';
+@use 'one';
+@use 'monokai';
+@use 'one-monokai';
+@use 'github';
+@use 'dracula';
+@use 'night-owl';
+@use 'atom';

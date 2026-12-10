@@ -1,0 +1,185 @@
+// TfoDataGridCard — standard TFO grid-view card.
+// Mirrors the dashboards reference card (.dashboard-card) with header/footer
+// divider lines, tinted icon tile, sparkline media, tag pills, and designed
+// hover/focus states. Fully theme-aware via TFO tokens + Naive vars.
+
+.tfo-grid-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--n-card-color);
+  border: 2px solid rgba(128, 128, 128, 0.3);
+  border-radius: 12px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+
+  &.is-clickable {
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--n-primary-color);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+    }
+
+    &:focus-within {
+      border-color: var(--n-primary-color);
+    }
+  }
+
+  @media (max-width: 640px) {
+    border-radius: 10px;
+  }
+}
+
+// ── Header (icon + title + overflow menu, bottom divider) ──
+.tfo-grid-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--k8s-border-color, rgba(128, 128, 128, 0.25));
+
+  @media (max-width: 640px) {
+    padding: 14px 16px;
+  }
+}
+
+.tfo-grid-card__head-lead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tfo-grid-card__icon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(59, 130, 246, 0.1);
+  color: #3b82f6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+
+.tfo-grid-card__title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--n-text-color);
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tfo-grid-card__menu-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--n-text-color-3);
+  cursor: pointer;
+  font-size: 18px;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    background: rgba(128, 128, 128, 0.12);
+    color: var(--n-text-color);
+  }
+}
+
+// ── Body ──
+.tfo-grid-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+  flex: 1 1 auto;
+
+  @media (max-width: 640px) {
+    padding: 14px 16px;
+  }
+}
+
+// Media / sparkline (matches dashboard .card-sparkline)
+.tfo-grid-card__media {
+  min-height: 0;
+}
+
+.tfo-grid-card__sparkline {
+  height: 80px;
+  padding: 8px;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  overflow: hidden;
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-sm, 6px);
+}
+
+.tfo-grid-card__spark-bar {
+  flex: 1 1 0%;
+  opacity: 0.6;
+  border-radius: 2px;
+
+  &.is-primary {
+    background: var(--primary);
+  }
+
+  &.is-secondary {
+    background: var(--secondary);
+  }
+}
+
+.tfo-grid-card__desc-text {
+  font-size: 0.875rem;
+  color: var(--n-text-color-3);
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.5;
+}
+
+.tfo-grid-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+// ── Footer (upper divider + info chips) ──
+.tfo-grid-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--k8s-border-color, rgba(128, 128, 128, 0.25));
+  font-size: 0.75rem;
+  color: var(--n-text-color-3);
+
+  @media (max-width: 640px) {
+    padding: 10px 16px;
+  }
+}
+
+.tfo-grid-card__foot-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

@@ -1,0 +1,142 @@
+// Chat markdown — styles the assistant's rendered markdown (v-html) so LLM
+// responses (headings, tables, lists, code, blockquotes) read cleanly with
+// proper spacing + indentation. Selectors use :deep() because v-html content
+// is not scoped. Theme-aware via var(--*) tokens.
+
+// Reveal the per-message action buttons (Copy / MD / Doc) when hovering the
+// message row. They default to opacity:0 via an inline style, so `!important`
+// is required to win over that inline rule. Without this the per-reply export
+// buttons were permanently invisible.
+.chat-message-row:hover .message-actions,
+.chat-message-row:focus-within .message-actions {
+  opacity: 1 !important;
+}
+
+.chat-markdown {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--text-primary);
+  word-break: break-word;
+
+  // ── Spacing rhythm ──
+  :deep(> *:first-child) {
+    margin-top: 0;
+  }
+  :deep(> *:last-child) {
+    margin-bottom: 0;
+  }
+  :deep(p) {
+    margin: 0 0 10px;
+  }
+
+  // ── Headings ──
+  :deep(h1),
+  :deep(h2),
+  :deep(h3),
+  :deep(h4),
+  :deep(h5),
+  :deep(h6) {
+    margin: 18px 0 8px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text-primary);
+  }
+  :deep(h1) { font-size: 1.25rem; }
+  :deep(h2) {
+    font-size: 1.1rem;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  :deep(h3) { font-size: 1rem; }
+  :deep(h4) { font-size: 0.9375rem; }
+
+  // ── Lists — clear indentation + breathing room ──
+  :deep(ul),
+  :deep(ol) {
+    margin: 0 0 10px;
+    padding-left: 22px;
+  }
+  :deep(li) {
+    margin: 4px 0;
+  }
+  :deep(li > ul),
+  :deep(li > ol) {
+    margin: 4px 0 4px;
+  }
+
+  // ── Tables — the big readability win (GFM tables) ──
+  // Wrap in a horizontal scroller so wide tables never break the layout.
+  :deep(table) {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    margin: 0 0 12px;
+    font-size: 0.8125rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+  :deep(thead th) {
+    background: var(--bg-tertiary);
+    font-weight: 700;
+    text-align: left;
+    color: var(--text-primary);
+  }
+  :deep(th),
+  :deep(td) {
+    padding: 7px 12px;
+    border: 1px solid var(--border);
+    vertical-align: top;
+  }
+  :deep(tbody tr:nth-child(even) td) {
+    background: rgba(148, 163, 184, 0.06);
+  }
+
+  // ── Inline + block code ──
+  :deep(code) {
+    font-family: "JetBrains Mono", "SF Mono", "Monaco", monospace;
+    font-size: 0.8125em;
+    background: var(--bg-tertiary);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  :deep(pre) {
+    margin: 0 0 12px;
+    padding: 12px 14px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow-x: auto;
+  }
+  :deep(pre code) {
+    background: none;
+    padding: 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+
+  // ── Blockquotes / hr / links / emphasis ──
+  :deep(blockquote) {
+    margin: 0 0 12px;
+    padding: 4px 14px;
+    border-left: 3px solid var(--primary);
+    color: var(--text-secondary);
+    background: rgba(148, 163, 184, 0.05);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  }
+  :deep(hr) {
+    margin: 16px 0;
+    border: none;
+    border-top: 1px solid var(--border);
+  }
+  :deep(a) {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  :deep(strong) {
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+}

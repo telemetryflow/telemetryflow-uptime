@@ -1,0 +1,113 @@
+import type { GraphDefinition } from '../types';
+
+export const DBM_COCKROACHDB_INSTANCE_STATEMENT_ANALYTICS_GRAPHS: GraphDefinition[] = [
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Instance Detail — Statement Analytics Tab (DBM10806–DBM10811)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  {
+    graphId: 'DBM10806',
+    module: 'DBM',
+    title: 'Top Statement Latency',
+    component: 'RegistryGraphPanel',
+    chartType: 'timeseries',
+    signalType: 'metrics',
+    unit: 'ns',
+    description: 'Average latency for top statement fingerprints',
+    dataSource: 'db_cockroachdb_metrics',
+    view: 'db-monitoring/cockroachdb/InstanceDetailView.vue',
+    position: 'crdb-instance-stmt-latency',
+    defaultQueries: [
+      { dialect: 'tfql', expression: 'db.cockroachdb.statement.avg_latency_ns', legend: 'Avg Latency', legendFormat: '{{fingerprint_id}}', seriesKey: 'fingerprint_id' },
+    ],
+    toggleable: false,
+  },
+  {
+    graphId: 'DBM10807',
+    module: 'DBM',
+    title: 'Statement Execution Count',
+    component: 'RegistryGraphPanel',
+    chartType: 'timeseries',
+    signalType: 'metrics',
+    unit: 'executions',
+    description: 'Execution count and first-attempt count per statement fingerprint',
+    dataSource: 'db_cockroachdb_metrics',
+    view: 'db-monitoring/cockroachdb/InstanceDetailView.vue',
+    position: 'crdb-instance-stmt-count',
+    defaultQueries: [
+      { dialect: 'tfql', expression: 'db.cockroachdb.statement.count', legend: 'Count', legendFormat: '{{fingerprint_id}}', seriesKey: 'fingerprint_id' },
+      { dialect: 'tfql', expression: 'db.cockroachdb.statement.first_attempt_count', legend: 'First Attempt', legendFormat: '{{fingerprint_id}}', seriesKey: 'fingerprint_id' },
+    ],
+    toggleable: false,
+  },
+  {
+    graphId: 'DBM10808',
+    module: 'DBM',
+    title: 'Statement Retries',
+    component: 'RegistryGraphPanel',
+    chartType: 'timeseries',
+    signalType: 'metrics',
+    unit: 'retries',
+    description: 'Max retries per statement fingerprint',
+    dataSource: 'db_cockroachdb_metrics',
+    view: 'db-monitoring/cockroachdb/InstanceDetailView.vue',
+    position: 'crdb-instance-stmt-retries',
+    defaultQueries: [
+      { dialect: 'tfql', expression: 'db.cockroachdb.statement.max_retries', legend: 'Max Retries', legendFormat: '{{fingerprint_id}}', seriesKey: 'fingerprint_id' },
+    ],
+    toggleable: false,
+  },
+  {
+    graphId: 'DBM10809',
+    module: 'DBM',
+    title: 'Statement Rows Read vs Written',
+    component: 'RegistryGraphPanel',
+    chartType: 'timeseries',
+    signalType: 'metrics',
+    unit: 'rows',
+    description: 'Rows read and written per statement fingerprint',
+    dataSource: 'db_cockroachdb_metrics',
+    view: 'db-monitoring/cockroachdb/InstanceDetailView.vue',
+    position: 'crdb-instance-stmt-rows',
+    defaultQueries: [
+      { dialect: 'tfql', expression: 'db.cockroachdb.statement.rows_read', legend: 'Rows Read', legendFormat: '{{fingerprint_id}}', seriesKey: 'fingerprint_id' },
+      { dialect: 'tfql', expression: 'db.cockroachdb.statement.rows_written', legend: 'Rows Written', legendFormat: '{{fingerprint_id}}', seriesKey: 'fingerprint_id' },
+    ],
+    toggleable: false,
+  },
+  {
+    graphId: 'DBM10810',
+    module: 'DBM',
+    title: 'Statement Bytes Read',
+    component: 'RegistryGraphPanel',
+    chartType: 'timeseries',
+    signalType: 'metrics',
+    unit: 'bytes',
+    description: 'Bytes read from disk per statement fingerprint',
+    dataSource: 'db_cockroachdb_metrics',
+    view: 'db-monitoring/cockroachdb/InstanceDetailView.vue',
+    position: 'crdb-instance-stmt-bytes-read',
+    defaultQueries: [
+      { dialect: 'tfql', expression: 'db.cockroachdb.statement.bytes_read', legend: 'Bytes Read', legendFormat: '{{fingerprint_id}}', seriesKey: 'fingerprint_id' },
+    ],
+    toggleable: false,
+  },
+  {
+    graphId: 'DBM10811',
+    module: 'DBM',
+    title: 'Statement Network Bytes',
+    component: 'RegistryGraphPanel',
+    chartType: 'timeseries',
+    signalType: 'metrics',
+    unit: 'bytes',
+    description: 'Network bytes transferred per statement fingerprint',
+    dataSource: 'db_cockroachdb_metrics',
+    view: 'db-monitoring/cockroachdb/InstanceDetailView.vue',
+    position: 'crdb-instance-stmt-network-bytes',
+    defaultQueries: [
+      { dialect: 'tfql', expression: 'db.cockroachdb.statement.network_bytes', legend: 'Network Bytes', legendFormat: '{{fingerprint_id}}', seriesKey: 'fingerprint_id' },
+    ],
+    toggleable: false,
+  },
+
+];

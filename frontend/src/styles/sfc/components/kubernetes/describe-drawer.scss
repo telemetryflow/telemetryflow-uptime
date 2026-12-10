@@ -1,0 +1,48 @@
+// Shared styling for the Kubernetes "Full Describe" right panels
+// (PodDescribeDrawer / NodeDescribeDrawer / ServiceDescribeDrawer). These panels
+// follow the standard Right Panel structure (TfoDetailPanel + stat strip +
+// status banner + TfoKeyValueColor + trends + events + Raw JSON). Only layout
+// primitives live here — every visual block is a Tfo* component.
+
+// Status banner — fixed 47px height so every detail panel renders identically.
+.status-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 47px;
+  min-height: 47px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  border: 1px solid;
+
+  :deep(svg) {
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+}
+
+// Vertical rhythm between the stacked detail sections.
+.detail-section {
+  margin-top: 16px;
+}
+
+.detail-section + .detail-section {
+  margin-top: 16px;
+}
+
+// 2-column trend grid inside the trends section card.
+.describe-trends-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 720px) {
+  .describe-trends-grid {
+    grid-template-columns: 1fr;
+  }
+}

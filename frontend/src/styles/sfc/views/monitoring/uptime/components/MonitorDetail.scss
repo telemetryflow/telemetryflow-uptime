@@ -1,0 +1,269 @@
+.monitor-detail-page {
+  padding: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24px;
+  gap: 16px;
+}
+
+.header-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1;
+}
+
+.header-title-section {
+  flex: 1;
+}
+
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 8px 0;
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--n-text-color);
+}
+
+.title-icon {
+  font-size: 32px;
+  color: var(--n-color-target);
+}
+
+.page-subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: var(--n-text-color-3);
+  word-break: break-all;
+}
+
+.header-right {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.error-alert {
+  margin-bottom: 24px;
+}
+
+.error-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.error-icon {
+  font-size: 20px;
+}
+
+.error-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  p {
+    margin: 0;
+  }
+}
+
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 400px;
+}
+
+.detail-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.config-card {
+  :deep(.n-card__header) {
+    padding: 20px 24px;
+  }
+
+  :deep(.n-card__content) {
+    padding: 24px;
+  }
+
+  a {
+    color: var(--n-color-target);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .http-headers {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-family: "Courier New", monospace;
+    font-size: 13px;
+  }
+
+  .header-item {
+    display: flex;
+    gap: 8px;
+    padding: 4px 8px;
+    background-color: var(--n-color-hover);
+    border-radius: 4px;
+  }
+
+  .header-key {
+    font-weight: 600;
+    color: var(--n-text-color);
+  }
+
+  .header-value {
+    color: var(--n-text-color-2);
+    word-break: break-all;
+  }
+
+  .http-body {
+    margin: 0;
+    padding: 12px;
+    background-color: var(--n-color-hover);
+    border-radius: 4px;
+    font-family: "Courier New", monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--n-text-color);
+}
+
+.section-icon {
+  font-size: 24px;
+  color: var(--n-color-target);
+}
+
+.stats-section,
+.chart-section,
+.history-section,
+.incidents-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// Responsive styles
+@media (max-width: 768px) {
+  .monitor-detail-page {
+    padding: 16px;
+  }
+
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .header-left {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .header-right {
+    width: 100%;
+
+    :deep(.n-button) {
+      flex: 1;
+    }
+  }
+
+  .page-title {
+    font-size: 24px;
+    flex-wrap: wrap;
+  }
+
+  .title-icon {
+    font-size: 28px;
+  }
+
+  .config-card {
+    :deep(.n-descriptions) {
+      --n-th-padding: 12px;
+      --n-td-padding: 12px;
+    }
+
+    :deep(.n-descriptions-table-wrapper) {
+      overflow-x: auto;
+    }
+  }
+
+  .section-title {
+    font-size: 18px;
+  }
+
+  .section-icon {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .monitor-detail-page {
+    padding: 12px;
+  }
+
+  .page-title {
+    font-size: 20px;
+  }
+
+  .title-icon {
+    font-size: 24px;
+  }
+
+  .page-subtitle {
+    font-size: 13px;
+  }
+
+  .config-card {
+    :deep(.n-card__header) {
+      padding: 16px;
+    }
+
+    :deep(.n-card__content) {
+      padding: 16px;
+    }
+
+    :deep(.n-descriptions) {
+      --n-th-padding: 8px;
+      --n-td-padding: 8px;
+    }
+  }
+
+  .section-title {
+    font-size: 16px;
+  }
+
+  .section-icon {
+    font-size: 18px;
+  }
+}

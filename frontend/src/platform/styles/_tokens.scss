@@ -1,0 +1,105 @@
+// =============================================================================
+// TFO Brand Tokens — Single Source of Truth
+// =============================================================================
+// Ported verbatim from rebuild-demo/assets/css/tokens.css and bound to the
+// official telemetryflow.id brand. All Bootstrap SCSS variables, Tailwind
+// `@theme` mappings, and CSS custom properties read from these values.
+// =============================================================================
+
+// ----- Brand (theme-independent, official identity) -------------------------
+$tfo-primary:        #0d9488;  // teal-600
+$tfo-primary-hover:  #0f766e;  // teal-700
+$tfo-primary-btn:    #14b8a6;  // teal-500 (button bg)
+$tfo-secondary:      #f97316;  // orange-500
+$tfo-accent:         #646cff;  // indigo-500
+$tfo-brand-gradient: linear-gradient(135deg, #0d9488 0%, #f97316 100%);
+
+// ----- Semantic status ------------------------------------------------------
+$tfo-success: #22c55e;
+$tfo-warning: #f59e0b;
+$tfo-error:   #ef4444;
+$tfo-info:    #06b6d4;
+$tfo-default: #6b7280;
+$tfo-maintenance: #8b5cf6;
+
+// ----- Dark theme surfaces (DEFAULT for the platform) -----------------------
+// "One Dark Pro" palette (Atom/VS Code One Dark Pro). Page = the darkest
+// sidebar tone, cards = the editor background, one step lighter for elevation.
+// Brand teal accent ($tfo-primary above) is kept — only surfaces/text change.
+$tfo-dark-bg-primary:     #21252b; // page base (One Dark Pro sidebar)
+$tfo-dark-bg-secondary:   #282c34; // One Dark Pro editor background
+$tfo-dark-bg-card:        #2c313c; // elevated panels/cards
+$tfo-dark-bg-tertiary:    #3a3f4b; // hover / selection
+$tfo-dark-bg-input:       #1e2228; // inputs (recessed)
+$tfo-dark-text-primary:   #abb2bf; // One Dark Pro foreground
+$tfo-dark-text-secondary: #828997; // muted foreground
+$tfo-dark-text-tertiary:  #5c6370; // comment gray (subtitles)
+$tfo-dark-border:         #3e4451;
+$tfo-dark-border-hover:   #4b5263;
+
+// ----- Light theme surfaces -------------------------------------------------
+// "One Light" palette (Atom/VS Code One Light — the official light sibling of
+// One Dark Pro). Page = #fafafa (One Light's soft, non-glaring paper, not pure
+// white); cards lift to white with a subtle border for separation. Foreground
+// is One Light's #383a42 with the comment-gray #a0a1a7 for subtitles. Brand
+// teal accent ($tfo-primary) is kept — only surfaces/text change.
+$tfo-light-bg-primary:     #fafafa; // page base (One Light paper)
+$tfo-light-bg-secondary:   #f0f0f1; // subtle sections / table labels
+$tfo-light-bg-card:        #ffffff; // surfaces/cards (lifted, border-separated)
+$tfo-light-bg-tertiary:    #e5e5e6; // hover / selection
+$tfo-light-bg-input:       #ffffff; // inputs
+$tfo-light-text-primary:   #383a42; // One Light foreground
+$tfo-light-text-secondary: #696c77; // secondary text
+$tfo-light-text-tertiary:  #a0a1a7; // comment gray (subtitles)
+$tfo-light-border:         #e5e5e6;
+$tfo-light-border-hover:   #d0d0d2;
+
+// ----- Typography stacks ----------------------------------------------------
+$tfo-font-body:    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+$tfo-font-display: 'Space Grotesk', 'Inter', sans-serif;
+$tfo-font-content: 'Sora', 'Inter', sans-serif;
+$tfo-font-brand:   'Roboto', 'Inter', sans-serif;
+$tfo-font-title:   'Roboto Mono', 'JetBrains Mono', monospace;
+$tfo-font-mono:    'JetBrains Mono', Menlo, monospace;
+
+// ----- Radius / spacing / motion -------------------------------------------
+$tfo-radius-sm: 6px;
+$tfo-radius-md: 10px;
+$tfo-radius-lg: 16px;
+$tfo-radius-xl: 24px;
+
+$tfo-sidebar-w:          240px;
+$tfo-sidebar-w-collapsed: 64px;
+$tfo-topbar-h:           56px;
+$tfo-content-pad:        24px;
+$tfo-detail-min-w:       1028px;
+$tfo-facet-w:            280px;
+
+$tfo-t-fast:   150ms ease;
+$tfo-t-normal: 200ms ease;
+$tfo-t-slow:   300ms ease;
+
+// ----- Bootstrap variable bridge --------------------------------------------
+// Map TFO brand into Bootstrap's theme system so B* components inherit brand.
+$primary:   $tfo-primary;
+$secondary: $tfo-secondary;
+$success:   $tfo-success;
+$info:      $tfo-info;
+$warning:   $tfo-warning;
+$danger:    $tfo-error;
+$light:     $tfo-light-bg-primary;
+$dark:      $tfo-dark-bg-primary;
+
+$body-bg:    $tfo-dark-bg-primary;
+$body-color: $tfo-dark-text-primary;
+$border-color: $tfo-dark-border;
+$font-family-sans-serif: $tfo-font-body;
+$headings-font-family:   $tfo-font-display;
+$headings-font-weight:   600;
+$border-radius:    $tfo-radius-sm;
+$border-radius-sm: $tfo-radius-sm;
+$border-radius-lg: $tfo-radius-md;
+$navbar-height:    $tfo-topbar-h;
+$enable-negative-margins: true;
+$enable-cssgrid: true;
+$enable-rfs: false;

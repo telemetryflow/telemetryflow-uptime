@@ -1,0 +1,6 @@
+export class TestInstanceConnectionCommand {
+  constructor(
+    public readonly instanceId: string,
+    public readonly organizationId: string,
+  ) {}
+}

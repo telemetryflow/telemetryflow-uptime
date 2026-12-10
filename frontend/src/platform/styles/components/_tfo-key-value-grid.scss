@@ -1,0 +1,95 @@
+/* =============================================================================
+   TfoKeyValueGrid — responsive key/value metadata grid (detail panels).
+   Loaded via <style scoped src> in TfoKeyValueGrid.vue.
+   ============================================================================= */
+
+.tfo-kv-grid {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+
+  &.is-cols-2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  &.is-cols-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  &.is-cols-4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.tfo-kv-grid__item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  background: var(--bg-card);
+  min-width: 0;
+  transition: background var(--duration-fast, 150ms) ease;
+
+  &:hover {
+    background: var(--bg-tertiary);
+  }
+}
+
+.tfo-kv-grid__label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-tertiary);
+}
+
+.tfo-kv-grid__value {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  // Wrap long values (Sections list, Period range, URLs) instead of truncating
+  // them with an ellipsis — no information should be cut off.
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.4;
+
+  &.is-mono {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+  }
+}
+
+.tfo-kv-grid__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+@media (max-width: 1024px) {
+  .tfo-kv-grid.is-cols-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .tfo-kv-grid.is-cols-3 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .tfo-kv-grid.is-cols-2,
+  .tfo-kv-grid.is-cols-3,
+  .tfo-kv-grid.is-cols-4 {
+    grid-template-columns: 1fr;
+  }
+}

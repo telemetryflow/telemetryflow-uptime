@@ -1,0 +1,5 @@
+/* Theme: ICON TILE — a prominent tone-tinted icon tile anchors the card. */
+.tfo-stat-classic.is-theme-icon-tile {
+  .tfo-stat-classic__tile { width: 36px; height: 36px; border-radius: 10px; }
+  &.is-small .tfo-stat-classic__tile { width: 28px; height: 28px; }
+}

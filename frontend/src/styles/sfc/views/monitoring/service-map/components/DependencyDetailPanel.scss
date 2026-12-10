@@ -1,0 +1,112 @@
+.status-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  // Fixed 47px height so every detail-panel status banner renders identically.
+  height: 47px;
+  min-height: 47px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid;
+  margin-bottom: 16px;
+}
+
+.status-banner-title {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.status-banner-subtitle {
+  font-size: 12px;
+  color: var(--n-text-color-3);
+}
+
+.detail-section {
+  margin-bottom: 20px;
+}
+
+.connection-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+
+.flow-endpoint {
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--n-card-color);
+  border: 1px solid var(--border);
+}
+
+.flow-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--n-text-color-3);
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+}
+
+.flow-service {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.flow-namespace {
+  font-size: 12px;
+  color: var(--n-text-color-3);
+  margin-top: 4px;
+}
+
+.flow-arrow {
+  display: flex;
+  justify-content: center;
+}
+
+.info-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.info-table td {
+  padding: 6px 0;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+}
+
+.info-label {
+  color: var(--n-text-color-3);
+  width: 130px;
+  white-space: nowrap;
+}
+
+.info-value {
+  color: var(--n-text-color);
+
+  code {
+    font-family: "SF Mono", "Fira Code", monospace;
+    font-size: 12px;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: rgba(128, 128, 128, 0.1);
+  }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  color: var(--n-text-color-3);
+  text-align: center;
+
+  p {
+    margin-top: 16px;
+    font-size: 14px;
+  }
+}

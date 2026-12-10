@@ -1,0 +1,42 @@
+# Dependencies
+node_modules
+.pnpm-store
+
+# Build output
+dist
+dist-ssr
+*.local
+
+# Logs — runtime output only. Anchored so source module dirs named "logs"
+# (src/views/telemetry/logs, src/constants/graphs/logs, src/utils/telemetry/logs)
+# stay committable; stray *.log files are still ignored everywhere.
+/logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Environment files with secrets
+.env
+.env.local
+.env.*.local
+
+# TypeScript cache
+*.tsbuildinfo
+
+# Test coverage
+coverage
+
+.kiro
+.claude
+config/certbot/cloudflare.ini

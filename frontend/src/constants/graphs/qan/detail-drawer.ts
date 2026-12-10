@@ -1,0 +1,55 @@
+import type { GraphDefinition } from "../types";
+
+export const QAN_DRAWER_GRAPHS: GraphDefinition[] = [
+  {
+    graphId: "QAN10201",
+    module: "QAN",
+    title: "Query Load",
+    component: "RegistryGraphPanel",
+    chartType: "timeseries",
+    signalType: "metrics",
+    unit: "ms",
+    description: "Total query load (time consumed) over the selected window",
+    dataSource: "db_queries",
+    defaultQueries: [
+      { dialect: "tfql", expression: "FETCH queries WHERE fingerprint = $fingerprint AGGREGATE sum(total_time_us) INTERVAL 5m", legend: "Query Load" },
+    ],
+    view: "monitoring/database/query-analytics/QANDetailDrawer.vue",
+    position: "drawer-load",
+    toggleable: false,
+  },
+  {
+    graphId: "QAN10202",
+    module: "QAN",
+    title: "Query Calls",
+    component: "RegistryGraphPanel",
+    chartType: "timeseries",
+    signalType: "metrics",
+    unit: "calls",
+    description: "Estimated query call count over the selected window",
+    dataSource: "db_queries",
+    defaultQueries: [
+      { dialect: "tfql", expression: "FETCH queries WHERE fingerprint = $fingerprint AGGREGATE sum(calls) INTERVAL 5m", legend: "Query Calls" },
+    ],
+    view: "monitoring/database/query-analytics/QANDetailDrawer.vue",
+    position: "drawer-calls",
+    toggleable: false,
+  },
+  {
+    graphId: "QAN10203",
+    module: "QAN",
+    title: "Response Time",
+    component: "RegistryGraphPanel",
+    chartType: "timeseries",
+    signalType: "metrics",
+    unit: "ms",
+    description: "Per-example response time over the selected window",
+    dataSource: "db_queries",
+    defaultQueries: [
+      { dialect: "tfql", expression: "FETCH queries WHERE fingerprint = $fingerprint AGGREGATE avg(avg_time_us) INTERVAL 5m", legend: "Response Time" },
+    ],
+    view: "monitoring/database/query-analytics/QANDetailDrawer.vue",
+    position: "drawer-response-time",
+    toggleable: false,
+  },
+];

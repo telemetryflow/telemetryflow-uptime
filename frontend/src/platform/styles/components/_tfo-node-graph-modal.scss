@@ -1,0 +1,109 @@
+// TfoNodeGraph — UNSCOPED modal styles. NModal teleports to <body>, outside the
+// component's scoped hash, so the expand-popup shell + .modal-* legend/zoom
+// overlays (box, position, colors) MUST be global rules (CLAUDE.md standard).
+
+// NOTE: naive-ui's <NModal :class> merges the class onto the SAME element that
+// renders the default-slot root (`.node-graph-modal-body`). So the popup shell
+// is a single element carrying BOTH `node-graph-zoom-modal` and
+// `node-graph-modal-body`. A descendant selector
+// (`.node-graph-zoom-modal .node-graph-modal-body`) therefore matches nothing and
+// the popup collapses to the 300×150 default canvas size. Style the body element
+// directly (its head + wrapper ARE real descendants).
+.node-graph-modal-body {
+  width: min(94vw, 1280px);
+  height: min(88vh, 860px);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg-card);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
+
+  .node-graph-modal-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-subtle);
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--text-primary);
+
+    .node-graph-modal-close {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      &:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+    }
+  }
+
+  .node-graph-wrapper--modal {
+    flex: 1;
+    min-height: 0;
+    canvas { width: 100%; height: 100%; }
+  }
+}
+
+// Mirror of the scoped zoom/legend for the teleported popup (single-axis pin).
+.modal-zoom-controls {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  bottom: auto;
+  height: fit-content;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg-card) 92%, transparent);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    &:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+  }
+}
+
+.modal-legend {
+  position: absolute;
+  bottom: 24px;
+  left: 24px;
+  top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg-card) 92%, transparent);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+  }
+  .legend-color { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+}

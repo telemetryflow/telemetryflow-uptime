@@ -1,0 +1,147 @@
+// TfoGraphNode — UNSCOPED expand-modal styles. NModal teleports to <body>,
+// outside the component's scoped hash, so the popup shell + its .modal-* overlays
+// (box, position, colors) MUST be global rules (TFO Node Graph Standard).
+//
+// naive-ui's <NModal :class> merges the class onto the SAME element that renders
+// the default-slot root (`.tfo-graph-node-modal`). So the popup shell is one
+// element carrying BOTH `tfo-graph-node-zoom-modal` and `tfo-graph-node-modal`.
+// Style the shell element directly; its head + wrapper ARE real descendants. All
+// overlay rules are nested under `.tfo-graph-node-modal` so they never collide
+// with the legacy TfoNodeGraph `.modal-*` globals.
+.tfo-graph-node-modal {
+  width: min(95vw, 1800px);
+  height: min(90vh, 980px);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg-card);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
+
+  .tfo-graph-node-modal__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-subtle);
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--text-primary);
+
+    .tfo-graph-node-modal__title {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .tfo-graph-node-modal__subtitle {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-tertiary);
+    }
+    .tfo-graph-node-modal__tabs {
+      margin-left: auto;
+    }
+    .tfo-graph-node-modal__close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      &:hover {
+        background: var(--bg-tertiary);
+        color: var(--text-primary);
+      }
+    }
+  }
+
+  .tfo-graph-node__tab-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .node-graph-wrapper--modal {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+  }
+
+  // Zoom — TOP-RIGHT vertical (single-axis pin: top only)
+  .modal-zoom-controls {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    bottom: auto;
+    height: fit-content;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--bg-card) 92%, transparent);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      &:hover {
+        background: var(--bg-tertiary);
+        color: var(--text-primary);
+      }
+    }
+  }
+
+  // Legend — BOTTOM-LEFT vertical (single-axis pin: bottom only)
+  .modal-legend {
+    position: absolute;
+    bottom: 24px;
+    left: 24px;
+    top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 8px 10px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--bg-card) 92%, transparent);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+    }
+    .legend-color {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+  }
+}

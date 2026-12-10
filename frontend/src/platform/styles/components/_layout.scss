@@ -1,0 +1,162 @@
+// Grid helpers + section styles + JSON viewer (raw-json-collapse).
+// Grid helpers (Tailwind will mostly cover this, but keeping the demo's familiar classes)
+.grid {
+  display: grid;
+  gap: 16px;
+
+  /* Standard 4-card stat row — forced to 4 columns on desktop so every
+     page renders identically (per directive: "gunakan desain grid--stats
+     pada APM sebagai referensi global"). */
+  &--stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    @media (max-width: 1100px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @media (max-width: 640px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  &--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  &--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  &--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  // Chart grids (e.g. "Resource Usage Trends" 2×2): each TfoChartPanel sizes to
+  // its OWN content and top-aligns, so expanding one panel's query-bar / Widget
+  // Properties grows only THAT panel — it no longer stretches the row sibling to
+  // match (default `align-items: stretch` locked both cells to the tallest).
+  // Stat rows (.grid--stats) intentionally keep equal-height cells, so this is
+  // scoped to grids that actually contain chart panels.
+  &:has(> .tfo-chart-panel) {
+    align-items: start;
+  }
+}
+
+// Inline row of badges / chips (report previews, detail headers).
+.tfo-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.section__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  .title {
+    font-weight: 600;
+    color: var(--text-primary);
+    font-size: 0.96rem;
+  }
+
+  .iconify {
+    color: var(--primary);
+  }
+
+  .actions {
+    margin-left: auto;
+  }
+}
+
+// ── Raw JSON Collapse (Log / Trace detail views) ───────────────────────────
+// Detail panels (TfoDetailPanel) teleport to <body>, OUTSIDE the naive-ui theme
+// provider, so an n-collapse inside them renders with naive's LIGHT theme —
+// naive stamps `--n-title-text-color: rgb(31,34,37)` (near-black) as an INLINE
+// style on the .n-collapse element. A class-level var override can't win against
+// an inline declaration, so the title text stays dark-on-dark = INVISIBLE
+// ("View Raw JSON" / "Raw Agent Data" vanish, leaving an empty bar). Fix: set the
+// actual `color` on the real text nodes with `!important` (author-important beats
+// an inline declaration), independent of naive's vars.
+.raw-json-collapse {
+  .n-collapse-item__header {
+    padding: 8px 12px;
+    background: var(--bg-tertiary);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+
+  .n-collapse-item__header,
+  .n-collapse-item__header-main,
+  .tfo-raw-json__header,
+  .tfo-raw-json__header span {
+    color: var(--text-primary) !important;
+  }
+
+  .n-collapse-item-arrow {
+    color: var(--text-secondary) !important;
+  }
+
+  // Copy button (header-extra) — same light-theme fallback would hide it.
+  .n-collapse-item__header-extra .n-button,
+  .n-collapse-item__header-extra .n-button .n-button__content {
+    color: var(--text-secondary) !important;
+  }
+}
+
+.json-with-lines {
+  display: flex;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  line-height: 16px;
+  min-width: max-content;
+}
+// END json-with-lines
+
+.line-numbers {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 8px;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border-subtle);
+  user-select: none;
+  flex-shrink: 0;
+
+  .line-number {
+    color: var(--text-tertiary);
+    text-align: right;
+    min-width: 28px;
+    padding-right: 4px;
+    font-size: 0.7rem;
+  }
+}
+
+// .json-highlight and .json-line theming is owned entirely by tfo-line-number.scss.
+// Only structural/layout props live here.
+.json-highlight {
+  margin: 0;
+  white-space: pre;
+  overflow: visible;
+
+  code {
+    font-family: inherit;
+    font-size: inherit;
+    background: none;
+    padding: 0;
+  }
+}
+
+.json-line {
+  display: block;
+}
+

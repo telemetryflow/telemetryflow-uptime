@@ -1,0 +1,40 @@
+.wait-event-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.wait-event-row {
+  padding: 8px 0;
+}
+.wait-event-row + .wait-event-row {
+  border-top: 1px solid var(--n-border-color);
+}
+.color-indicator {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.event-name {
+  font-size: 12px;
+  font-family: monospace;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.event-load {
+  font-size: 11px;
+  color: #8a8a8a;
+}
+.event-pct {
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 40px;
+  text-align: right;
+}
+.total-load {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--n-border-color);
+}

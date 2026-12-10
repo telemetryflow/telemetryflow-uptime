@@ -1,0 +1,56 @@
+// TfoSearchPanel — GLOBAL search/filter panel shell (complex-input sibling of
+// TfoFacetSidebar). Header + free-form body slot + optional footer action.
+// Meant to live inside a TfoCard / TfoSidebarLayout, which own positioning.
+// Flat selectors (matches TfoFilterSection) so scoped styling applies reliably.
+
+.tfo-search-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tfo-search-panel.is-collapsed { gap: 0; }
+
+.tfo-search-panel__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+// Collapsed: the root carries `.is-collapsed`; the header is its descendant.
+.tfo-search-panel.is-collapsed .tfo-search-panel__header {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tfo-search-panel__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--n-text-color);
+}
+.tfo-search-panel__title .title-icon {
+  font-size: 16px;
+  color: var(--n-primary-color);
+}
+
+.tfo-search-panel__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tfo-search-panel.is-collapsed .tfo-search-panel__actions {
+  flex-direction: column;
+}
+
+.tfo-search-panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tfo-search-panel__footer {
+  margin-top: 8px;
+}

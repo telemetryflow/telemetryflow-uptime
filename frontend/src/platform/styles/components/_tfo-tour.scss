@@ -1,0 +1,94 @@
+/* =============================================================================
+   TfoTour — minimal guided-tour overlay card.
+   Loaded via <style scoped src="..."> in TfoTour.vue.
+   ============================================================================= */
+
+.tfo-tour {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: var(--tfo-z-tooltip);
+}
+
+.tfo-tour__card {
+  width: 340px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xl);
+  padding: 16px;
+}
+
+.tfo-tour__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.tfo-tour__badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--primary);
+}
+
+.tfo-tour__skip {
+  background: transparent;
+  border: none;
+  color: var(--text-tertiary);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.tfo-tour__skip:hover {
+  color: var(--text-primary);
+}
+
+.tfo-tour__title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1rem;
+  margin-bottom: 4px;
+  color: var(--text-primary);
+}
+
+.tfo-tour__body {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+}
+
+.tfo-tour__progress {
+  height: 4px;
+  background: var(--bg-tertiary);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.tfo-tour__progress .bar {
+  height: 100%;
+  background: var(--primary);
+  transition: width 0.3s ease;
+}
+
+.tfo-tour__foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tfo-tour-enter-active,
+.tfo-tour-leave-active {
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease;
+}
+
+.tfo-tour-enter-from,
+.tfo-tour-leave-to {
+  transform: translateY(20px);
+  opacity: 0;
+}
