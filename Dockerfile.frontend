@@ -71,7 +71,7 @@ ENV NODE_OPTIONS="--max-old-space-size=4096"
 # skips the vue-tsc type-check on purpose — CI and local `pnpm build` run the
 # full `vue-tsc --noEmit` gate, so re-running it here only slows the image and
 # is sensitive to the container's strict pnpm tree (vite/client type resolution).
-RUN pnpm --filter @telemetryflow/viz run build:docker
+RUN pnpm --filter @telemetryflow/uptime-frontend run build:docker
 
 # -----------------------------------------------------------------------------
 # Stage 2: Production
