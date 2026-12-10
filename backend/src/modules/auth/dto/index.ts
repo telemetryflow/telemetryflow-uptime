@@ -8,7 +8,6 @@ export * from "./register.dto";
 export * from "./change-password.dto";
 export * from "./password-reminder.dto";
 export * from "./oauth.dto";
-export * from "./sso.dto";
 export * from "./device.dto";
 export * from "./session.dto";
 export * from "./organization.dto";

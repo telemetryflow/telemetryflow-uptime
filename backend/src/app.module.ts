@@ -18,86 +18,15 @@ import { IAMModule } from "./modules/iam/iam.module";
 import { TenancyModule } from "./modules/tenancy";
 import { AuditModule } from "./modules/audit/audit.module";
 import { AuthModule } from "./modules/auth/auth.module";
-import { ApiKeysModule } from "./modules/api-keys";
-import { SsoModule } from "./modules/sso";
 import { AlertingModule } from "./modules/alerting";
-import { IrmModule } from "./modules/irm";
-import { FlareModule } from "./modules/flare/flare.module";
-import { DashboardModule } from "./modules/dashboard";
 import { NotificationModule } from "./modules/notification/notification.module";
-import { RetentionModule } from "./modules/retention/retention.module";
-import { SubscriptionModule } from "./modules/subscription/subscription.module";
 import { LLMModule } from "./modules/llm";
-import { ReportingModule } from "./modules/reporting";
-import { CardinalityModule } from "./modules/cardinality/cardinality.module";
 import { AIIntelligenceModule } from "./modules/ai-intelligence/ai-intelligence.module";
-import { DataMaskingModule } from "./modules/data-masking/data-masking.module";
-import { AiObsIngestModule } from "./modules/ai-obs/ai-obs-ingest.module";
-import { AiObsReadModule } from "./modules/ai-obs/ai-obs-read.module";
-import { AiObsEvalsModule } from "./modules/ai-obs/ai-obs-evals.module";
-import { AiObsMetricsModule } from "./modules/ai-obs/ai-obs-metrics.module";
-import { AiObsPlaygroundModule } from "./modules/ai-obs/ai-obs-playground.module";
-import { AiObsMonitorsModule } from "./modules/ai-obs/ai-obs-monitors.module";
-import { RumModule } from "./modules/rum/rum.module";
-import { QueryModule } from "./modules/query/query.module";
-// Telemetry sub-modules
-import { MetricsModule } from "./modules/telemetry/metrics/metrics.module";
-import { LogsModule } from "./modules/telemetry/logs/logs.module";
-import { TracesModule } from "./modules/telemetry/traces/traces.module";
-import { ExemplarsModule } from "./modules/telemetry/exemplars/exemplars.module";
-import { CorrelationsModule } from "./modules/telemetry/correlations/correlations.module";
 // Monitoring sub-modules
-import { DbInventoryModule } from "./modules/monitoring/database/db-inventory/db-inventory.module";
-import { DbClickhouseModule } from "./modules/monitoring/database/db-clickhouse/db-clickhouse.module";
-import { DbQueryAnalyticsModule } from "./modules/monitoring/database/db-query-analytics/db-query-analytics.module";
-import { AgentModule } from "./modules/monitoring/agent/agent.module";
-import { KubernetesModule } from "./modules/monitoring/kubernetes/kubernetes.module";
-import { KubernetesTopologyModule } from "./modules/monitoring/kubernetes/topology/kubernetes-topology.module";
-import { KubernetesTrafficModule } from "./modules/monitoring/kubernetes/traffic/kubernetes-traffic.module";
-import { VMModule } from "./modules/monitoring/vm/vm.module";
 import { UptimeModule } from "./modules/monitoring/uptime/uptime.module";
 import { StatusPageModule } from "./modules/monitoring/status-page/status-page.module";
-import { ServiceMapModule } from "./modules/monitoring/service-map/service-map.module";
-import { ServiceIntelligenceModule } from "./modules/monitoring/service-intelligence/service-intelligence.module";
-import { ErrorTrackingModule } from "./modules/monitoring/error-tracking/error-tracking.module";
-import { ErrorTrackingGatewayModule } from "./modules/monitoring/error-tracking-gateway";
-import { DeploymentTrackingModule } from "./modules/operations/deployment-tracking/deployment-tracking.module";
-import { NetworkMapModule } from "./modules/monitoring/network-map/network-map.module";
-import { NetworkInfrastructureModule } from "./modules/monitoring/network/network-infrastructure/network-infrastructure.module";
-import { FirewallModule } from "./modules/monitoring/firewall/firewall.module";
-import { OtModule } from "./modules/monitoring/ot/ot.module";
-import { DbMySQLModule } from "./modules/monitoring/database/db-mysql/db-mysql.module";
-import { DbMonitoringModule } from "./modules/monitoring/database/db-postgresql/db-postgresql.module";
-import { DbAwsDynamodbModule } from "./modules/monitoring/database/db-aws-dynamodb/db-aws-dynamodb.module";
-import { DbAwsRdsAuroraModule } from "./modules/monitoring/database/db-aws-rds-aurora/db-aws-rds-aurora.module";
-import { DbAwsRdsMysqlModule } from "./modules/monitoring/database/db-aws-rds-mysql/db-aws-rds-mysql.module";
-import { DbAwsRdsPostgresqlModule } from "./modules/monitoring/database/db-aws-rds-postgresql/db-aws-rds-postgresql.module";
-import { DbCockroachdbModule } from "./modules/monitoring/database/db-cockroachdb/db-cockroachdb.module";
-import { DbMongodbAtlasModule } from "./modules/monitoring/database/db-mongodb-atlas/db-mongodb-atlas.module";
-import { DbMongodbCommunityModule } from "./modules/monitoring/database/db-mongodb-community/db-mongodb-community.module";
-import { DbMssqlModule } from "./modules/monitoring/database/db-mssql/db-mssql.module";
-import { DbSqlite3Module } from "./modules/monitoring/database/db-sqlite3/db-sqlite3.module";
-import { DbTimescaledbModule } from "./modules/monitoring/database/db-timescaledb/db-timescaledb.module";
-import { CacheRedisModule } from "./modules/monitoring/cache/cache-redis/cache-redis.module";
-import { CacheMemcacheModule } from "./modules/monitoring/cache/cache-memcache/cache-memcache.module";
-import { CacheValkeyModule } from "./modules/monitoring/cache/cache-valkey/cache-valkey.module";
-import { CacheInventoryModule } from "./modules/monitoring/cache/cache-inventory/cache-inventory.module";
-import { QueueKafkaModule } from "./modules/monitoring/queue/queueing-kafka/queueing-kafka.module";
-import { QueueConfluentKafkaModule } from "./modules/monitoring/queue/queueing-confluent-kafka/queueing-confluent-kafka.module";
-import { QueueRabbitmqModule } from "./modules/monitoring/queue/queueing-rabbitmq/queueing-rabbitmq.module";
-import { QueueMqttModule } from "./modules/monitoring/queue/queueing-mqtt/queueing-mqtt.module";
-import { QueuePubsubModule } from "./modules/monitoring/queue/queueing-pubsub/queueing-pubsub.module";
-import { NatsCoreModule } from "./modules/monitoring/queue/nats-core/nats-core.module";
-import { NatsJetstreamModule } from "./modules/monitoring/queue/nats-jetstream/nats-jetstream.module";
-import { QueueInventoryModule } from "./modules/monitoring/queue/queue-inventory/queue-inventory.module";
 import { AuditInterceptor } from "./modules/audit/audit.interceptor";
 import { AppController } from "./app.controller";
-import { OtlpIngestController } from "./modules/telemetry/infrastructure/otlp-ingest.controller";
-import { OtlpIngestionService } from "./modules/telemetry/infrastructure/otlp-ingestion.service";
-import { OtlpGrpcController } from "./modules/telemetry/infrastructure/grpc/otlp-grpc.controller";
-import { GrpcIngestionAuthGuard } from "./modules/telemetry/infrastructure/grpc/GrpcIngestionAuth.guard";
-import { QanIngestController } from "./modules/telemetry/infrastructure/qan-ingest.controller";
-import { TfoApiKeyGuard } from "./modules/monitoring/agent/presentation/guards/TfoApiKey.guard";
 import { setDefaultOrgId } from "./shared/utils/org-resolver";
 import { DefaultDenyGuard } from "./shared/security/default-deny.guard";
 
@@ -106,11 +35,9 @@ import { DefaultDenyGuard } from "./shared/security/default-deny.guard";
     ConfigModule.forRoot({ isGlobal: true, envFilePath: [".env", "../.env"] }),
     // Rate limiting (@nestjs/throttler). Global config; the ThrottlerGuard is
     // applied at the SENSITIVE auth controllers (login / password-reset / MFA /
-    // email-verification) rather than as an APP_GUARD — a global guard would
-    // break high-volume OTLP/Prometheus ingestion and dashboard polling.
-    // THROTTLE_TTL is the window in MILLISECONDS (throttler v6 native unit;
-    // matches the existing .env value 60000 = 60s). THROTTLE_LIMIT is the max
-    // requests per window. Backward-compatible defaults: 60000ms / 100.
+    // email-verification) rather than as an APP_GUARD.
+    // THROTTLE_TTL is the window in MILLISECONDS; THROTTLE_LIMIT is the max
+    // requests per window. Defaults: 60000ms / 100.
     ThrottlerModule.forRootAsync({
       useFactory: () => {
         const ttlMs = parseInt(process.env.THROTTLE_TTL || "60000", 10);
@@ -144,97 +71,25 @@ import { DefaultDenyGuard } from "./shared/security/default-deny.guard";
       logging: process.env.DB_LOGGING === "true",
       synchronize: false,
     }),
-    // Core identity & access
+    // Core: identity, tenancy, audit
     AuthModule,
     IAMModule,
     TenancyModule,
-    ApiKeysModule,
-    SsoModule,
     AuditModule,
-    // Telemetry
-    MetricsModule,
-    LogsModule,
-    TracesModule,
-    ExemplarsModule,
-    CorrelationsModule,
-    QueryModule,
-    // Monitoring
-    DbInventoryModule,
-    DbClickhouseModule,
-    DbQueryAnalyticsModule,
-    AgentModule,
-    KubernetesModule,
-KubernetesTopologyModule,
-    KubernetesTrafficModule,
-    VMModule,
+    // Uptime & Status Page
     UptimeModule,
     StatusPageModule,
-    ServiceMapModule,
-    ServiceIntelligenceModule,
-    ErrorTrackingModule,
-    ErrorTrackingGatewayModule,
-    DeploymentTrackingModule,
-    NetworkMapModule,
-    NetworkInfrastructureModule,
-    FirewallModule,
-OtModule,
-    DbMySQLModule,
-    DbMonitoringModule,
-    DbAwsDynamodbModule,
-    DbAwsRdsAuroraModule,
-    DbAwsRdsMysqlModule,
-    DbAwsRdsPostgresqlModule,
-    DbCockroachdbModule,
-    DbMongodbAtlasModule,
-    DbMongodbCommunityModule,
-    DbMssqlModule,
-    DbSqlite3Module,
-    DbTimescaledbModule,
-    CacheRedisModule,
-    CacheMemcacheModule,
-    CacheValkeyModule,
-    CacheInventoryModule,
-    QueueKafkaModule,
-    QueueConfluentKafkaModule,
-    QueueRabbitmqModule,
-    QueueMqttModule,
-    QueuePubsubModule,
-    NatsCoreModule,
-    NatsJetstreamModule,
-    QueueInventoryModule,
-    // Platform features
-    DataMaskingModule,
+    // Alerts & notifications
     AlertingModule,
-    IrmModule,
-    FlareModule,
-    DashboardModule,
     NotificationModule,
-    RetentionModule,
-    SubscriptionModule,
+    // AI assistant & AI agents (BYOLLM)
     LLMModule,
-    ReportingModule,
-    CardinalityModule,
     AIIntelligenceModule,
-    AiObsIngestModule,
-    AiObsReadModule,
-    AiObsEvalsModule,
-    AiObsMetricsModule,
-    AiObsPlaygroundModule,
-    AiObsMonitorsModule,
-    RumModule,
   ],
-  controllers: [
-    AppController,
-    OtlpIngestController,
-    OtlpGrpcController,
-    QanIngestController,
-  ],
+  controllers: [AppController],
   providers: [
     // Zero trust: a route with no authentication guard and no @Public is denied.
     { provide: APP_GUARD, useClass: DefaultDenyGuard },
-    TfoApiKeyGuard,
-    OtlpIngestionService,
-    GrpcIngestionAuthGuard,
     {
       provide: APP_INTERCEPTOR,
       useClass: HttpLoggingInterceptor,

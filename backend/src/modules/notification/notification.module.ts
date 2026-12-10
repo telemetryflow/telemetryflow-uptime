@@ -28,7 +28,7 @@ import {
 import { NotificationHandlers } from './application/handlers';
 import { NotificationController } from './presentation/Notification.controller';
 import { ChannelConfigCipher } from './infrastructure/crypto/ChannelConfigCipher';
-import { CredentialCipher } from '@/modules/irm/infrastructure/crypto/CredentialCipher';
+import { CredentialCipher } from './infrastructure/crypto/CredentialCipher';
 
 /**
  * Notification Module

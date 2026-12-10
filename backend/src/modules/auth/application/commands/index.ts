@@ -10,5 +10,3 @@ export * from "./DisableMFA.command";
 export * from "./VerifyMFA.command";
 export * from "./OAuthLogin.command";
 export * from "./OAuthCallback.command";
-export * from "./SSOLogin.command";
-export * from "./SSOCallback.command";

@@ -36,10 +36,7 @@ import {
 
 // Application
 import { CommandHandlers, QueryHandlers } from "./application/handlers";
-import {
-  NotificationChannelService,
-  TfqlValidationService,
-} from "./application/services";
+import { NotificationChannelService } from "./application/services";
 
 // Presentation
 import {
@@ -94,7 +91,6 @@ import { RateLimiterService } from "../auth/services/rate-limiter.service";
     },
     // Services
     NotificationChannelService,
-    TfqlValidationService,
     // Rate limiting for AlertInstancesController's @UseGuards(RateLimitGuard)
     RateLimiterService,
     // Schedulers

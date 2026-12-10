@@ -31,10 +31,7 @@ import {
   CreateAlertRuleRequestDto,
   UpdateAlertRuleRequestDto,
   ListAlertRulesQueryDto,
-  ValidateTfqlQueryRequestDto,
-  TfqlValidationResultDto,
 } from "../dto";
-import { TfqlValidationService } from "../../application/services";
 import {
   ConditionAggregation,
   ConditionOperator,
@@ -59,7 +56,6 @@ export class AlertRulesController {
   constructor(
     private readonly commandBus: CommandBus,
     private readonly queryBus: QueryBus,
-    private readonly tfqlValidationService: TfqlValidationService,
   ) {}
 
   @Post()
@@ -158,29 +154,6 @@ export class AlertRulesController {
     );
 
     return this.queryBus.execute(query);
-  }
-
-  @Post("validate-tfql")
-  @RequirePermissions("alert:read")
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: "Validate TFQL query",
-    description:
-      "Validate a TelemetryFlow Query Language (TFQL) query string for syntax and structure",
-  })
-  @ApiBody({ type: ValidateTfqlQueryRequestDto })
-  @ApiResponse({
-    status: 200,
-    description: "Validation result",
-    type: TfqlValidationResultDto,
-  })
-  @ApiResponse({ status: 400, description: "Invalid request body" })
-  @ApiResponse({ status: 401, description: "Unauthorized" })
-  @ApiResponse({ status: 403, description: "Insufficient permissions" })
-  validateTfqlQuery(
-    @Body() dto: ValidateTfqlQueryRequestDto,
-  ): TfqlValidationResultDto {
-    return this.tfqlValidationService.validate(dto);
   }
 
   @Get(":id")

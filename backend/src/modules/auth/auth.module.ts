@@ -6,9 +6,7 @@ import { ConfigModule, ConfigService } from "@nestjs/config";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { AuditModule } from "../audit/audit.module";
 import { CacheModule } from "../../shared/cache/cache.module";
-import { SsoModule } from "../sso/sso.module";
 import { IAMModule } from "../iam/iam.module";
-import { ApiKeysModule } from "../api-keys/api-keys.module";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
 import { JwtStrategy } from "./strategies/jwt.strategy";
@@ -63,8 +61,6 @@ import { DisableMFAHandler } from "./application/handlers/DisableMFA.handler";
 import { VerifyMFAHandler } from "./application/handlers/VerifyMFA.handler";
 import { OAuthLoginHandler } from "./application/handlers/OAuthLogin.handler";
 import { OAuthCallbackHandler } from "./application/handlers/OAuthCallback.handler";
-import { SSOLoginHandler } from "./application/handlers/SSOLogin.handler";
-import { SSOCallbackHandler } from "./application/handlers/SSOCallback.handler";
 import { SendVerificationEmailHandler } from "./application/handlers/SendVerificationEmail.handler";
 
 // CQRS Query Handlers
@@ -75,9 +71,7 @@ import { SetupMFAHandler } from "./application/handlers/SetupMFA.handler";
     CqrsModule,
     AuditModule,
     CacheModule,
-    SsoModule,
     IAMModule,
-    ApiKeysModule,
     PassportModule.register({ defaultStrategy: "jwt" }),
     JwtModule.registerAsync({
       imports: [ConfigModule],
@@ -144,8 +138,6 @@ import { SetupMFAHandler } from "./application/handlers/SetupMFA.handler";
     VerifyMFAHandler,
     OAuthLoginHandler,
     OAuthCallbackHandler,
-    SSOLoginHandler,
-    SSOCallbackHandler,
     SendVerificationEmailHandler,
     // CQRS Query Handlers
     SetupMFAHandler,
