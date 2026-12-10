@@ -1,20 +1,14 @@
 /**
- * IAM Migration: Add Missing Monitoring Controller Permissions
+ * IAM Migration: Add Uptime / Status Page Controller Permissions
  * Timestamp: 1700000000018 (IAM module range)
  *
- * Adds monitoring permissions used by controllers but missing from DB seeds:
- *   monitoring:agent:delete
- *   monitoring:kubernetes:delete
- *   monitoring:uptime:write
- *   monitoring:status-page:write
- *   monitoring:service-map:write
- *   monitoring:service-map:delete
- *   monitoring:network-map:write
- *   monitoring:network-map:delete
+ * Adds the uptime and status-page permissions used by the controllers:
+ *   monitoring:uptime:write, monitoring:uptime:delete
+ *   monitoring:status-page:write, monitoring:status-page:delete
  *
  * Also assigns to roles:
- *   Super Administrator — all 8 permissions
- *   Administrator      — all 8 permissions
+ *   Super Administrator — all
+ *   Administrator      — all
  *   Developer          — write permissions (no delete)
  */
 
@@ -23,22 +17,16 @@ import { BaseMigration } from "../../../../../database/shared/BaseMigration";
 
 const NEW_PERMISSIONS = [
   {
-    name: "monitoring:agent:delete",
-    description: "Delete monitoring agents",
-    resource: "monitoring:agent",
-    action: "delete",
-  },
-  {
-    name: "monitoring:kubernetes:delete",
-    description: "Delete Kubernetes clusters",
-    resource: "monitoring:kubernetes",
-    action: "delete",
-  },
-  {
     name: "monitoring:uptime:write",
     description: "Create and update uptime monitors",
     resource: "monitoring:uptime",
     action: "write",
+  },
+  {
+    name: "monitoring:uptime:delete",
+    description: "Delete uptime monitors",
+    resource: "monitoring:uptime",
+    action: "delete",
   },
   {
     name: "monitoring:status-page:write",
@@ -47,58 +35,24 @@ const NEW_PERMISSIONS = [
     action: "write",
   },
   {
-    name: "monitoring:service-map:write",
-    description: "Create and update service maps",
-    resource: "monitoring:service-map",
-    action: "write",
-  },
-  {
-    name: "monitoring:service-map:delete",
-    description: "Delete service map data",
-    resource: "monitoring:service-map",
-    action: "delete",
-  },
-  {
-    name: "monitoring:network-map:write",
-    description: "Create and update network maps",
-    resource: "monitoring:network-map",
-    action: "write",
-  },
-  {
-    name: "monitoring:network-map:delete",
-    description: "Delete network map data",
-    resource: "monitoring:network-map",
+    name: "monitoring:status-page:delete",
+    description: "Delete status pages",
+    resource: "monitoring:status-page",
     action: "delete",
   },
 ];
 
+const ALL = [
+  "monitoring:uptime:write",
+  "monitoring:uptime:delete",
+  "monitoring:status-page:write",
+  "monitoring:status-page:delete",
+];
+
 const ROLE_PERMISSIONS: Record<string, string[]> = {
-  "Super Administrator": [
-    "monitoring:agent:delete",
-    "monitoring:kubernetes:delete",
-    "monitoring:uptime:write",
-    "monitoring:status-page:write",
-    "monitoring:service-map:write",
-    "monitoring:service-map:delete",
-    "monitoring:network-map:write",
-    "monitoring:network-map:delete",
-  ],
-  Administrator: [
-    "monitoring:agent:delete",
-    "monitoring:kubernetes:delete",
-    "monitoring:uptime:write",
-    "monitoring:status-page:write",
-    "monitoring:service-map:write",
-    "monitoring:service-map:delete",
-    "monitoring:network-map:write",
-    "monitoring:network-map:delete",
-  ],
-  Developer: [
-    "monitoring:uptime:write",
-    "monitoring:status-page:write",
-    "monitoring:service-map:write",
-    "monitoring:network-map:write",
-  ],
+  "Super Administrator": ALL,
+  Administrator: ALL,
+  Developer: ["monitoring:uptime:write", "monitoring:status-page:write"],
 };
 
 export class AddMonitoringControllerPermissions1700000000018 extends BaseMigration {

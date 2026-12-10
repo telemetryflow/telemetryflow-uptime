@@ -19,7 +19,7 @@ export class CreateUserDto {
   email: string;
 
   @ApiProperty({
-    example: "Admin@654123",
+    example: "<your-password>",
     description:
       "User password (min 8 chars, must include uppercase, lowercase, number, and special character)",
   })
@@ -134,7 +134,7 @@ export class UpdateUserDto {
 
 export class AdminResetPasswordDto {
   @ApiProperty({
-    example: "NewPassword@654123",
+    example: "<new-password>",
     description: "New password (min 8 characters)",
   })
   @IsString()

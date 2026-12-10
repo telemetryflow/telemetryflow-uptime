@@ -11,7 +11,7 @@ export class LoginDto {
 
   @ApiProperty({
     description: "User password",
-    example: "Demo@654123",
+    example: "<your-password>",
     minLength: 8,
     maxLength: 128,
   })
