@@ -105,40 +105,147 @@ Related: MonitorDown on telemetryflow.id (correlation: 0.88)
 - **SSLExpiringSoon**: github.com cert expires in 5 days — renewal tracked`,
   },
   {
+    question:
+      "Investigate the telemetryflow.id outage end to end: alert, root cause, postmortem, and a mitigation roadmap",
+    answer: `## Incident Investigation — telemetryflow.id Outage (INC-UPT-0467)
+
+A full walk-through for the hero incident: **Alert → Root Cause Analysis → Postmortem → Mitigation Roadmap**, built entirely from uptime check history (no internal infrastructure telemetry).
+
+---
+
+## 1. Alert
+
+| Field | Value |
+|-------|-------|
+| Alert | MonitorDown |
+| Monitor | telemetryflow.id (HTTPS, 60s interval, 5 regions) |
+| Fired | 14:12 UTC |
+| Condition | \`consecutive_failures(monitor="telemetryflow.id") >= 3\` |
+| Trigger | 3 consecutive checks failed (HTTP 000 / connection timeout) |
+| Regions down | 5 / 5 (global, not a single-probe blip) |
+| Severity | Critical |
+| Correlated | ResponseTimeHigh (0.88), SSLHandshakeFailed (0.41) |
+
+**Why it is trustworthy:** all 5 regions failed together and the failures were consecutive — the rule's multi-region + consecutive-check guards rule out a flaky probe.
+
+---
+
+## 2. Root Cause Analysis
+
+### Detection Timeline (from check history)
+\`\`\`text
+14:08  Response time P95 climbs 210ms → 1,840ms (ResponseTimeHigh warns)
+14:10  First check fails — HTTP 503 from origin
+14:11  Checks fail from all 5 regions (503, then connection timeout)
+14:12  3rd consecutive failure → MonitorDown fires (Critical)
+14:13  Status page component "Web Application" flipped to Major Outage
+14:31  Origin begins answering 200 again; response time 1,900ms → 400ms
+14:34  2 consecutive successful checks → monitor auto-resolves
+\`\`\`
+
+### 5 Whys
+1. **Why did the monitor go down?** 3+ consecutive HTTPS checks returned 503 then timed out, from every region.
+2. **Why 503 / timeout?** The origin stopped answering within the 5s check timeout during a rolling release of v3.2.1.
+3. **Why did the release cause it?** New nodes joined the load balancer before their caches were warm; cold-cache requests exceeded the timeout.
+4. **Why weren't the alerts suppressed?** No maintenance window was scheduled for the release, so the deploy looked identical to a real outage.
+5. **Why no early warning?** ResponseTimeHigh fired at 14:08 but at Warning severity with no auto-escalation, so it was not actioned before the hard failure.
+
+### Root Cause
+**Primary:** Cold-cache nodes added mid-rotation during the unannounced v3.2.1 release pushed response time past the 5s check timeout, producing a genuine 4-minute global outage.
+**Contributing:** (a) no maintenance window around the release; (b) 5s check timeout too tight for cold-start; (c) ResponseTimeHigh warning not escalated.
+
+### Scope / Impact (measured by uptime data)
+| Dimension | Value |
+|-----------|-------|
+| Outage duration | 4 min 12 s (14:12–14:16 hard-down, degraded to 14:31) |
+| Regions affected | 5 / 5 |
+| Monthly error budget burned | 0.07% of 0.1% (70% of the window) |
+| Status page | Web Application → Major Outage, auto-incident published |
+| Subscribers notified | 1,284 (email + webhook) |
+
+---
+
+## 3. Postmortem (Blameless)
+
+**Summary:** An unannounced rolling release of telemetryflow.id added cold-cache nodes to the pool. For ~4 minutes those nodes answered slower than the 5s check timeout, and all 5 monitoring regions recorded HTTPS failures, firing MonitorDown and publishing a Major Outage on the public status page.
+
+**What went well**
+- Multi-region + consecutive-check rule produced a true-positive with zero false alarms.
+- Auto-incident + subscriber notification fired within 60s of detection.
+- Auto-resolve closed the incident 2 checks after recovery — no manual cleanup.
+
+**What went wrong**
+- Release ran with no maintenance window, so a routine deploy paged on-call.
+- The earlier ResponseTimeHigh warning (14:08) was never escalated.
+- 5s check timeout was tighter than the origin's cold-start P99.
+
+**Where we got lucky**
+- Traffic was moderate; the cold-cache window was short. A peak-hour release would likely have breached the full monthly error budget.
+
+### Action Items
+| # | Action | Owner | Due | Status |
+|---|--------|-------|-----|--------|
+| 1 | Require a maintenance window for every telemetryflow.id release | @web-oncall | T+3d | Open |
+| 2 | Raise check timeout 5s → 15s on this monitor | @web-oncall | T+1d | Open |
+| 3 | Auto-escalate ResponseTimeHigh to Critical after 5 min | @alerting | T+2d | Open |
+| 4 | Add a warm-up gate before nodes join the LB (origin team) | @platform | T+7d | Open |
+| 5 | Publish the postmortem to the status page within 48h | @comms | T+2d | Open |
+
+---
+
+## 4. Mitigation Roadmap
+
+### Immediate (0–24h)
+- Raise the check timeout to 15s and require 3 consecutive failures (already the rule) to avoid cold-start false pages.
+- Open a maintenance window template for releases that suppresses MonitorDown + ResponseTimeHigh on telemetryflow.id.
+
+### Short term (1–2 weeks)
+- Auto-escalate ResponseTimeHigh → Critical after 5 minutes so degradation is actioned before hard failure.
+- Add a second keyword check ("Dashboard") so a slow-but-up origin is distinguished from a true outage.
+- Wire the deploy pipeline to open/close the maintenance window automatically.
+
+### Long term (1–2 months)
+- Multi-CDN / standby-region failover for telemetryflow.id to shrink cold-start exposure.
+- SLO dashboard with error-budget burn-rate alerts (fast-burn 2h, slow-burn 24h) driven by uptime data.
+- Quarterly game-day: trigger a controlled MonitorDown and rehearse the Alert→RCA→Postmortem flow.
+
+**Projected impact:** eliminates release-driven false pages, cuts MonitorDown MTTA by escalating the earlier warning, and keeps monthly error-budget burn under 20% for routine deploys.`,
+  },
+  {
     question: "What alerts fired during the last deployment?",
     answer: `## Deployment Alert Correlation
 
 ### Deployment Details
-- **Service**: order-service v3.2.1
+- **Target**: telemetryflow.id (production site) v3.2.1
 - **Time**: 14:30-14:45 UTC
-- **Strategy**: Rolling Update
-- **Pods**: 3 replicas
+- **Strategy**: Rolling release behind load balancer
+- **Monitors**: HTTP + HTTPS synthetic checks (30s interval)
 
 ### Alerts During Deployment
 | Time | Alert | Severity | Duration | Status |
 |------|-------|----------|----------|--------|
-| 14:32 | PodNotReady | Warning | 3 min | Auto-resolved |
-| 14:33 | HighErrorRate | Warning | 4 min | Auto-resolved |
-| 14:34 | LatencySpike | Warning | 5 min | Auto-resolved |
-| 14:36 | HealthCheckFailed | Critical | 2 min | False positive |
+| 14:32 | ResponseTimeHigh | Warning | 3 min | Auto-resolved |
+| 14:33 | KeywordMissing | Warning | 4 min | Auto-resolved |
+| 14:34 | ResponseTimeHigh | Warning | 5 min | Auto-resolved |
+| 14:36 | MonitorDown | Critical | 2 min | False positive |
 
 ### Analysis
 All alerts were deployment-related and auto-resolved within 5 minutes:
-- **PodNotReady**: Normal during rolling update
-- **HighErrorRate**: Transient during pod termination
-- **LatencySpike**: Load redistribution
-- **HealthCheckFailed**: New pod initialization
+- **ResponseTimeHigh**: Cold caches as new nodes warmed up
+- **KeywordMissing**: Maintenance banner briefly replaced page content
+- **ResponseTimeHigh**: Traffic redistribution across the new nodes
+- **MonitorDown**: One check hit a node mid-rotation (single failed probe)
 
 ### Deployment Impact
 | Metric | Before | During | After |
 |--------|--------|--------|-------|
 | Error Rate | 0.2% | 2.3% | 0.2% |
-| Latency P95 | 234ms | 567ms | 198ms |
+| Response Time P95 | 234ms | 567ms | 198ms |
 | Availability | 100% | 99.7% | 100% |
 
 ### Recommendations
-1. Add deployment annotation to suppress these alerts
-2. Extend readiness probe initialDelaySeconds
+1. Schedule a maintenance window to suppress these alerts during releases
+2. Raise the failed-check threshold to 2 consecutive failures for this monitor
 3. Configure PodDisruptionBudget for smoother rollouts`,
   },
   {
@@ -153,38 +260,38 @@ All alerts were deployment-related and auto-resolved within 5 minutes:
 ### Most Frequent Alerts
 | Alert | Occurrences | Avg Duration | Impact | Trend |
 |-------|-------------|--------------|--------|-------|
-| HighCPUUsage | 156 | 8 min | Low | ↑ +23% |
-| MemoryPressure | 89 | 15 min | Medium | → |
-| DiskSpaceLow | 45 | 2 hours | Low | ↓ -12% |
-| APILatencyHigh | 34 | 12 min | High | → |
-| PodRestart | 28 | 5 min | Low | → |
+| ResponseTimeHigh | 156 | 8 min | Low | ↑ +23% |
+| KeywordMissing | 89 | 15 min | Medium | → |
+| SSLExpiringSoon | 45 | 2 hours | Low | ↓ -12% |
+| MonitorDown | 34 | 12 min | High | → |
+| DNSResolutionFailed | 28 | 5 min | Low | → |
 
 ### SLA Impact Analysis
 | Metric | Target | Actual | Gap |
 |--------|--------|--------|-----|
 | Availability | 99.9% | 99.87% | -0.03% |
-| Error Rate | <0.5% | 0.34% | ✅ Met |
-| Latency P99 | <500ms | 456ms | ✅ Met |
+| Failed-check Rate | <0.5% | 0.34% | ✅ Met |
+| Response Time P99 | <500ms | 456ms | ✅ Met |
 
 ### Breach Minutes
 | Category | Minutes | Impact |
 |----------|---------|--------|
 | Total downtime | 18.7 min | SLA breach |
-| APILatencyHigh | 12 min | Primary cause |
-| DatabaseDown | 4.5 min | Secondary |
+| MonitorDown | 12 min | Primary cause |
+| DNSResolutionFailed | 4.5 min | Secondary |
 | Other | 2.2 min | Minor |
 
 ### Root Cause of Recurring Alerts
 | Alert | Root Cause | Fix Status |
 |-------|------------|------------|
-| HighCPUUsage | Undersized instances | In progress |
-| MemoryPressure | Memory leak | Scheduled |
-| DiskSpaceLow | Log retention | Fixed |
+| ResponseTimeHigh | Undersized origin | In progress |
+| KeywordMissing | Intermittent maintenance banner | Scheduled |
+| SSLExpiringSoon | Manual cert renewal | Fixed (auto-renew) |
 
 ### Recommendations
-1. Right-size payment-service instances
-2. Fix memory leak in order-processor
-3. Implement log rotation policy`,
+1. Right-size the telemetryflow.id origin
+2. Exclude the maintenance banner from keyword checks
+3. Enable auto-renew for all tracked certificates`,
   },
   {
     question: "Show on-call metrics",
@@ -215,22 +322,22 @@ All alerts were deployment-related and auto-resolved within 5 minutes:
 ### Top Alerts This Week
 | Alert | Count | Avg MTTR | Feedback |
 |-------|-------|----------|----------|
-| HighErrorRate | 8 | 23 min | Actionable |
-| PodCrash | 6 | 12 min | Needs tuning |
-| LatencySpike | 5 | 34 min | Actionable |
-| DiskFull | 4 | 45 min | Preventable |
+| MonitorDown | 8 | 23 min | Actionable |
+| ResponseTimeHigh | 6 | 12 min | Needs tuning |
+| DNSResolutionFailed | 5 | 34 min | Actionable |
+| SSLExpiringSoon | 4 | 45 min | Preventable |
 
 ### On-Call Feedback
 \`\`\`
 "Too many non-actionable alerts during night hours.
-PodCrash alert fires on every deployment.
-Need better runbooks for database alerts."
+ResponseTimeHigh fires on every deployment.
+Need better runbooks for DNS alerts."
 - @john
 \`\`\`
 
 ### Recommendations
-1. Suppress PodCrash during deployments
-2. Add more context to database alerts
+1. Suppress ResponseTimeHigh during deployments
+2. Add more context to DNS alerts
 3. Review night-time alert thresholds`,
   },
   {
@@ -264,9 +371,9 @@ Need better runbooks for database alerts."
 ### Severity Review Recommendations
 | Current | Proposed | Alerts Affected | Reason |
 |---------|----------|-----------------|--------|
-| High → Medium | MemoryWarn | 23 | Non-critical |
+| High → Medium | KeywordMissing | 23 | Non-critical |
 | Low → Medium | SSLExpireSoon | 8 | Action needed |
-| Medium → Low | DiskWarn80 | 45 | Too early |
+| Medium → Low | ResponseTimeWarn | 45 | Too early |
 
 ### Action Items
 1. Review Critical alert increase (+50%)
@@ -282,20 +389,20 @@ Need better runbooks for database alerts."
 | Alert | Silenced By | Reason | Expires | Status |
 |-------|-------------|--------|---------|--------|
 | MaintenanceMode | @devops | Planned maintenance | 2h | Active |
-| HighCPU-batch | @john | Expected batch job | 4h | Active |
-| DiskWarning-logs | @sarah | Cleanup in progress | 1h | Active |
-| MemoryHigh-analytics | @mike | Data processing | 6h | Active |
-| NetworkLatency | @system | Auto-silence | 30m | Active |
+| ResponseTime-telemetryflow | @john | Expected release load | 4h | Active |
+| KeywordMissing-demo | @sarah | Banner deploy in progress | 1h | Active |
+| SSLExpiring-github | @mike | Renewal scheduled | 6h | Active |
+| DNSLatency | @system | Auto-silence | 30m | Active |
 
 ### Silence Details
 
 #### MaintenanceMode
 \`\`\`yaml
 Matchers:
-  - env = "production"
-  - service =~ "database.*"
+  - check_type = "https"
+  - monitor =~ "telemetryflow.id.*"
 Created: @devops
-Reason: "Scheduled database maintenance window"
+Reason: "Scheduled status-page maintenance window"
 Expires: 2025-02-02T16:00:00Z
 Ticket: JIRA-1234
 \`\`\`
@@ -304,8 +411,8 @@ Ticket: JIRA-1234
 | Alert | Duration | Expired | Created By |
 |-------|----------|---------|------------|
 | DeploymentAlerts | 2h | 8h ago | @deploy-bot |
-| HighLatency-staging | 4h | 12h ago | @qa-team |
-| CPUSpike-report | 1h | 18h ago | @john |
+| ResponseTime-staging | 4h | 12h ago | @qa-team |
+| ResponseTime-report | 1h | 18h ago | @john |
 
 ### Silence Statistics
 | Metric | This Week | Last Week |
@@ -329,14 +436,14 @@ Alert is "flapping" when it fires and resolves >3 times in 1 hour
 
 ### Flapping Alerts Detected: 4
 
-| Alert | Flap Count | Pattern | Services |
+| Alert | Flap Count | Pattern | Monitor |
 |-------|------------|---------|----------|
-| HighCPU-order-svc | 12 | Every 15 min | order-service |
-| MemoryWarn-cache | 8 | Random | redis-cache |
-| LatencySpike-api | 6 | Peak hours | api-gateway |
-| PodReady-worker | 5 | Every 20 min | worker-pods |
+| ResponseTime-telemetryflow | 12 | Every 15 min | telemetryflow.id |
+| KeywordMissing-demo | 8 | Random | demo.telemetryflow.id |
+| ResponseTime-api | 6 | Peak hours | api.telemetryflow.id |
+| MonitorDown-github | 5 | Every 20 min | github.com |
 
-### Flapping Analysis: HighCPU-order-svc
+### Flapping Analysis: ResponseTime-telemetryflow
 
 \`\`\`
 Timeline (Last 2 hours):
@@ -351,10 +458,10 @@ Timeline (Last 2 hours):
 ### Root Cause Analysis
 | Alert | Root Cause | Fix |
 |-------|------------|-----|
-| HighCPU-order-svc | Threshold too close to baseline | Increase to 85% |
-| MemoryWarn-cache | Memory fluctuation | Add hysteresis |
-| LatencySpike-api | No evaluation window | Add 3min window |
-| PodReady-worker | HPA scaling | Add stabilization |
+| ResponseTime-telemetryflow | Threshold too close to baseline | Increase to 800ms |
+| KeywordMissing-demo | Intermittent maintenance banner | Add hysteresis |
+| ResponseTime-api | No consecutive-check window | Require 3 checks |
+| MonitorDown-github | Single-probe flakiness | Require 2 regions |
 
 ### Impact of Flapping
 | Metric | Value |
@@ -364,9 +471,9 @@ Timeline (Last 2 hours):
 | MTTA degradation | +45% |
 
 ### Recommendations
-1. Add 5-minute evaluation window
-2. Implement hysteresis (fire at 85%, resolve at 75%)
-3. Suppress during HPA scaling events`,
+1. Require 3 consecutive failed checks before firing
+2. Implement hysteresis (fire at 800ms, resolve at 600ms)
+3. Require failures from 2+ regions before paging`,
   },
   {
     question: "Alert routing summary",
@@ -394,11 +501,11 @@ routes:
 \`\`\`
 
 ### Team Routing
-| Team | Services | Channel | On-Call |
+| Team | Monitors | Channel | On-Call |
 |------|----------|---------|---------|
-| Platform | api-*, order-* | #platform-alerts | @platform-oncall |
-| Database | postgres-*, redis-* | #db-alerts | @db-oncall |
-| Infra | k8s-*, network-* | #infra-alerts | @infra-oncall |
+| Web | telemetryflow.id, demo.telemetryflow.id | #uptime-web | @web-oncall |
+| API | api.telemetryflow.id, github.com | #uptime-api | @api-oncall |
+| SSL/Certs | *.telemetryflow.id (cert expiry) | #uptime-ssl | @ssl-oncall |
 
 ### Escalation Matrix
 | Level | Time | Contact | Method |
@@ -443,9 +550,9 @@ routes:
 ### Acknowledgment vs Resolution
 | Alert | Ack Time | Resolve Time | Gap |
 |-------|----------|--------------|-----|
-| DatabaseDown | 2 min | 23 min | 21 min |
-| HighErrorRate | 3 min | 15 min | 12 min |
-| LatencySpike | 5 min | 8 min | 3 min |
+| MonitorDown | 2 min | 23 min | 21 min |
+| DNSResolutionFailed | 3 min | 15 min | 12 min |
+| ResponseTimeHigh | 5 min | 8 min | 3 min |
 
 ### Unacked Alert Patterns
 | Pattern | Occurrences | Reason |
@@ -464,43 +571,43 @@ routes:
 
 ### Correlation Clusters Detected: 8
 
-### Cluster 1: Database Chain (Correlation: 0.94)
+### Cluster 1: DNS Chain (Correlation: 0.94)
 \`\`\`
-[ROOT] DatabaseConnectionTimeout
-  └─ HighQueryLatency (lag: 30s)
-      └─ ConnectionPoolExhausted (lag: 60s)
-          └─ ServiceError5xx (lag: 90s)
+[ROOT] DNSResolutionFailed
+  └─ ConnectTimeout (lag: 30s)
+      └─ MonitorDown (lag: 60s)
+          └─ StatusPageDegraded (lag: 90s)
 \`\`\`
 
-### Cluster 2: Memory Cascade (Correlation: 0.89)
+### Cluster 2: Origin Cascade (Correlation: 0.89)
 \`\`\`
-[ROOT] HighMemoryUsage
-  └─ GCPauseHigh (lag: 60s)
-      └─ LatencySpike (lag: 120s)
-          └─ PodOOMKilled (lag: 180s)
+[ROOT] ResponseTimeHigh
+  └─ ConnectTimeout (lag: 60s)
+      └─ MonitorDown (lag: 120s)
+          └─ StatusPageDegraded (lag: 180s)
 \`\`\`
 
 ### Correlation Matrix
 | Alert A | Alert B | Correlation | Lag |
 |---------|---------|-------------|-----|
-| DBConnTimeout | PoolExhausted | 0.94 | 60s |
-| HighMemory | GCPause | 0.89 | 60s |
-| CPUHigh | LatencySpike | 0.78 | 30s |
-| DiskFull | SlowQueries | 0.67 | 120s |
+| DNSResolutionFailed | MonitorDown | 0.94 | 60s |
+| ResponseTimeHigh | ConnectTimeout | 0.89 | 60s |
+| ConnectTimeout | MonitorDown | 0.78 | 30s |
+| SSLHandshakeFailed | MonitorDown | 0.67 | 120s |
 
 ### Root Cause Identification
 | Incident Time | Root Cause | Child Alerts |
 |---------------|------------|--------------|
-| 14:00 | DatabaseDown | 5 alerts |
-| 12:30 | MemoryLeak | 3 alerts |
+| 14:00 | MonitorDown | 5 alerts |
+| 12:30 | ResponseTimeHigh | 3 alerts |
 | 10:15 | DeploymentFailed | 4 alerts |
 
 ### Alert Suppression Opportunities
 | Parent Alert | Child Alerts | Savings |
 |--------------|--------------|---------|
-| DatabaseDown | 4 alerts | 16/week |
-| MemoryLeak | 3 alerts | 12/week |
-| NetworkPartition | 2 alerts | 8/week |
+| MonitorDown | 4 alerts | 16/week |
+| ResponseTimeHigh | 3 alerts | 12/week |
+| DNSResolutionFailed | 2 alerts | 8/week |
 
 ### Recommendations
 1. Implement alert grouping by correlation
@@ -512,39 +619,39 @@ routes:
     answer: `## Alert Threshold Recommendations
 
 ### ML-Based Analysis
-Analyzed 30 days of metrics and alert history
+Analyzed 30 days of check history and alert history
 
 ### Recommended Changes
 
 | Alert | Current | Recommended | Confidence | Impact |
 |-------|---------|-------------|------------|--------|
-| HighCPU | 70% | 85% | 94% | -45% alerts |
-| HighMemory | 80% | 88% | 89% | -32% alerts |
-| DiskSpace | 85% | 92% | 87% | -28% alerts |
-| ErrorRate | 0.5% | 1.0% | 78% | -23% alerts |
-| LatencyP99 | 500ms | 750ms | 82% | -18% alerts |
+| ResponseTimeHigh | 500ms | 800ms | 94% | -45% alerts |
+| ResponseTimeWarn | 300ms | 450ms | 89% | -32% alerts |
+| SSLExpiringSoon | 30d | 14d | 87% | -28% alerts |
+| FailedCheckRate | 0.5% | 1.0% | 78% | -23% alerts |
+| ResponseTimeP99 | 500ms | 750ms | 82% | -18% alerts |
 
-### Threshold Analysis: HighCPU
+### Threshold Analysis: ResponseTimeHigh
 
 \`\`\`
-Current Threshold: 70%
-Baseline Mean: 45%
-Baseline StdDev: 12%
+Current Threshold: 500ms
+Baseline Mean: 210ms
+Baseline StdDev: 95ms
 
-Recommendation: 85% (mean + 3*stddev)
+Recommendation: 800ms (mean + 3*stddev)
 Rationale: Current threshold catches normal variance
 
 False Positive Rate:
-  - Current (70%): 78%
-  - Proposed (85%): 12%
+  - Current (500ms): 78%
+  - Proposed (800ms): 12%
 \`\`\`
 
 ### Evaluation Window Recommendations
 | Alert | Current | Recommended | Reason |
 |-------|---------|-------------|--------|
-| HighCPU | 1 min | 5 min | Reduce transient spikes |
-| HighMemory | 2 min | 5 min | Allow GC recovery |
-| LatencyP99 | 1 min | 3 min | Smooth out outliers |
+| ResponseTimeHigh | 1 check | 3 checks | Reduce transient spikes |
+| KeywordMissing | 1 check | 3 checks | Ignore brief banners |
+| ResponseTimeP99 | 1 check | 3 checks | Smooth out outliers |
 
 ### Expected Impact
 | Metric | Current | After Changes |
@@ -561,47 +668,47 @@ False Positive Rate:
 4. Roll out to production`,
   },
   {
-    question: "Find alerts by service",
-    answer: `## Alerts by Service (Last 7 Days)
+    question: "Find alerts by monitor",
+    answer: `## Alerts by Monitor (Last 7 Days)
 
-### Service Alert Summary
-| Service | Total | Critical | High | Medium | Low |
+### Monitor Alert Summary
+| Monitor | Total | Critical | High | Medium | Low |
 |---------|-------|----------|------|--------|-----|
-| payment-service | 89 | 5 | 23 | 34 | 27 |
-| order-service | 67 | 3 | 18 | 28 | 18 |
-| api-gateway | 45 | 2 | 12 | 21 | 10 |
-| auth-service | 23 | 1 | 8 | 9 | 5 |
-| inventory-service | 34 | 2 | 10 | 14 | 8 |
+| telemetryflow.id | 89 | 5 | 23 | 34 | 27 |
+| demo.telemetryflow.id | 67 | 3 | 18 | 28 | 18 |
+| api.telemetryflow.id | 45 | 2 | 12 | 21 | 10 |
+| github.com | 23 | 1 | 8 | 9 | 5 |
+| status.telemetryflow.id | 34 | 2 | 10 | 14 | 8 |
 
-### Alert Details: payment-service
+### Alert Details: telemetryflow.id
 
 #### Critical Alerts (5)
 | Alert | Occurrences | Avg Duration |
 |-------|-------------|--------------|
-| PaymentGatewayDown | 2 | 12 min |
-| HighErrorRate | 2 | 8 min |
-| DatabaseTimeout | 1 | 23 min |
+| MonitorDown | 2 | 12 min |
+| ResponseTimeHigh | 2 | 8 min |
+| DNSResolutionFailed | 1 | 23 min |
 
 #### High Alerts (23)
 | Alert | Occurrences | Pattern |
 |-------|-------------|---------|
-| HighLatency | 12 | Peak hours |
-| RetryExhausted | 8 | External API |
-| PoolExhausted | 3 | Traffic spike |
+| ResponseTimeHigh | 12 | Peak hours |
+| KeywordMissing | 8 | Maintenance banner |
+| SSLExpiringSoon | 3 | Cert renewal |
 
-### Service Health Score
-| Service | Alerts/Day | Health Score |
+### Monitor Health Score
+| Monitor | Alerts/Day | Health Score |
 |---------|------------|--------------|
-| auth-service | 3.3 | 95/100 |
-| inventory-service | 4.9 | 88/100 |
-| api-gateway | 6.4 | 82/100 |
-| order-service | 9.6 | 74/100 |
-| payment-service | 12.7 | 65/100 |
+| github.com | 3.3 | 95/100 |
+| status.telemetryflow.id | 4.9 | 88/100 |
+| api.telemetryflow.id | 6.4 | 82/100 |
+| demo.telemetryflow.id | 9.6 | 74/100 |
+| telemetryflow.id | 12.7 | 65/100 |
 
 ### Recommendations
-1. Focus on payment-service stability
-2. Review order-service alert patterns
-3. Investigate payment gateway reliability`,
+1. Focus on telemetryflow.id stability
+2. Review demo.telemetryflow.id alert patterns
+3. Investigate origin response-time reliability`,
   },
   {
     question: "Show alert runbook coverage",
@@ -623,19 +730,19 @@ False Positive Rate:
 ### Alerts Missing Runbooks
 | Alert | Severity | Occurrences | Priority |
 |-------|----------|-------------|----------|
-| HighMemoryPressure | High | 34 | P1 |
-| SlowQueryDetected | High | 23 | P1 |
-| CacheEvictionHigh | Medium | 18 | P2 |
-| LogVolumeSpike | Medium | 15 | P2 |
-| NetworkLatencyHigh | Medium | 12 | P2 |
+| KeywordMissing | High | 34 | P1 |
+| SlowResponseDetected | High | 23 | P1 |
+| CertChainIncomplete | Medium | 18 | P2 |
+| RedirectLoopDetected | Medium | 15 | P2 |
+| DNSLatencyHigh | Medium | 12 | P2 |
 
 ### Runbook Quality Score
 | Runbook | Completeness | Last Updated | Score |
 |---------|--------------|--------------|-------|
-| DatabaseFailover | 100% | 2 weeks | 95/100 |
-| PaymentGatewayDown | 90% | 1 month | 85/100 |
-| PodCrashLoop | 80% | 3 months | 70/100 |
-| HighCPU | 60% | 6 months | 50/100 |
+| MonitorDownFailover | 100% | 2 weeks | 95/100 |
+| SSLRenewal | 90% | 1 month | 85/100 |
+| DNSResolutionFailed | 80% | 3 months | 70/100 |
+| ResponseTimeHigh | 60% | 6 months | 50/100 |
 
 ### Runbook Usage Statistics
 | Metric | Value |
@@ -647,7 +754,7 @@ False Positive Rate:
 ### Recommendations
 1. Create runbooks for P1 missing alerts
 2. Update stale runbooks (>3 months)
-3. Add troubleshooting steps to HighCPU runbook`,
+3. Add troubleshooting steps to ResponseTimeHigh runbook`,
   },
   {
     question: "Analyze maintenance window alerts",
@@ -656,43 +763,43 @@ False Positive Rate:
 ### Recent Maintenance Windows (Last 30 Days)
 | Window | Date | Duration | Suppressed |
 |--------|------|----------|------------|
-| DB Upgrade | Feb 1 | 2 hours | 45 alerts |
-| K8s Update | Jan 28 | 4 hours | 89 alerts |
-| Network Maint | Jan 15 | 1 hour | 23 alerts |
-| Security Patch | Jan 10 | 30 min | 12 alerts |
+| SSL Renewal (telemetryflow.id) | Feb 1 | 2 hours | 45 alerts |
+| Status Page Migration | Jan 28 | 4 hours | 89 alerts |
+| DNS Cutover (demo.telemetryflow.id) | Jan 15 | 1 hour | 23 alerts |
+| Status Page Content Deploy | Jan 10 | 30 min | 12 alerts |
 
 ### Alert Suppression Effectiveness
 | Window | Expected | Actual | Leaked |
 |--------|----------|--------|--------|
-| DB Upgrade | 50 | 45 | 5 (10%) |
-| K8s Update | 100 | 89 | 11 (11%) |
-| Network Maint | 25 | 23 | 2 (8%) |
+| SSL Renewal | 50 | 45 | 5 (10%) |
+| Status Page Migration | 100 | 89 | 11 (11%) |
+| DNS Cutover | 25 | 23 | 2 (8%) |
 
 ### Leaked Alerts Analysis
 | Alert | Reason | Fix |
 |-------|--------|-----|
-| HighLatency | Not in scope | Expand matchers |
-| ErrorRate | Wrong label | Fix selector |
-| PodNotReady | Timing | Extend window |
+| ResponseTimeHigh | Not in scope | Expand matchers |
+| MonitorDown | Wrong label | Fix monitor selector |
+| StatusPageDegraded | Timing | Extend window |
 
 ### Post-Maintenance Alerts
 | Window | Alerts 1h After | Normal Rate | Elevated |
 |--------|-----------------|-------------|----------|
-| DB Upgrade | 23 | 5 | ⚠️ Yes |
-| K8s Update | 12 | 8 | Slight |
-| Network Maint | 6 | 5 | No |
+| SSL Renewal | 23 | 5 | ⚠️ Yes |
+| Status Page Migration | 12 | 8 | Slight |
+| DNS Cutover | 6 | 5 | No |
 
 ### Maintenance Window Best Practices
 \`\`\`yaml
-# Example: Database maintenance window
+# Example: SSL renewal maintenance window
 silence:
   matchers:
-    - service=~"database.*"
-    - env="production"
+    - monitor=~"telemetryflow.id.*"
+    - type="https"
   duration: 2h
   buffer_before: 15m  # Start early
   buffer_after: 30m   # Extend after
-  notify: ["#db-team"]
+  notify: ["#uptime-web"]
 \`\`\`
 
 ### Recommendations
@@ -762,13 +869,13 @@ Hour  Alerts
     answer: `## Longest Resolution Time Analysis
 
 ### Top 10 Longest Alerts (Last 30 Days)
-| Alert | Service | Duration | Resolved By |
+| Alert | Monitor | Duration | Resolved By |
 |-------|---------|----------|-------------|
-| DataCorruption | postgres | 4h 23m | @dba-team |
-| NetworkPartition | k8s-cluster | 3h 45m | @network |
-| MajorOutage | payment-gw | 2h 15m | @oncall |
-| CertificateExpired | api-gateway | 1h 56m | @security |
-| MemoryLeak | order-svc | 1h 34m | @backend |
+| MonitorDown | telemetryflow.id | 4h 23m | @web-oncall |
+| DNSResolutionFailed | demo.telemetryflow.id | 3h 45m | @web-oncall |
+| MajorOutage | api.telemetryflow.id | 2h 15m | @api-oncall |
+| SSLExpired | github.com | 1h 56m | @ssl-oncall |
+| ResponseTimeHigh | demo.telemetryflow.id | 1h 34m | @web-oncall |
 
 ### Resolution Time by Severity
 | Severity | Avg Resolution | Target | Status |
@@ -804,50 +911,50 @@ Hour  Alerts
     question: "Show alert dependency mapping",
     answer: `## Alert Dependency Mapping
 
-### Service Dependencies
+### Monitor Dependencies
 \`\`\`
-[api-gateway] (12 alerts/week)
-├── [auth-service] (5 alerts/week)
-│   └── [user-database] (2 alerts/week)
-├── [order-service] (8 alerts/week)
-│   ├── [inventory-service] (4 alerts/week)
-│   └── [payment-service] (10 alerts/week)
-│       └── [stripe-api] (3 alerts/week)
-└── [search-service] (3 alerts/week)
-    └── [elasticsearch] (2 alerts/week)
+[api.telemetryflow.id] (12 alerts/week)
+├── [auth endpoint] (5 alerts/week)
+│   └── [primary DNS] (2 alerts/week)
+├── [demo.telemetryflow.id] (8 alerts/week)
+│   ├── [status.telemetryflow.id] (4 alerts/week)
+│   └── [telemetryflow.id] (10 alerts/week)
+│       └── [upstream CDN] (3 alerts/week)
+└── [github.com] (3 alerts/week)
+    └── [github CDN] (2 alerts/week)
 \`\`\`
 
 ### Cascade Risk Matrix
 | If This Fails | These Alert | Impact |
 |---------------|-------------|--------|
-| user-database | 3 services | High |
-| payment-service | 2 services | High |
-| elasticsearch | 1 service | Medium |
-| stripe-api | 1 service | Medium |
+| primary DNS | 3 monitors | High |
+| telemetryflow.id | 2 monitors | High |
+| github CDN | 1 monitor | Medium |
+| upstream CDN | 1 monitor | Medium |
 
 ### Historical Cascades
 | Root Cause | Cascade Size | Duration | Date |
 |------------|--------------|----------|------|
-| user-database down | 5 alerts | 23 min | Jan 15 |
-| payment-service OOM | 3 alerts | 12 min | Jan 22 |
-| network partition | 8 alerts | 45 min | Jan 28 |
+| primary DNS failure | 5 alerts | 23 min | Jan 15 |
+| telemetryflow.id origin down | 3 alerts | 12 min | Jan 22 |
+| upstream CDN outage | 8 alerts | 45 min | Jan 28 |
 
 ### Dependency Alert Configuration
 \`\`\`yaml
-# Example: Payment service depends on database
-alert: PaymentServiceDown
+# Example: telemetryflow.id depends on its DNS + CDN
+alert: TelemetryflowDown
 depends_on:
-  - UserDatabaseDown
-  - StripeAPIDown
+  - PrimaryDNSDown
+  - UpstreamCDNDown
 suppress_if_parent_firing: true
 \`\`\`
 
 ### Single Points of Failure
-| Component | Dependent Services | Mitigation |
+| Component | Dependent Monitors | Mitigation |
 |-----------|-------------------|------------|
-| user-database | 3 | Multi-AZ |
-| api-gateway | All | Load balanced |
-| redis-cache | 4 | Cluster mode |
+| primary DNS | 3 | Secondary DNS |
+| api.telemetryflow.id | All | Load balanced |
+| upstream CDN | 4 | Multi-CDN |
 
 ### Recommendations
 1. Implement dependency-aware alerting
@@ -923,16 +1030,16 @@ suppress_if_parent_firing: true
 ### Deduplication by Alert
 | Alert | Raw | Deduped | Reduction |
 |-------|-----|---------|-----------|
-| HighCPU | 1,234 | 234 | 81% |
-| HighMemory | 890 | 156 | 82% |
-| PodRestart | 567 | 89 | 84% |
-| LatencySpike | 456 | 123 | 73% |
-| ErrorRate | 345 | 78 | 77% |
+| ResponseTimeHigh | 1,234 | 234 | 81% |
+| KeywordMissing | 890 | 156 | 82% |
+| MonitorDown | 567 | 89 | 84% |
+| DNSResolutionFailed | 456 | 123 | 73% |
+| SSLExpiringSoon | 345 | 78 | 77% |
 
 ### Deduplication Rules
 \`\`\`yaml
 # Example dedup configuration
-group_by: [alertname, service, env]
+group_by: [alertname, monitor, check_type]
 group_wait: 30s
 group_interval: 5m
 repeat_interval: 4h
@@ -941,9 +1048,9 @@ repeat_interval: 4h
 ### Grouping Effectiveness
 | Group | Alerts/Group | Max Group Size |
 |-------|--------------|----------------|
-| By service | 4.2 | 23 |
+| By monitor | 4.2 | 23 |
 | By alert type | 3.8 | 18 |
-| By namespace | 2.9 | 12 |
+| By check type | 2.9 | 12 |
 
 ### Missed Groupings
 | Pattern | Occurrence | Fix |
@@ -964,37 +1071,37 @@ repeat_interval: 4h
 ### Context Completeness
 | Field | Coverage | Importance |
 |-------|----------|------------|
-| Service name | 100% | Critical |
-| Environment | 98% | Critical |
+| Monitor name | 100% | Critical |
+| Check type (HTTP/TCP/SSL) | 98% | Critical |
 | Severity | 100% | Critical |
 | Runbook URL | 76% | High |
-| Dashboard link | 67% | High |
-| Related traces | 34% | Medium |
+| Status page link | 67% | High |
+| Last response snapshot | 34% | Medium |
 | Recent changes | 23% | Medium |
 
 ### Alerts Missing Critical Context
 | Alert | Missing Fields | Priority |
 |-------|----------------|----------|
-| HighLatencyGeneric | service, dashboard | P1 |
-| ErrorRateHigh | runbook, traces | P1 |
-| PodUnhealthy | env, namespace | P1 |
-| DiskSpaceLow | host, dashboard | P2 |
-| MemoryWarn | pod, traces | P2 |
+| ResponseTimeHigh | monitor, status page | P1 |
+| MonitorDown | runbook, response snapshot | P1 |
+| KeywordMissing | expected keyword, region | P1 |
+| SSLExpiringSoon | monitor, status page | P2 |
+| DNSResolutionFailed | monitor, response snapshot | P2 |
 
 ### Example: Well-Contextualized Alert
 \`\`\`yaml
-alert: HighErrorRate
+alert: MonitorDown
 labels:
   severity: critical
-  service: payment-service
-  env: production
-  team: payments
+  monitor: telemetryflow.id
+  check_type: https
+  team: web
 annotations:
-  summary: "Error rate {{ $value }}% on {{ $labels.service }}"
-  description: "Error rate exceeded threshold of 1%"
-  runbook: "https://runbooks.telemetryflow.id/high-error-rate"
-  dashboard: "https://grafana.telemetryflow.id/d/errors"
-  trace_link: "https://jaeger.telemetryflow.id/trace/{{ $labels.trace_id }}"
+  summary: "{{ $labels.monitor }} is DOWN ({{ $value }} consecutive failed checks)"
+  description: "HTTPS check failed for 3 consecutive intervals"
+  runbook: "https://runbooks.telemetryflow.id/monitor-down"
+  status_page: "https://status.telemetryflow.id/telemetryflow"
+  response_snapshot: "https://uptime.telemetryflow.id/monitors/{{ $labels.monitor }}/checks"
   recent_changes: "deployment: v2.3.1 (2h ago)"
 \`\`\`
 
@@ -1002,14 +1109,14 @@ annotations:
 | Field | Accessed | Helpful Rating |
 |-------|----------|----------------|
 | Runbook | 78% | 4.2/5 |
-| Dashboard | 89% | 4.5/5 |
-| Traces | 45% | 4.8/5 |
+| Status page | 89% | 4.5/5 |
+| Response snapshot | 45% | 4.8/5 |
 | Recent changes | 34% | 4.6/5 |
 
 ### Recommendations
 1. Add runbook URLs to all High/Critical alerts
-2. Auto-link to relevant dashboards
-3. Include trace sampling in alerts
+2. Auto-link to the relevant status page
+3. Attach the last response snapshot to each alert
 4. Add deployment context annotation`,
   },
   {
@@ -1025,11 +1132,11 @@ annotations:
 | Slack | 45,678 | Free | Rising |
 
 ### Cost Breakdown
-| Service | Alerts | Cost/Alert | Total |
+| Monitor | Alerts | Cost/Alert | Total |
 |---------|--------|------------|-------|
-| payment-svc | 456 | $0.12 | $54.72 |
-| order-svc | 234 | $0.08 | $18.72 |
-| api-gateway | 189 | $0.05 | $9.45 |
+| telemetryflow.id | 456 | $0.12 | $54.72 |
+| demo.telemetryflow.id | 234 | $0.08 | $18.72 |
+| api.telemetryflow.id | 189 | $0.05 | $9.45 |
 
 ### Cost Optimization
 | Opportunity | Current | Proposed | Savings |
@@ -1050,8 +1157,8 @@ annotations:
 ### Active Rules
 | Rule | Trigger | Suppresses | Effectiveness |
 |------|---------|------------|---------------|
-| DB-cascade | DB_DOWN | 5 downstream | 89% |
-| Network-chain | NET_FAIL | 3 services | 92% |
+| DNS-cascade | DNS_FAIL | 5 downstream | 89% |
+| Origin-chain | MONITOR_DOWN | 3 monitors | 92% |
 | Deploy-window | DEPLOY_START | All warnings | 95% |
 
 ### Correlation Statistics
@@ -1064,9 +1171,9 @@ annotations:
 ### Suggested New Rules
 | Pattern Detected | Frequency | Suggested Rule |
 |------------------|-----------|----------------|
-| Memory → GC → Latency | 45/week | Create cascade |
-| Cache → DB → Timeout | 23/week | Create cascade |
-| Auth → API → 5xx | 12/week | Create cascade |
+| DNS → Connect → Down | 45/week | Create cascade |
+| SSL → Handshake → Down | 23/week | Create cascade |
+| Origin → Timeout → Down | 12/week | Create cascade |
 
 ### Rule Configuration
 - Correlation window: 5 minutes
@@ -1120,9 +1227,9 @@ Root cause: On-call engineer phone on DND`,
 ### Flapping Alerts
 | Alert | Flaps/hr | Pattern |
 |-------|----------|---------|
-| CPU_HIGH | 23 | Every 5min |
-| MEMORY_WARN | 15 | Hourly |
-| LATENCY_P99 | 12 | Random |
+| RESPONSE_TIME_HIGH | 23 | Every 5min |
+| KEYWORD_MISSING | 15 | Hourly |
+| RESPONSE_TIME_P99 | 12 | Random |
 
 ### Noise Reduction Results
 | Action | Before | After | Reduction |
@@ -1132,9 +1239,9 @@ Root cause: On-call engineer phone on DND`,
 | Threshold tuned | 89 | 34 | -62% |
 
 ### Recommendations
-1. Add 2min hysteresis to CPU_HIGH
+1. Add 2-check hysteresis to RESPONSE_TIME_HIGH
 2. Increase dedup window to 15min
-3. Raise LATENCY_P99 threshold to 500ms`,
+3. Raise RESPONSE_TIME_P99 threshold to 800ms`,
   },
   {
     question: "Show alert routing configuration",
@@ -1143,25 +1250,25 @@ Root cause: On-call engineer phone on DND`,
 ### Current Routes
 | Alert Pattern | Team | Channel | Escalation |
 |---------------|------|---------|------------|
-| payment-* | payments | #alerts-payments | PagerDuty |
-| order-* | orders | #alerts-orders | PagerDuty |
-| infra-* | platform | #alerts-infra | Opsgenie |
-| security-* | security | #alerts-security | PagerDuty |
+| web-* | web | #uptime-web | PagerDuty |
+| api-* | api | #uptime-api | PagerDuty |
+| ssl-* | ssl | #uptime-ssl | Opsgenie |
+| dns-* | web | #uptime-dns | PagerDuty |
 
 ### Route Statistics
 | Route | Alerts/Day | Ack Rate | MTTR |
 |-------|------------|----------|------|
-| payments | 45 | 98% | 12min |
-| orders | 67 | 95% | 18min |
-| platform | 234 | 89% | 25min |
-| security | 12 | 100% | 8min |
+| web | 45 | 98% | 12min |
+| api | 67 | 95% | 18min |
+| ssl | 234 | 89% | 25min |
+| dns | 12 | 100% | 8min |
 
 ### Routing Gaps
 | Alert | Current Route | Suggested |
 |-------|---------------|-----------|
-| DB_SLOW | platform | database |
-| CACHE_MISS | platform | application |
-| AUTH_FAIL | security | auth-team |
+| SSL_EXPIRING | web | ssl |
+| KEYWORD_MISSING | web | api |
+| DNS_FAIL | api | web |
 
 ### Schedule-Based Routing
 | Time | Primary | Backup |
@@ -1184,10 +1291,10 @@ Root cause: On-call engineer phone on DND`,
 ### Team Performance
 | Team | Avg Ack | Rate | Trend |
 |------|---------|------|-------|
-| payments | 1.8min | 99% | Improving |
-| orders | 3.2min | 96% | Stable |
-| platform | 5.5min | 89% | Declining |
-| security | 1.2min | 100% | Best |
+| web | 1.8min | 99% | Improving |
+| api | 3.2min | 96% | Stable |
+| ssl | 5.5min | 89% | Declining |
+| dns | 1.2min | 100% | Best |
 
 ### Unacked Alert Analysis
 | Duration | Count | % |
@@ -1209,15 +1316,15 @@ Root cause: On-call engineer phone on DND`,
 ### Dependency Tree
 | Primary Alert | Dependent Alerts | Suppression |
 |---------------|------------------|-------------|
-| DB_PRIMARY_DOWN | 12 alerts | Auto-suppress |
-| NETWORK_OUTAGE | 8 alerts | Auto-suppress |
-| REDIS_CLUSTER_FAIL | 5 alerts | Auto-suppress |
+| PRIMARY_DNS_DOWN | 12 alerts | Auto-suppress |
+| UPSTREAM_CDN_OUTAGE | 8 alerts | Auto-suppress |
+| ORIGIN_UNREACHABLE | 5 alerts | Auto-suppress |
 
 ### Dependency Chains
-DB_PRIMARY_DOWN
-├── API_TIMEOUT (suppressed)
-├── ORDER_FAILS (suppressed)
-├── PAYMENT_FAILS (suppressed)
+PRIMARY_DNS_DOWN
+├── CONNECT_TIMEOUT (suppressed)
+├── MONITOR_DOWN (suppressed)
+├── STATUS_PAGE_DEGRADED (suppressed)
 └── NOTIFICATION_QUEUE_FULL (suppressed)
 
 ### Dependency Statistics
@@ -1230,13 +1337,13 @@ DB_PRIMARY_DOWN
 ### Unmapped Dependencies
 | Alert Pair | Correlation | Action |
 |------------|-------------|--------|
-| GC_PAUSE → LATENCY | 0.89 | Map |
-| DISK_FULL → DB_SLOW | 0.92 | Map |
-| CPU_HIGH → TIMEOUT | 0.76 | Review |
+| CONNECT_TIMEOUT → MONITOR_DOWN | 0.89 | Map |
+| SSL_HANDSHAKE → MONITOR_DOWN | 0.92 | Map |
+| RESPONSE_TIME_HIGH → CONNECT_TIMEOUT | 0.76 | Review |
 
 ### Recommendations
-1. Map GC_PAUSE → LATENCY dependency
-2. Add DISK_FULL as DB_SLOW parent`,
+1. Map CONNECT_TIMEOUT → MONITOR_DOWN dependency
+2. Add SSL_HANDSHAKE as MONITOR_DOWN parent`,
   },
   {
     question: "Analyze alert escalation effectiveness",
@@ -1274,7 +1381,7 @@ DB_PRIMARY_DOWN
 ### Recommendations
 1. Extend L1 timeout to 15 minutes
 2. Create runbooks for top 10 alerts
-3. Train L1 on database troubleshooting`,
+3. Train L1 on DNS/SSL troubleshooting`,
   },
   {
     question: "Show alert audit trail",
@@ -1283,10 +1390,10 @@ DB_PRIMARY_DOWN
 ### Recent Alert Activity
 | Time | Alert | Action | User |
 |------|-------|--------|------|
-| 14:30 | CPU_HIGH | Acked | john@ops |
-| 14:28 | MEMORY_WARN | Silenced | jane@dev |
-| 14:25 | LATENCY_P99 | Resolved | auto |
-| 14:20 | DB_CONN | Escalated | system |
+| 14:30 | MONITOR_DOWN | Acked | john@ops |
+| 14:28 | KEYWORD_MISSING | Silenced | jane@dev |
+| 14:25 | RESPONSE_TIME_P99 | Resolved | auto |
+| 14:20 | SSL_EXPIRING | Escalated | system |
 
 ### Configuration Changes
 | Date | Change | User | Impact |
@@ -1340,29 +1447,29 @@ export const ALERT_RULES_MOCK_DATA: MockQA[] = [
 ### Rules by Category
 | Category | Active Rules | Firing | Silenced |
 |----------|-------------|--------|----------|
-| Infrastructure | 14 | 2 | 1 |
-| Application | 18 | 3 | 0 |
-| Database | 8 | 1 | 2 |
-| Kubernetes | 7 | 0 | 0 |
+| Availability | 18 | 3 | 0 |
+| Performance | 14 | 2 | 1 |
+| SSL/Certificate | 8 | 1 | 2 |
+| DNS | 7 | 0 | 0 |
 
 ### Recently Modified Rules
 | Rule | Changed | By | Change |
 |------|---------|-----|--------|
-| HighCPUUsage | 2h ago | john.admin | Threshold 70%→85% |
-| PaymentTimeout | 1d ago | sarah.devops | Added runbook URL |
-| DiskSpaceLow | 3d ago | mike.sre | Window 1m→5m |
-| PodCrashLoop | 5d ago | ci-cd-bot | Added K8s label filter |
+| ResponseTimeHigh | 2h ago | john.admin | Threshold 500ms→800ms |
+| MonitorDown | 1d ago | sarah.devops | Added runbook URL |
+| SSLExpiringSoon | 3d ago | mike.sre | Warn window 14d→30d |
+| KeywordMissing | 5d ago | ci-cd-bot | Added region label filter |
 
 ### Top Firing Rules (Last 24h)
 | Rule | Fires | Severity | False Positive Rate |
 |------|-------|----------|---------------------|
-| HighMemoryUsage | 23 | Warning | 41% |
-| PodRestart | 18 | Warning | 28% |
-| HighErrorRate | 9 | Critical | 11% |
-| DiskSpaceLow | 7 | Warning | 86% ⚠️ |
-| APILatencyHigh | 5 | High | 20% |
+| ResponseTimeHigh | 23 | Warning | 41% |
+| KeywordMissing | 18 | Warning | 28% |
+| MonitorDown | 9 | Critical | 11% |
+| SSLExpiringSoon | 7 | Warning | 86% ⚠️ |
+| DNSResolutionFailed | 5 | High | 20% |
 
-> ⚠️ **DiskSpaceLow** has an 86% false positive rate — recommend raising threshold from 85% → 92%.`,
+> ⚠️ **SSLExpiringSoon** has an 86% false positive rate — recommend narrowing the warn window from 30d → 14d.`,
   },
   {
     question: "How do I create a new alert rule?",
@@ -1372,11 +1479,12 @@ export const ALERT_RULES_MOCK_DATA: MockQA[] = [
 1. Navigate to **Alerts → Rules**
 2. Click **+ New Rule**
 3. Fill in rule details:
-   - **Name**: descriptive, kebab-case (e.g., \`high-error-rate-payment\`)
+   - **Name**: descriptive, kebab-case (e.g., \`monitor-down-telemetryflow\`)
    - **Severity**: Critical / High / Warning / Info
-   - **Expression**: PromQL query (metrics) or log filter (logs)
-   - **For**: duration before firing (e.g., \`5m\`)
-   - **Labels**: \`team\`, \`service\`, \`env\`
+   - **Source type**: \`uptime\` or \`status-page\`
+   - **Condition**: metric + comparator + threshold (e.g. consecutive failed checks, response time, SSL days)
+   - **For**: duration / consecutive checks before firing (e.g., \`3 checks\`)
+   - **Labels**: \`team\`, \`monitor\`, \`check_type\`
    - **Annotations**: \`summary\`, \`description\`, \`runbook\`
 4. Configure **notification channels**
 5. Set **silencing rules** (optional)
@@ -1389,33 +1497,34 @@ curl -X POST https://api.telemetryflow.id/api/v2/alerts/rules \\
   -H "Authorization: Bearer $TOKEN" \\
   -H "Content-Type: application/json" \\
   -d '{
-    "name": "high-error-rate-payment",
+    "name": "monitor-down-telemetryflow",
     "severity": "critical",
-    "expression": "rate(http_requests_total{service=\\"payment-service\\",status=~\\"5..*\\"}[5m]) / rate(http_requests_total{service=\\"payment-service\\"}[5m]) > 0.01",
-    "for": "2m",
+    "sourceType": "uptime",
+    "condition": "consecutive_failures(monitor=\\"telemetryflow.id\\") >= 3",
+    "for": "3 checks",
     "labels": {
-      "team": "payments",
-      "service": "payment-service",
-      "env": "production"
+      "team": "web",
+      "monitor": "telemetryflow.id",
+      "check_type": "https"
     },
     "annotations": {
-      "summary": "Error rate {{ $value | humanizePercentage }} on payment-service",
-      "description": "Payment service error rate has exceeded 1% threshold",
-      "runbook": "https://runbooks.telemetryflow.id/high-error-rate"
+      "summary": "{{ $labels.monitor }} is DOWN ({{ $value }} consecutive failed checks)",
+      "description": "HTTPS check for telemetryflow.id failed 3 intervals in a row",
+      "runbook": "https://runbooks.telemetryflow.id/monitor-down"
     },
     "channels": ["slack-#alerts-prod", "pagerduty-oncall"],
     "isActive": true
   }'
 \`\`\`
 
-### PromQL Expression Examples
+### Condition Expression Examples
 | Use Case | Expression |
 |----------|-----------|
-| High CPU | \`avg(cpu_usage_percent{env="production"}) > 85\` |
-| Error rate | \`rate(http_errors_total[5m]) / rate(http_requests_total[5m]) > 0.01\` |
-| Memory | \`(node_memory_MemTotal - node_memory_MemAvailable) / node_memory_MemTotal > 0.9\` |
-| Latency P99 | \`histogram_quantile(0.99, rate(http_request_duration_seconds_bucket[5m])) > 1\` |
-| Pod restarts | \`increase(kube_pod_container_status_restarts_total[1h]) > 5\` |`,
+| Monitor down | \`consecutive_failures(monitor="telemetryflow.id") >= 3\` |
+| Response time high | \`response_time_p95(monitor="telemetryflow.id") > 800\` |
+| SSL expiring | \`ssl_days_remaining(monitor="github.com") < 14\` |
+| Keyword missing | \`keyword_present(monitor="demo.telemetryflow.id", keyword="Dashboard") == 0\` |
+| DNS failure | \`dns_resolve_failures(monitor="demo.telemetryflow.id")[1h] > 5\` |`,
   },
   {
     question: "Which alert rules have the highest false positive rate?",
@@ -1424,11 +1533,11 @@ curl -X POST https://api.telemetryflow.id/api/v2/alerts/rules \\
 ### High False Positive Rules (Last 30 Days)
 | Rule | Fires | FP Rate | FP Count | Root Cause |
 |------|-------|---------|----------|------------|
-| DiskSpaceLow | 234 | 86% | 201 | Threshold too low (85%) |
-| HighCPUUsage | 456 | 78% | 356 | No evaluation window |
-| PodNotReady | 189 | 71% | 134 | Fires during deployments |
-| DiskSpaceWarning | 123 | 68% | 84 | Overlaps with DiskSpaceLow |
-| HighMemoryUsage | 345 | 45% | 155 | GC spikes counted |
+| SSLExpiringSoon | 234 | 86% | 201 | Warn window too wide (30d) |
+| ResponseTimeHigh | 456 | 78% | 356 | No consecutive-check window |
+| MonitorDown | 189 | 71% | 134 | Fires during deployments |
+| ResponseTimeWarn | 123 | 68% | 84 | Overlaps with ResponseTimeHigh |
+| KeywordMissing | 345 | 45% | 155 | Maintenance banners counted |
 
 ### Root Cause Breakdown
 | Cause | Rules Affected | Fix |
@@ -1440,26 +1549,26 @@ curl -X POST https://api.telemetryflow.id/api/v2/alerts/rules \\
 | Deployment noise | 5 rules | Add deployment label filter |
 
 ### Recommended Fixes
-#### DiskSpaceLow
+#### SSLExpiringSoon
 \`\`\`yaml
 # Before
-expr: disk_usage_percent > 85
-for: 1m
+condition: ssl_days_remaining < 30
+for: 1 check
 
 # After
-expr: disk_usage_percent > 92
-for: 10m
+condition: ssl_days_remaining < 14
+for: 2 checks
 \`\`\`
 
-#### HighCPUUsage
+#### ResponseTimeHigh
 \`\`\`yaml
 # Before
-expr: cpu_usage_percent > 70
-for: 1m
+condition: response_time_p95 > 500
+for: 1 check
 
 # After
-expr: avg_over_time(cpu_usage_percent[5m]) > 85
-for: 5m
+condition: response_time_p95_5m > 800
+for: 3 checks
 \`\`\`
 
 ### Expected Impact After Fixes
@@ -1491,32 +1600,32 @@ for: 5m
 curl -X POST https://api.telemetryflow.id/api/v2/alerts/rules/rule-abc123/clone \\
   -H "Authorization: Bearer $TOKEN" \\
   -d '{
-    "name": "high-error-rate-checkout",
+    "name": "monitor-down-demo",
     "labels": {
-      "team": "checkout",
-      "service": "checkout-service"
+      "team": "web",
+      "monitor": "demo.telemetryflow.id"
     }
   }'
 \`\`\`
 
-### Clone and Modify Expression
+### Clone and Modify Condition
 \`\`\`bash
 curl -X POST https://api.telemetryflow.id/api/v2/alerts/rules/rule-abc123/clone \\
   -H "Authorization: Bearer $TOKEN" \\
   -d '{
-    "name": "high-error-rate-checkout",
-    "expression": "rate(http_requests_total{service=\\"checkout-service\\",status=~\\"5..*\\"}[5m]) / rate(http_requests_total{service=\\"checkout-service\\"}[5m]) > 0.01",
-    "channels": ["slack-checkout-team"]
+    "name": "monitor-down-demo",
+    "condition": "consecutive_failures(monitor=\\"demo.telemetryflow.id\\") >= 3",
+    "channels": ["slack-web-team"]
   }'
 \`\`\`
 
 ### Common Clone Use Cases
 | Scenario | What to Change in Clone |
 |----------|------------------------|
-| New service coverage | \`service\` label in expression and labels |
-| Different threshold | \`expression\` threshold value |
+| New monitor coverage | \`monitor\` label in condition and labels |
+| Different threshold | \`condition\` threshold value |
 | Different team notification | \`channels\` array |
-| Staging environment | \`env\` label + severity downgrade |`,
+| Staging monitor | \`check_type\` label + severity downgrade |`,
   },
   {
     question: "How do I disable or enable alert rules?",
@@ -1567,23 +1676,23 @@ curl -X POST https://api.telemetryflow.id/api/v2/alerts/rules/bulk \\
 ### Currently Disabled Rules (8)
 | Rule | Disabled By | Disabled Since | Reason |
 |------|------------|----------------|--------|
-| OldDiskSpaceAlert | john.admin | 7d ago | Superseded by new rule |
-| StagingHighCPU | ci-cd-bot | 2d ago | Maintenance |`,
+| OldSSLWarnAlert | john.admin | 7d ago | Superseded by new rule |
+| StagingResponseTime | ci-cd-bot | 2d ago | Maintenance |`,
   },
   {
     question: "How do I configure rule evaluation frequency?",
     answer: `## Alert Rule Evaluation Frequency
 
 ### What Is Evaluation Frequency?
-Evaluation frequency determines how often the alert expression is evaluated against current data. Lower frequency = faster detection, higher resource usage.
+Evaluation frequency determines how often the alert condition is evaluated against incoming check results. Lower interval = faster detection, more check traffic.
 
 ### Current Evaluation Settings
 | Rule Group | Interval | Rules | Notes |
 |-----------|---------|-------|-------|
-| critical-rules | 30s | 8 | High-priority — frequent evaluation |
-| application-rules | 1m | 18 | Standard application metrics |
-| infrastructure-rules | 2m | 14 | Node/pod-level metrics |
-| database-rules | 1m | 8 | DB connection and query metrics |
+| critical-rules | 30s | 8 | High-priority monitors — frequent evaluation |
+| availability-rules | 1m | 18 | Standard uptime/down checks |
+| performance-rules | 2m | 14 | Response-time and latency checks |
+| ssl-rules | 1m | 8 | Certificate expiry and validity checks |
 | informational-rules | 5m | 9 | Low-priority, infrequent |
 
 ### Set Evaluation Interval Per Rule Group
@@ -1598,8 +1707,8 @@ curl -X PATCH https://api.telemetryflow.id/api/v2/alerts/rule-groups/critical-ru
 |----------|---------|
 | \`15s\` | Critical SLA rules (use sparingly) |
 | \`30s\` | Critical / P1 rules |
-| \`1m\` | Standard application rules |
-| \`2m\` | Infrastructure / node rules |
+| \`1m\` | Standard availability rules |
+| \`2m\` | Performance / response-time rules |
 | \`5m\` | Informational / low-priority rules |
 
 ### Balance: Speed vs. Cost
@@ -1617,7 +1726,7 @@ curl -X PATCH https://api.telemetryflow.id/api/v2/alerts/rule-groups/critical-ru
     answer: `## Alert Rule Dry-Run Testing
 
 ### What Is a Dry-Run?
-A dry-run evaluates the alert expression against real data without sending notifications. It shows you whether the rule would currently fire and why.
+A dry-run evaluates the alert condition against real check history without sending notifications. It shows you whether the rule would currently fire and why.
 
 ### Run a Dry-Run Test
 #### Via UI
@@ -1659,11 +1768,11 @@ curl -X POST https://api.telemetryflow.id/api/v2/alerts/rules/rule-abc123/test \
 
 ### Test New Rules Before Creating
 \`\`\`bash
-curl -X POST https://api.telemetryflow.id/api/v2/alerts/rules/test-expression \\
+curl -X POST https://api.telemetryflow.id/api/v2/alerts/rules/test-condition \\
   -H "Authorization: Bearer $TOKEN" \\
   -d '{
-    "expression": "avg(cpu_usage_percent{env=\\"production\\"}) > 85",
-    "for": "5m",
+    "condition": "response_time_p95(monitor=\\"telemetryflow.id\\") > 800",
+    "for": "3 checks",
     "from": "2026-03-01T00:00:00Z",
     "to": "2026-03-01T09:00:00Z"
   }'
@@ -1674,46 +1783,47 @@ curl -X POST https://api.telemetryflow.id/api/v2/alerts/rules/test-expression \\
     answer: `## Multi-Condition Alert Rules
 
 ### Why Multi-Condition Rules?
-Single-metric rules have high false positive rates. Combining conditions reduces noise:
-- CPU high AND memory high → more likely a real issue
-- Error rate high AND latency high → genuine service degradation
+Single-signal rules have high false positive rates. Combining conditions reduces noise:
+- Down from multiple regions → more likely a real outage, not a probe glitch
+- Response time high AND keyword missing → genuine degradation, not a slow probe
 
 ### AND Conditions (Both Must Be True)
 \`\`\`bash
 curl -X POST https://api.telemetryflow.id/api/v2/alerts/rules \\
   -H "Authorization: Bearer $TOKEN" \\
   -d '{
-    "name": "service-degradation-payment",
+    "name": "degradation-telemetryflow",
     "severity": "critical",
-    "expression": "rate(http_requests_total{service=\\"payment\\",status=~\\"5..*\\"}[5m]) / rate(http_requests_total{service=\\"payment\\"}[5m]) > 0.01 AND histogram_quantile(0.99, rate(http_request_duration_seconds_bucket{service=\\"payment\\"}[5m])) > 1",
-    "for": "2m",
-    "labels": { "service": "payment", "env": "production" }
+    "sourceType": "uptime",
+    "condition": "response_time_p95(monitor=\\"telemetryflow.id\\") > 800 AND keyword_present(monitor=\\"telemetryflow.id\\", keyword=\\"Dashboard\\") == 0",
+    "for": "2 checks",
+    "labels": { "monitor": "telemetryflow.id", "check_type": "https" }
   }'
 \`\`\`
 
 ### OR Conditions (Either Triggers)
 \`\`\`
-(error_rate > 0.05) OR (latency_p99 > 2)
+(consecutive_failures > 3) OR (response_time_p99 > 2000)
 \`\`\`
 
-### Multi-Metric with Correlation
+### Multi-Region Correlation
 \`\`\`
-# Alert when error rate is high relative to request rate
-rate(errors_total[5m]) / rate(requests_total[5m]) > 0.02
-AND rate(requests_total[5m]) > 10
+# Alert only when the monitor is down from more than one region
+down_regions(monitor="telemetryflow.id") >= 2
+AND consecutive_failures(monitor="telemetryflow.id") >= 2
 \`\`\`
-This prevents false alerts during low-traffic periods.
+This prevents false alerts from a single flaky probe location.
 
 ### Condition Examples
 | Pattern | Expression |
 |---------|-----------|
-| CPU AND Memory | \`cpu > 85 AND memory > 90\` |
-| High errors AND traffic | \`error_rate > 0.01 AND rps > 100\` |
-| P99 OR error rate | \`p99_latency > 1 OR error_rate > 0.05\` |
-| Disk AND no recent writes | \`disk_usage > 90 AND rate(disk_writes[5m]) < 0.1\` |
+| Down AND multi-region | \`consecutive_failures >= 3 AND down_regions >= 2\` |
+| Slow AND keyword gone | \`response_time_p95 > 800 AND keyword_present == 0\` |
+| P99 OR failure count | \`response_time_p99 > 2000 OR consecutive_failures >= 3\` |
+| SSL soon AND still valid | \`ssl_days_remaining < 14 AND ssl_valid == 1\` |
 
 ### Alert Grouping for Multi-Conditions
-Labels are used to group related multi-condition alerts into a single incident in PagerDuty or OpsGenie.`,
+Labels (\`monitor\`, \`check_type\`, \`team\`) group related multi-condition alerts into a single incident in PagerDuty or OpsGenie.`,
   },
   {
     question: "How do I import and export alert rules?",
@@ -1728,14 +1838,14 @@ curl https://api.telemetryflow.id/api/v2/alerts/rules/export \\
   -o alert-rules-backup.json
 \`\`\`
 
-#### Export Filtered (by team or service)
+#### Export Filtered (by team or monitor)
 \`\`\`bash
-curl "https://api.telemetryflow.id/api/v2/alerts/rules/export?team=payments&format=json" \\
+curl "https://api.telemetryflow.id/api/v2/alerts/rules/export?team=web&format=json" \\
   -H "Authorization: Bearer $TOKEN" \\
-  -o payments-rules.json
+  -o web-rules.json
 \`\`\`
 
-#### Export as YAML (Prometheus-compatible)
+#### Export as YAML
 \`\`\`bash
 curl "https://api.telemetryflow.id/api/v2/alerts/rules/export?format=yaml" \\
   -H "Authorization: Bearer $TOKEN" \\
@@ -1765,11 +1875,11 @@ curl -X POST https://api.telemetryflow.id/api/v2/alerts/rules/import \\
   "exportedAt": "2026-03-01T09:00:00Z",
   "rules": [
     {
-      "name": "high-error-rate-payment",
+      "name": "monitor-down-telemetryflow",
       "severity": "critical",
-      "expression": "...",
-      "for": "2m",
-      "labels": { "team": "payments" },
+      "condition": "...",
+      "for": "3 checks",
+      "labels": { "team": "web" },
       "annotations": { "summary": "...", "runbook": "..." },
       "channels": ["slack-#alerts-prod"]
     }
@@ -1782,7 +1892,7 @@ curl -X POST https://api.telemetryflow.id/api/v2/alerts/rules/import \\
     answer: `## Alert Rule Version History
 
 ### What Is Version History?
-Every change to an alert rule is recorded: expression edits, threshold changes, label updates, channel modifications. You can view the full history and revert to previous versions.
+Every change to an alert rule is recorded: condition edits, threshold changes, label updates, channel modifications. You can view the full history and revert to previous versions.
 
 ### View Version History
 #### Via UI
@@ -1806,8 +1916,8 @@ curl "https://api.telemetryflow.id/api/v2/alerts/rules/rule-abc123/history" \\
     "changedBy": "john.admin",
     "changedAt": "2026-03-01T08:30:00Z",
     "changes": {
-      "expression": { "from": "cpu > 70", "to": "cpu > 85" },
-      "for": { "from": "1m", "to": "5m" }
+      "condition": { "from": "response_time_p95 > 500", "to": "response_time_p95 > 800" },
+      "for": { "from": "1 check", "to": "3 checks" }
     }
   },
   {
@@ -1815,7 +1925,7 @@ curl "https://api.telemetryflow.id/api/v2/alerts/rules/rule-abc123/history" \\
     "changedBy": "sarah.devops",
     "changedAt": "2026-02-28T14:20:00Z",
     "changes": {
-      "annotations.runbook": { "from": null, "to": "https://runbooks.../high-cpu" }
+      "annotations.runbook": { "from": null, "to": "https://runbooks.../response-time-high" }
     }
   }
 ]

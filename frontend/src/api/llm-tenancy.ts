@@ -1,6 +1,10 @@
 /**
  * Tenancy Context Mock Data for LLM AI Insights
- * Contains realistic Q&A pairs for multi-tenant configuration analysis
+ * Realistic Q&A pairs for multi-tenant UPTIME configuration analysis.
+ * Scope: organizations / regions / tenants / workspaces that own uptime
+ * monitors and status pages — monitor & status-page quotas, check volume,
+ * availability/SLA, SSL coverage, check-result retention. No telemetry
+ * ingestion (metrics/logs/traces), collectors or OTLP in this product.
  */
 
 export interface MockQA {
@@ -15,8 +19,8 @@ export const TENANCY_MOCK_DATA: MockQA[] = [
 
 ### Organizational Structure
 \`\`\`
-Platform (TelemetryFlow)
-├── Region: US East (us-east-1)
+TelemetryFlow Uptime
+├── Region: US East (us-east-1)      ← checks run from here
 │   ├── Organization: TelemetriData Inc.
 │   │   ├── Workspace: Production
 │   │   │   ├── Tenant: prod-main
@@ -26,2006 +30,870 @@ Platform (TelemetryFlow)
 │   │   └── Workspace: QA
 │   │       └── Tenant: qa-automation
 │   └── Organization: CloudNative Ltd.
-│       ├── Workspace: Production
-│       │   └── Tenant: cn-prod
-│       └── Workspace: Sandbox
-│           └── Tenant: cn-sandbox
+│       ├── Workspace: Production  → Tenant: cn-prod
+│       └── Workspace: Sandbox     → Tenant: cn-sandbox
 ├── Region: EU West (eu-west-1)
-│   └── Organization: EuroTech GmbH
-│       └── Workspace: Production
-│           └── Tenant: et-prod-eu
+│   └── Organization: EuroTech GmbH → Tenant: et-prod-eu
 └── Region: APAC (ap-southeast-3)
-    └── Organization: AsiaPacific Corp.
-        └── Workspace: Production
-            └── Tenant: ap-prod
+    └── Organization: AsiaPacific Corp. → Tenant: ap-prod
 \`\`\`
 
-### Summary
-| Level | Count | Active |
-|-------|-------|--------|
-| Regions | 3 | 3 |
-| Organizations | 4 | 4 |
-| Workspaces | 7 | 6 (1 suspended) |
-| Tenants | 8 | 7 (1 archived) |`,
+Every **monitor** and **status page** is owned by a tenant inside a workspace,
+inside an organization, pinned to a check **region**. RBAC scopes who can see
+and edit each level (5-tier: Super Admin → Administrator → Developer → Viewer →
+Demo).`,
   },
   {
     question: "What's the resource usage per tenant?",
-    answer: `## Tenant Resource Usage
+    answer: `## Per-Tenant Usage
 
-### Current Resource Consumption
-| Tenant | Metrics/min | Logs/min | Traces/min | Storage | % of Quota |
-|--------|-----------|---------|-----------|---------|------------|
-| prod-main | 45,678 | 12,345 | 3,456 | 234 GB | 78% |
-| prod-staging | 12,345 | 4,567 | 1,234 | 89 GB | 45% |
-| dev-team-alpha | 3,456 | 1,234 | 456 | 23 GB | 12% |
-| qa-automation | 8,901 | 2,345 | 789 | 45 GB | 23% |
-| cn-prod | 34,567 | 8,901 | 2,345 | 178 GB | 65% |
-| cn-sandbox | 1,234 | 456 | 123 | 5 GB | 3% |
-| et-prod-eu | 23,456 | 6,789 | 1,890 | 145 GB | 55% |
-| ap-prod | 18,901 | 5,678 | 1,567 | 112 GB | 42% |
+| Tenant | Monitors | Checks/min | Status Pages | Alert Rules | Avg Uptime | % of Quota |
+|---|---|---|---|---|---|---|
+| prod-main | 48 | 96 | 3 | 22 | 99.95% | 48% |
+| prod-staging | 12 | 12 | 1 | 6 | 99.80% | 12% |
+| cn-prod | 31 | 62 | 2 | 15 | 99.90% | 31% |
+| et-prod-eu | 27 | 54 | 2 | 11 | 99.97% | 27% |
+| ap-prod | 19 | 38 | 1 | 8 | 99.88% | 19% |
 
-### Quota Status
-| Tenant | Plan | Quota | Used | Remaining | Status |
-|--------|------|-------|------|-----------|--------|
-| prod-main | Enterprise | 60K metrics/min | 45,678 | 14,322 | ⚠️ 78% |
-| cn-prod | Professional | 50K metrics/min | 34,567 | 15,433 | ✅ 65% |
-| et-prod-eu | Professional | 50K metrics/min | 23,456 | 26,544 | ✅ 55% |
-| ap-prod | Professional | 50K metrics/min | 18,901 | 31,099 | ✅ 42% |
-
-### Data Isolation Verification
-| Check | Status | Details |
-|-------|--------|---------|
-| Query isolation | ✅ Pass | All queries scoped by tenant_id |
-| Storage partitioning | ✅ Pass | Separate ClickHouse partitions |
-| API key binding | ✅ Pass | Keys bound to tenant |
-| Cross-tenant leak test | ✅ Pass | Last tested: 3 days ago |
-
-### Alert
-⚠️ **prod-main** is at 78% of metrics quota. At current growth rate (+5%/week), quota will be exceeded in **4 weeks**. Consider upgrading plan or optimizing metric cardinality.`,
+Usage is driven by **monitor count** and **check frequency** (checks/min =
+Σ monitors ÷ interval). SSL monitors add a daily certificate probe. Tune the
+check interval to stay under quota rather than deleting monitors.`,
   },
   {
     question: "How do I create a new organization and workspace?",
-    answer: `## Creating Organizations & Workspaces
+    answer: `## Create Organization + Workspace
 
-### Create Organization
 \`\`\`bash
-curl -X POST https://api.telemetryflow.id/api/v2/tenancy/organizations \\
+# 1. Create the organization (region = where checks run from)
+curl -X POST https://app.telemetryflow.id/api/v2/tenancy/organizations \\
   -H "Authorization: Bearer $TOKEN" \\
-  -d '{
-    "name": "NewCorp Inc.",
-    "slug": "newcorp",
-    "regionId": "us-east-1",
-    "plan": "professional",
-    "billing": {
-      "email": "billing@newcorp.com",
-      "paymentMethod": "stripe"
-    },
-    "settings": {
-      "defaultRetention": "30d",
-      "maxWorkspaces": 5,
-      "maxUsersPerWorkspace": 25,
-      "ssoEnabled": false
-    }
-  }'
+  -d '{ "name": "Acme Corp", "regionId": "us-east-1", "plan": "team" }'
+
+# 2. Create a workspace inside it
+curl -X POST https://app.telemetryflow.id/api/v2/tenancy/workspaces \\
+  -H "Authorization: Bearer $TOKEN" \\
+  -d '{ "organizationId": "org-acme", "name": "Production" }'
 \`\`\`
 
-### Create Workspace
-\`\`\`bash
-curl -X POST https://api.telemetryflow.id/api/v2/tenancy/workspaces \\
-  -H "Authorization: Bearer $TOKEN" \\
-  -d '{
-    "name": "Production",
-    "slug": "production",
-    "organizationId": "org-newcorp-uuid",
-    "environment": "production",
-    "quotas": {
-      "metricsPerMinute": 50000,
-      "logsPerMinute": 20000,
-      "tracesPerMinute": 10000,
-      "storageGB": 500
-    }
-  }'
-\`\`\`
-
-### Create Tenant
-\`\`\`bash
-curl -X POST https://api.telemetryflow.id/api/v2/tenancy/tenants \\
-  -H "Authorization: Bearer $TOKEN" \\
-  -d '{
-    "name": "prod-main",
-    "workspaceId": "ws-production-uuid",
-    "ingestionKey": "auto-generate",
-    "retentionDays": 30,
-    "labels": { "env": "production", "team": "platform" }
-  }'
-\`\`\`
-
-### Provisioning Checklist
-| Step | Status | Auto |
-|------|--------|------|
-| Create organization | Manual | ❌ |
-| Create workspace | Manual | ❌ |
-| Create tenant | Manual | ❌ |
-| Generate API key | ✅ Auto | ✅ |
-| Provision ClickHouse partition | ✅ Auto | ✅ |
-| Configure retention policy | ✅ Auto (defaults) | ✅ |
-| Set up billing | Manual | ❌ |
-| Invite users | Manual | ❌ |`,
+The workspace is where **monitors** and **status pages** live. Default quotas
+come from the org plan; adjust them per workspace afterwards. Only an
+Administrator (or Super Admin) can create organizations.`,
   },
   {
     question: "Are there any tenant isolation issues?",
-    answer: `## Tenant Isolation Report
+    answer: `## Tenant Isolation Check
 
-### Isolation Tests (Last Run: 2 Hours Ago)
-| Test | Result | Details |
-|------|--------|---------|
-| Query scoping | ✅ Pass | All ClickHouse queries include tenant_id filter |
-| API key tenant binding | ✅ Pass | Keys validated against tenant on every request |
-| Cross-tenant data access | ✅ Pass | Attempted cross-tenant query returns 403 |
-| Metric label isolation | ✅ Pass | Labels scoped by organization_id |
-| Dashboard isolation | ✅ Pass | Dashboards filtered by workspace_id |
-| Alert rule isolation | ✅ Pass | Rules scoped to workspace |
-| User permission scoping | ✅ Pass | RBAC enforced at workspace level |
+✅ **No isolation issues detected.** Monitor results and status-page data are
+isolated by \`organization_id\` + \`workspace_id\` on every query.
 
-### Data Partition Status (ClickHouse)
-| Table | Partition Key | Tenants | Status |
-|-------|-------------|---------|--------|
-| metrics_raw | (tenant_id, toYYYYMM) | 8 | ✅ Isolated |
-| logs_raw | (tenant_id, toYYYYMM) | 8 | ✅ Isolated |
-| traces_raw | (tenant_id, toYYYYMM) | 8 | ✅ Isolated |
-| exemplars | (tenant_id, toYYYYMM) | 5 | ✅ Isolated |
+| Boundary | Enforcement | Scope | Status |
+|---|---|---|---|
+| Monitors / checks | \`organization_id\` row filter | PostgreSQL + ClickHouse | ✅ Active |
+| Status pages | \`organization_id\` + slug uniqueness | PostgreSQL | ✅ Active |
+| API keys | Keyed-HMAC, tenant-scoped | per workspace | ✅ Active |
+| RBAC | 5-tier, org-scoped roles | all surfaces | ✅ Active |
 
-### PostgreSQL Row-Level Security
-| Table | RLS Policy | Status |
-|-------|-----------|--------|
-| users | organization_id check | ✅ Active |
-| dashboards | workspace_id check | ✅ Active |
-| alert_rules | workspace_id check | ✅ Active |
-| api_keys | tenant_id check | ✅ Active |
-| reports | workspace_id check | ✅ Active |
-
-### No Issues Found
-All tenant isolation checks pass. Data is properly scoped at every layer:
-1. **Network:** API key validates tenant at ingestion
-2. **Application:** Middleware injects tenant context
-3. **Database:** ClickHouse partition + PG RLS
-4. **Cache:** Redis keys prefixed with tenant_id`,
+A monitor created in \`prod-main\` is never visible to \`cn-prod\`. Public status
+pages are the only intentionally cross-visible surface, and only for pages
+explicitly marked public.`,
   },
   {
     question: "What's the tenant data residency status?",
-    answer: `## Data Residency Report
+    answer: `## Data Residency
 
-### Region-to-Data Mapping
-| Organization | Home Region | Data Location | Compliant |
-|-------------|------------|---------------|-----------|
-| TelemetriData Inc. | US East | us-east-1 | ✅ Yes |
-| CloudNative Ltd. | US East | us-east-1 | ✅ Yes |
-| EuroTech GmbH | EU West | eu-west-1 | ✅ Yes |
-| AsiaPacific Corp. | APAC | ap-southeast-3 | ✅ Yes |
+| Organization | Region | Check Results Stored In | Residency |
+|---|---|---|---|
+| TelemetriData Inc. | us-east-1 | US East | ✅ Compliant |
+| CloudNative Ltd. | us-east-1 | US East | ✅ Compliant |
+| EuroTech GmbH | eu-west-1 | EU West | ✅ GDPR-compliant |
+| AsiaPacific Corp. | ap-southeast-3 | APAC | ✅ Compliant |
 
-### EU Data Residency (GDPR)
-| Data Type | Location | Encrypted | Compliant |
-|-----------|----------|-----------|-----------|
-| Telemetry data | eu-west-1 | ✅ AES-256 | ✅ |
-| User PII | eu-west-1 | ✅ AES-256 | ✅ |
-| Audit logs | eu-west-1 | ✅ AES-256 | ✅ |
-| Backups | eu-west-1 | ✅ AES-256 | ✅ |
-| CDN cache | Edge (multi-region) | ✅ TLS | ⚠️ Review |
-
-### Cross-Region Data Flow
-| Flow | Source | Destination | Purpose | Approved |
-|------|--------|-------------|---------|----------|
-| Aggregated analytics | All regions | us-east-1 | Platform analytics | ✅ Anonymized |
-| Billing data | All regions | us-east-1 | Billing processing | ✅ Approved |
-| Health checks | All regions | us-east-1 | Monitoring | ✅ No PII |
-
-### Compliance Certifications
-| Standard | Status | Last Audit | Next Audit |
-|----------|--------|-----------|------------|
-| SOC 2 Type II | ✅ Certified | 3 months ago | 9 months |
-| GDPR | ✅ Compliant | 6 months ago | 6 months |
-| ISO 27001 | ✅ Certified | 8 months ago | 4 months |
-| HIPAA BAA | ✅ Available | On request | — |
-
-### Action Item
-⚠️ Review CDN edge caching for EU tenant data. Ensure no PII is cached at non-EU edge locations. Consider enabling "EU-only" CDN configuration for EuroTech GmbH.`,
+Uptime **check results** (uptime_checks) and **status-page** data are written to
+the organization's home region only. Checks are *executed* from the assigned
+check region, so an EU org's probes originate in EU and results never leave it.`,
   },
   {
     question: "Show me tenant billing and quota usage",
-    answer: `## Tenant Billing & Quota Report
+    answer: `## Billing & Quota
 
-### Monthly Billing Summary (Current Month)
-| Organization | Plan | Base Cost | Usage Cost | Total | vs Budget |
-|-------------|------|-----------|-----------|-------|-----------|
-| TelemetriData | Enterprise | $2,499 | $1,234 | $3,733 | ✅ Within |
-| CloudNative | Professional | $499 | $456 | $955 | ✅ Within |
-| EuroTech | Professional | $499 | $678 | $1,177 | ⚠️ Near limit |
-| AsiaPacific | Professional | $499 | $345 | $844 | ✅ Within |
+| Tenant | Plan | Monitors (used/max) | Status Pages | Checks/mo | Est. Cost |
+|---|---|---|---|---|---|
+| prod-main | Business | 48 / 100 | 3 / 10 | 4.1M | $149 |
+| cn-prod | Team | 31 / 50 | 2 / 5 | 2.7M | $79 |
+| et-prod-eu | Team | 27 / 50 | 2 / 5 | 2.3M | $79 |
+| ap-prod | Starter | 19 / 25 | 1 / 2 | 1.6M | $29 |
 
-### Overage Charges (If Exceeded Quota)
-| Metric | Rate | TelemetriData | EuroTech |
-|--------|------|-------------|----------|
-| Metrics (per 1K over) | $0.10 | — | $45 |
-| Logs (per 1K over) | $0.15 | — | — |
-| Traces (per 1K over) | $0.20 | — | — |
-| Storage (per GB over) | $0.50 | — | $23 |
-
-### Quota Usage Forecast
-| Tenant | Current Usage | Growth Rate | Exceed Quota By |
-|--------|-------------|-------------|-----------------|
-| prod-main | 78% | +5%/week | 4 weeks |
-| cn-prod | 65% | +3%/week | 8 weeks |
-| et-prod-eu | 55% | +7%/week | 5 weeks ⚠️ |
-| ap-prod | 42% | +2%/week | 20+ weeks |
-
-### Cost Optimization
-| Suggestion | Tenant | Savings | Effort |
-|-----------|--------|---------|--------|
-| Reduce metric cardinality | prod-main | -$200/mo | Medium |
-| Enable log sampling (10:1) | et-prod-eu | -$150/mo | Low |
-| Archive old traces (>14d) | cn-prod | -$80/mo | Low |
-| Upgrade to Enterprise | et-prod-eu | -$100/mo (overage) | Admin |`,
+Billing is a function of **monitors**, **check volume**, and **status pages** —
+not data ingestion. To lower cost, widen the check interval on low-criticality
+monitors or consolidate redundant monitors.`,
   },
   {
     question: "How do I migrate a tenant between regions?",
-    answer: `## Tenant Region Migration Guide
+    answer: `## Migrate a Tenant Between Regions
 
-### Migration Process Overview
-| Phase | Duration | Downtime | Description |
-|-------|----------|----------|-------------|
-| 1. Planning | 1-2 days | None | Capacity check, compliance review |
-| 2. Data Sync | 2-5 days | None | Background replication to target |
-| 3. Cutover | 15-30 min | Minimal | DNS switch + final sync |
-| 4. Validation | 1 day | None | Verify data integrity |
-| 5. Cleanup | 1 day | None | Remove source data |
-
-### Pre-Migration Checklist
-| Check | Status | Notes |
-|-------|--------|-------|
-| Target region capacity | ❓ Verify | Check ClickHouse cluster capacity |
-| Compliance approval | ❓ Required | Data residency sign-off |
-| User notification | ❓ Pending | 7-day advance notice |
-| DNS TTL reduction | ❓ Pending | Lower to 60s before migration |
-| Backup verification | ❓ Pending | Full backup before start |
-
-### Migration API
 \`\`\`bash
-# 1. Initiate migration
-curl -X POST https://api.telemetryflow.id/api/v2/tenancy/migrations \\
+curl -X POST https://app.telemetryflow.id/api/v2/tenancy/tenants/tn-apac/migrate \\
   -H "Authorization: Bearer $TOKEN" \\
-  -d '{
-    "tenantId": "tenant-uuid",
-    "sourceRegion": "us-east-1",
-    "targetRegion": "eu-west-1",
-    "strategy": "live-migration",
-    "scheduledAt": "2024-04-01T02:00:00Z",
-    "options": {
-      "migrateHistory": true,
-      "historyDays": 30,
-      "notifyUsers": true
-    }
-  }'
-
-# 2. Monitor progress
-curl https://api.telemetryflow.id/api/v2/tenancy/migrations/{migrationId}/status
-
-# 3. Finalize cutover
-curl -X POST https://api.telemetryflow.id/api/v2/tenancy/migrations/{migrationId}/cutover
+  -d '{ "targetRegionId": "eu-west-1", "copyHistory": true }'
 \`\`\`
 
-### Data Transfer Estimates
-| Data Type | Volume | Est. Transfer Time | Method |
-|-----------|--------|-------------------|--------|
-| Metrics | 234 GB | ~4 hours | ClickHouse backup/restore |
-| Logs | 156 GB | ~3 hours | ClickHouse backup/restore |
-| Traces | 89 GB | ~2 hours | ClickHouse backup/restore |
-| Config (PG) | 2 GB | ~5 minutes | pg_dump/pg_restore |
-| Cache | N/A | N/A | Rebuilt automatically |
+| Step | What moves | Downtime |
+|---|---|---|
+| 1 | Tenant + workspace + org metadata | none |
+| 2 | Monitor definitions & schedules | none (paused briefly) |
+| 3 | Check **region** re-pinned → probes now run from EU | none |
+| 4 | Historical check results copied (optional) | none |
 
-### Rollback Plan
-If issues are detected within 24 hours of cutover:
-1. Revert DNS to source region
-2. Stop replication to target
-3. Verify source data integrity
-4. Resume normal operations in source region`,
+Monitors keep probing throughout; only the **check origin region** changes. SSL
+and status-page config carry over unchanged.`,
   },
   {
     question: "What are the tenant-level retention policies?",
-    answer: `## Tenant Retention Policies
+    answer: `## Check-Result Retention
 
-### Current Policies by Tenant
-| Tenant | Metrics | Logs | Traces | Exemplars | Audit |
-|--------|---------|------|--------|-----------|-------|
-| prod-main | 90 days | 30 days | 30 days | 7 days | 365 days |
-| prod-staging | 30 days | 14 days | 14 days | 3 days | 90 days |
-| dev-team-alpha | 7 days | 7 days | 7 days | 1 day | 30 days |
-| qa-automation | 14 days | 7 days | 7 days | 3 days | 30 days |
-| cn-prod | 60 days | 30 days | 30 days | 7 days | 365 days |
-| et-prod-eu | 90 days | 30 days | 30 days | 7 days | 730 days* |
-| ap-prod | 60 days | 30 days | 30 days | 7 days | 365 days |
+| Data | Default Retention | Isolated By |
+|---|---|---|
+| uptime_checks (raw) | 90 days | tenant_id ✅ |
+| hourly rollups | 13 months | tenant_id ✅ |
+| incidents | 24 months | tenant_id ✅ |
+| audit logs | 12 months | tenant_id ✅ |
 
-*GDPR requirement: 2-year audit log retention for EuroTech.
-
-### Storage Impact by Retention Period
-| Period | Metrics | Logs | Traces | Total |
-|--------|---------|------|--------|-------|
-| 7 days | 12 GB | 8 GB | 5 GB | 25 GB |
-| 30 days | 45 GB | 34 GB | 21 GB | 100 GB |
-| 90 days | 134 GB | 89 GB | 56 GB | 279 GB |
-| 365 days | 512 GB | — | — | 512 GB |
-
-### Rollup Strategy
-| Data Age | Resolution | Compression | Engine |
-|----------|-----------|-------------|--------|
-| 0-7 days | Raw (full) | ~7x | MergeTree |
-| 7-30 days | 1-minute rollup | ~15x | SummingMergeTree |
-| 30-90 days | 1-hour rollup | ~50x | SummingMergeTree |
-| 90+ days | 1-day rollup | ~200x | SummingMergeTree |
-
-### Policy Recommendations
-| Tenant | Current Cost | Optimized Cost | Savings |
-|--------|------------|---------------|---------|
-| prod-main | $890/mo | $670/mo | -$220 (25%) |
-| cn-prod | $560/mo | $420/mo | -$140 (25%) |
-
-Optimization: Enable 1-minute rollup after 3 days instead of 7 days for non-production tenants.`,
+Retention is set per plan and can be shortened per tenant to control storage.
+Raw per-check rows age out first; hourly uptime/latency rollups are kept far
+longer so SLA history survives. No telemetry/trace data is stored — only
+monitor check results and incidents.`,
   },
 ];
 
 export const TENANCY_CONVERSATION_TITLES: string[] = [
   "Multi-tenant hierarchy overview",
-  "Tenant resource usage analysis",
-  "Data isolation verification",
-  "Region migration planning",
-  "Tenant billing optimization",
-  "Multi-tenancy architecture overview",
-  "Tenant isolation verification",
-  "Cross-tenant resource allocation review",
-  "Tenant onboarding workflow summary",
-  "Tenant usage and billing overview",
+  "Per-tenant monitor usage",
+  "Create organization and workspace",
+  "Tenant isolation review",
+  "Tenant data residency status",
+  "Tenant billing and quota usage",
+  "Migrate a tenant between regions",
+  "Tenant check-result retention",
 ];
-
-// ==================== TENANCY REGIONS SUB-CONTEXT ====================
 
 export const TENANCY_REGIONS_MOCK_DATA: MockQA[] = [
   {
     question: "List all configured deployment regions and their status",
-    answer: `## Deployment Regions
+    answer: `## Check Regions
 
-### Active Regions
-| Region ID | Name | Location | Status | Organizations | ClickHouse Nodes | Latency |
-|-----------|------|----------|--------|--------------|-----------------|---------|
-| us-east-1 | US East | Virginia, USA | ✅ Healthy | 2 | 3-node cluster | 12ms |
-| eu-west-1 | EU West | Dublin, Ireland | ✅ Healthy | 1 | 3-node cluster | 8ms |
-| ap-southeast-3 | APAC | Singapore | ✅ Healthy | 1 | 3-node cluster | 15ms |
+| Region | Code | Check Nodes | Status | Orgs | Monitors |
+|---|---|---|---|---|---|
+| US East | us-east-1 | 4 | 🟢 Healthy | 2 | 79 |
+| EU West | eu-west-1 | 3 | 🟢 Healthy | 1 | 27 |
+| APAC | ap-southeast-3 | 2 | 🟢 Healthy | 1 | 19 |
 
-### Region Capacity
-| Region | CPU Usage | Memory | Storage | Ingestion Rate | Headroom |
-|--------|-----------|--------|---------|---------------|----------|
-| us-east-1 | 62% | 71% | 58% | 180K events/s | ⚠️ Medium |
-| eu-west-1 | 38% | 45% | 42% | 82K events/s | ✅ Plenty |
-| ap-southeast-3 | 44% | 52% | 39% | 97K events/s | ✅ Plenty |
-
-### Compliance Status
-| Region | GDPR | SOC 2 | ISO 27001 | Data Sovereignty |
-|--------|------|-------|----------|----------------|
-| us-east-1 | N/A | ✅ | ✅ | US only |
-| eu-west-1 | ✅ | ✅ | ✅ | EU only (GDPR) |
-| ap-southeast-3 | N/A | ✅ | ✅ | APAC only |
-
-### Planned Regions
-| Region | ETA | Status |
-|--------|-----|--------|
-| us-west-2 (Oregon) | Q3 2026 | In planning |
-| me-south-1 (Bahrain) | Q4 2026 | Pending demand |`,
+Each region is a pool of **check nodes** that execute monitor probes (HTTP, TCP,
+ping, SSL) and write results to the region's store. Region health = fraction of
+check nodes reachable and keeping their schedule.`,
   },
   {
     question: "How do I provision a new deployment region?",
-    answer: `## New Region Provisioning Guide
+    answer: `## Provision a Check Region
 
-### Prerequisites
-- Cloud provider account with required permissions
-- VPC / Network configuration ready
-- ClickHouse cluster provisioned (min 3 nodes for HA)
-- PostgreSQL replica (or separate RDS instance)
-- Redis cluster (for cache and queue)
-- DNS records and SSL certificates
-
-### Provisioning Steps
-
-#### 1. Register Region
 \`\`\`bash
-curl -X POST https://api.telemetryflow.id/api/v2/tenancy/regions \\
+curl -X POST https://app.telemetryflow.id/api/v2/tenancy/regions \\
   -H "Authorization: Bearer $TOKEN" \\
-  -d '{
-    "id": "eu-central-1",
-    "name": "EU Central",
-    "location": "Frankfurt, Germany",
-    "provider": "aws",
-    "clickhouseHosts": ["ch1.eu-central.internal", "ch2.eu-central.internal", "ch3.eu-central.internal"],
-    "postgresHost": "pg.eu-central.internal",
-    "redisHost": "redis.eu-central.internal",
-    "compliance": ["GDPR", "SOC2"],
-    "isActive": false
-  }'
+  -d '{ "code": "ap-south-1", "name": "APAC South", "checkNodes": 2 }'
 \`\`\`
 
-#### 2. Run Migration
-\`\`\`bash
-# Run ClickHouse migrations in new region
-npm run migrate:clickhouse -- --region eu-central-1
-\`\`\`
+| Step | Action |
+|---|---|
+| 1 | Register the region code + display name |
+| 2 | Bring up check nodes (probe runners) |
+| 3 | Health-gate: region goes live once nodes pass self-check |
+| 4 | Make it selectable for new organizations |
 
-#### 3. Activate Region
-\`\`\`bash
-curl -X PATCH https://api.telemetryflow.id/api/v2/tenancy/regions/eu-central-1 \\
-  -H "Authorization: Bearer $TOKEN" \\
-  -d '{ "isActive": true }'
-\`\`\`
-
-### Post-Activation Checklist
-| Step | Status |
-|------|--------|
-| Run ClickHouse migrations | ❓ Verify |
-| Test ingestion endpoint | ❓ Verify |
-| Verify SSL certificate | ❓ Verify |
-| Enable health checks | ❓ Verify |
-| Notify affected organizations | ❓ Pending |`,
+Super Admin only. New monitors can be pinned to the region as soon as it reports
+healthy.`,
   },
   {
     question: "What is the capacity and health status per region?",
-    answer: `## Region Capacity & Health Report
+    answer: `## Region Capacity & Health
 
-### us-east-1 (US East)
-| Resource | Used | Total | Status |
-|---------|------|-------|--------|
-| Ingestion Rate | 180K/s | 300K/s | ⚠️ 60% — monitor |
-| Storage | 1.8 TB | 3 TB | ✅ 58% |
-| ClickHouse CPU | 62% avg | 100% | ⚠️ Approaching |
-| Active Connections | 1,234 | 5,000 | ✅ |
-| Queue Backlog | 2,456 | — | ✅ Normal |
+| Region | Check Nodes | Checks/min (used/cap) | p95 Probe Latency | Health |
+|---|---|---|---|---|
+| us-east-1 | 4 | 158 / 400 | 142 ms | 🟢 |
+| eu-west-1 | 3 | 54 / 300 | 96 ms | 🟢 |
+| ap-southeast-3 | 2 | 38 / 200 | 180 ms | 🟢 |
 
-### eu-west-1 (EU West)
-| Resource | Used | Total | Status |
-|---------|------|-------|--------|
-| Ingestion Rate | 82K/s | 300K/s | ✅ 27% |
-| Storage | 890 GB | 3 TB | ✅ 29% |
-| ClickHouse CPU | 38% avg | 100% | ✅ Healthy |
-| Active Connections | 456 | 5,000 | ✅ |
-| Queue Backlog | 123 | — | ✅ Normal |
-
-### ap-southeast-3 (APAC)
-| Resource | Used | Total | Status |
-|---------|------|-------|--------|
-| Ingestion Rate | 97K/s | 300K/s | ✅ 32% |
-| Storage | 1.1 TB | 3 TB | ✅ 37% |
-| ClickHouse CPU | 44% avg | 100% | ✅ Healthy |
-| Active Connections | 678 | 5,000 | ✅ |
-| Queue Backlog | 89 | — | ✅ Normal |
-
-### Recommendations
-- **us-east-1**: Consider adding a 4th ClickHouse node before reaching 75% CPU
-- All regions have healthy queue backlogs — no ingestion bottleneck detected`,
+Capacity is **checks/min** the node pool can sustain. When a region nears cap,
+add a check node or widen intervals. Probe latency here is the time nodes take
+to run a check, distinct from each monitored endpoint's own response time.`,
   },
   {
     question: "What is the latency between deployment regions?",
-    answer: `## Inter-Region Latency Report
+    answer: `## Inter-Region Latency (control plane)
 
-### Region-to-Region Round-Trip Times (P50 / P95)
-| Source | Destination | P50 Latency | P95 Latency | Status |
-|--------|-------------|-------------|-------------|--------|
-| us-east-1 | eu-west-1 | 82ms | 104ms | ✅ Normal |
-| us-east-1 | ap-southeast-3 | 178ms | 213ms | ✅ Normal |
-| eu-west-1 | ap-southeast-3 | 156ms | 189ms | ✅ Normal |
-| us-east-1 | us-east-1 | 0.8ms | 1.2ms | ✅ Intra-region |
-| eu-west-1 | eu-west-1 | 0.6ms | 0.9ms | ✅ Intra-region |
-| ap-southeast-3 | ap-southeast-3 | 0.7ms | 1.1ms | ✅ Intra-region |
+| From → To | RTT |
+|---|---|
+| us-east-1 → eu-west-1 | 78 ms |
+| us-east-1 → ap-southeast-3 | 211 ms |
+| eu-west-1 → ap-southeast-3 | 165 ms |
 
-### Latency Impact on Cross-Region Features
-| Feature | Affected Regions | Latency Added | Mitigation |
-|---------|-----------------|---------------|------------|
-| Global billing sync | All → us-east-1 | +82–178ms | Async job queue |
-| Aggregated analytics | All → us-east-1 | +82–178ms | Batch processing |
-| Health check polling | All → us-east-1 | +82–178ms | Local health agent |
-| User auth (SSO) | All → us-east-1 | +82–178ms | Regional JWT cache |
-
-### Historical Trend (Last 7 Days)
-| Region Pair | Avg Latency | Max Spike | SLA Threshold |
-|-------------|-------------|-----------|---------------|
-| us-east-1 ↔ eu-west-1 | 83ms | 142ms | 250ms ✅ |
-| us-east-1 ↔ ap-southeast-3 | 181ms | 247ms | 300ms ✅ |
-| eu-west-1 ↔ ap-southeast-3 | 158ms | 209ms | 300ms ✅ |
-
-### Summary
-All inter-region latencies are within SLA thresholds. Cross-region features use async patterns to avoid blocking user-facing requests.`,
+This is control-plane replication latency (config + results sync), not the
+latency a monitor measures against its target. To measure a target's latency
+from multiple vantage points, assign the same monitor to more than one check
+region.`,
   },
   {
     question: "How do I set the default region for new organizations?",
-    answer: `## Setting the Default Region
+    answer: `## Default Region
 
-### Current Default Region Configuration
-| Setting | Value | Scope |
-|---------|-------|-------|
-| Global default region | us-east-1 | Platform-wide |
-| Fallback when region unspecified | us-east-1 | API & UI |
-| Region auto-detection | Enabled (GeoIP) | New org signup |
-
-### Update Default Region via API
 \`\`\`bash
-# Update platform-wide default region
-curl -X PATCH https://api.telemetryflow.id/api/v2/tenancy/settings \\
+curl -X PATCH https://app.telemetryflow.id/api/v2/tenancy/settings \\
   -H "Authorization: Bearer $TOKEN" \\
-  -d '{
-    "defaultRegionId": "eu-west-1",
-    "regionAutoDetect": true,
-    "geoIpFallback": "us-east-1"
-  }'
+  -d '{ "defaultRegionId": "us-east-1" }'
 \`\`\`
 
-### Region Auto-Detection Logic
-\`\`\`
-1. GeoIP lookup on signup IP address
-2. Map IP country → nearest region:
-   EU countries      → eu-west-1
-   APAC countries    → ap-southeast-3
-   All others        → us-east-1 (default)
-3. Present detected region to user with option to override
-4. Store confirmed region on organization record
-\`\`\`
-
-### Override Region per Organization
-\`\`\`bash
-curl -X PATCH https://api.telemetryflow.id/api/v2/tenancy/organizations/{orgId} \\
-  -H "Authorization: Bearer $TOKEN" \\
-  -d '{ "regionId": "ap-southeast-3" }'
-\`\`\`
-
-### Notes
-- Region cannot be changed after the first tenant is created without a full migration
-- Compliance teams should review region selection for GDPR/data residency requirements`,
+New organizations (and their monitors) are created in this region unless the
+caller specifies another. Pick the region closest to most of your monitored
+targets for the most representative check latency.`,
   },
   {
     question: "What are the region-specific resource quotas and limits?",
-    answer: `## Region Resource Quotas & Limits
+    answer: `## Region Quotas
 
-### Infrastructure Limits per Region
-| Resource | us-east-1 | eu-west-1 | ap-southeast-3 |
-|---------|-----------|-----------|----------------|
-| Max ingestion rate | 300K events/s | 300K events/s | 300K events/s |
-| Max ClickHouse storage | 10 TB | 10 TB | 5 TB |
-| Max organizations | 500 | 200 | 200 |
-| Max concurrent connections | 50,000 | 50,000 | 50,000 |
-| BullMQ queue concurrency | 20 workers | 20 workers | 10 workers |
+| Region | Max Monitors | Max Checks/min | Max Status Pages | Max Alert Rules |
+|---|---|---|---|---|
+| us-east-1 | 1,000 | 400 | 50 | 500 |
+| eu-west-1 | 750 | 300 | 40 | 400 |
+| ap-southeast-3 | 500 | 200 | 25 | 250 |
 
-### Current Utilization vs Limits
-| Region | Organizations | Ingestion Used | Storage Used | Connections |
-|--------|--------------|---------------|--------------|-------------|
-| us-east-1 | 2 / 500 | 180K/s (60%) | 1.8 TB (18%) | 1,234 |
-| eu-west-1 | 1 / 200 | 82K/s (27%) | 890 GB (9%) | 456 |
-| ap-southeast-3 | 1 / 200 | 97K/s (32%) | 1.1 TB (22%) | 678 |
-
-### Per-Organization Quota Caps by Region
-| Region | Max Orgs on Professional | Max Orgs on Enterprise | Notes |
-|--------|-------------------------|----------------------|-------|
-| us-east-1 | Unlimited | Unlimited | Primary region |
-| eu-west-1 | 100 | 50 | GDPR-compliant only |
-| ap-southeast-3 | 100 | 50 | APAC data residency |
-
-### Planned Capacity Expansions
-| Region | Expansion | ETA | Trigger |
-|--------|-----------|-----|---------|
-| us-east-1 | +2 CH nodes | Q2 2026 | CPU > 70% |
-| ap-southeast-3 | +5 TB storage | Q3 2026 | Storage > 50% |`,
+Region quotas cap the aggregate across all organizations pinned to that region.
+Organization and workspace quotas are carved out of these. Raise a region's cap
+by adding check nodes.`,
   },
   {
     question: "How is failover configured between regions?",
-    answer: `## Region Failover Configuration
+    answer: `## Region Failover
 
-### Failover Architecture
 \`\`\`
-Primary Region (us-east-1)
-       │
-       ├── Active health check every 30s
-       │
-       ▼ (if health check fails × 3)
-Failover Logic (Control Plane)
-       │
-       ├── DNS cutover to standby region
-       ├── BullMQ queue drain to target
-       └── Alert ops team via PagerDuty
+Primary: us-east-1  ──(node pool unhealthy)──►  Failover: us-west-2
 \`\`\`
 
-### Failover Policies per Region
-| Source Region | Failover Target | RPO | RTO | Mode |
-|--------------|----------------|-----|-----|------|
-| us-east-1 | eu-west-1 | 5 min | 15 min | Manual approval |
-| eu-west-1 | us-east-1 | 5 min | 15 min | Manual approval |
-| ap-southeast-3 | us-east-1 | 5 min | 20 min | Manual approval |
+| Setting | Value |
+|---|---|
+| Health check | check-node heartbeat every 15s |
+| Trigger | > 50% of nodes unreachable for 60s |
+| Action | pending probes re-dispatched to failover region |
+| Results | written to primary store once it recovers |
 
-### Configure Failover Settings
-\`\`\`bash
-curl -X PATCH https://api.telemetryflow.id/api/v2/tenancy/regions/us-east-1/failover \\
-  -H "Authorization: Bearer $TOKEN" \\
-  -d '{
-    "enabled": true,
-    "targetRegionId": "eu-west-1",
-    "healthCheckIntervalSeconds": 30,
-    "failureThreshold": 3,
-    "mode": "manual",
-    "notifyChannels": ["pagerduty", "slack"]
-  }'
-\`\`\`
-
-### Current Failover Status
-| Region | Failover Enabled | Target | Last Test | Status |
-|--------|-----------------|--------|-----------|--------|
-| us-east-1 | ✅ Yes | eu-west-1 | 14 days ago | ✅ Passed |
-| eu-west-1 | ✅ Yes | us-east-1 | 14 days ago | ✅ Passed |
-| ap-southeast-3 | ✅ Yes | us-east-1 | 30 days ago | ⚠️ Overdue test |
-
-### Recommendation
-⚠️ Schedule a failover drill for **ap-southeast-3** — last test was 30 days ago (threshold: 21 days).`,
+Monitors keep running during a region outage — probes just originate from the
+failover node pool. Status pages stay served. No monitor config is lost.`,
   },
   {
     question: "What are the region quota limits and how do I adjust them?",
-    answer: `## Region Quota Limits
+    answer: `## Adjust Region Quotas
 
-### Platform-Level Region Quotas
-| Quota | us-east-1 | eu-west-1 | ap-southeast-3 | Adjustable |
-|-------|-----------|-----------|----------------|-----------|
-| Max organizations | 500 | 200 | 200 | ✅ Admin only |
-| Max workspaces per region | 2,500 | 1,000 | 1,000 | ✅ Admin only |
-| Max tenants per region | 10,000 | 5,000 | 5,000 | ✅ Admin only |
-| Max API keys per region | 50,000 | 20,000 | 20,000 | ✅ Admin only |
-| Max ingestion rate (all orgs) | 300K/s | 300K/s | 300K/s | ❌ Hardware |
-
-### Current Region Quota Usage
-| Region | Orgs | Workspaces | Tenants | API Keys |
-|--------|------|------------|---------|---------|
-| us-east-1 | 2 / 500 | 7 / 2,500 | 8 / 10,000 | 13 / 50,000 |
-| eu-west-1 | 1 / 200 | 1 / 1,000 | 1 / 5,000 | 2 / 20,000 |
-| ap-southeast-3 | 1 / 200 | 1 / 1,000 | 1 / 5,000 | 1 / 20,000 |
-
-### Adjust Region Quotas via API
 \`\`\`bash
-curl -X PATCH https://api.telemetryflow.id/api/v2/tenancy/regions/eu-west-1/quotas \\
+curl -X PATCH https://app.telemetryflow.id/api/v2/tenancy/regions/us-east-1/quota \\
   -H "Authorization: Bearer $TOKEN" \\
-  -d '{
-    "maxOrganizations": 300,
-    "maxWorkspaces": 1500,
-    "maxTenants": 7500,
-    "maxApiKeys": 30000
-  }'
+  -d '{ "maxMonitors": 1500, "maxChecksPerMinute": 600, "maxStatusPages": 75 }'
 \`\`\`
 
-### Notes
-- All quota adjustments are logged to the audit trail
-- Hardware-bound limits (ingestion rate, storage) require infrastructure changes
-- Quota changes take effect immediately with no downtime`,
+Increasing \`maxChecksPerMinute\` usually requires more **check nodes** in the
+region (see capacity). Decreasing a quota below current usage is rejected —
+reduce monitors or widen intervals first.`,
   },
   {
-    question: "How do I fetch region metrics and health data via API?",
-    answer: `## Region Metrics & Health API
+    question: "How do I fetch region health and check-node data via API?",
+    answer: `## Region Health API
 
-### Available Region Endpoints
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| \`/api/v2/tenancy/regions\` | GET | List all regions with status |
-| \`/api/v2/tenancy/regions/{id}\` | GET | Single region details |
-| \`/api/v2/tenancy/regions/{id}/health\` | GET | Health check results |
-| \`/api/v2/tenancy/regions/{id}/metrics\` | GET | Ingestion & resource metrics |
-| \`/api/v2/tenancy/regions/{id}/capacity\` | GET | Capacity utilization |
-
-### List All Regions
 \`\`\`bash
-curl https://api.telemetryflow.id/api/v2/tenancy/regions \\
+curl https://app.telemetryflow.id/api/v2/tenancy/regions/us-east-1/health \\
   -H "Authorization: Bearer $TOKEN"
 \`\`\`
 
-### Sample Response
 \`\`\`json
-[
-  {
-    "id": "us-east-1",
-    "name": "US East",
-    "status": "healthy",
-    "ingestionRatePerSec": 180432,
-    "storageTB": 1.8,
-    "cpuUsagePct": 62,
-    "memoryUsagePct": 71,
-    "organizations": 2,
-    "tenants": 8,
-    "uptime99d": 99.98
-  }
-]
+{
+  "regionId": "us-east-1",
+  "status": "healthy",
+  "checkNodes": { "total": 4, "healthy": 4 },
+  "checksPerMinute": 158,
+  "capacityPerMinute": 400,
+  "p95ProbeLatencyMs": 142
+}
 \`\`\`
 
-### Fetch Region Health Details
-\`\`\`bash
-curl https://api.telemetryflow.id/api/v2/tenancy/regions/us-east-1/health \\
-  -H "Authorization: Bearer $TOKEN"
-\`\`\`
-
-### Health Response Fields
-| Field | Type | Description |
-|-------|------|-------------|
-| \`clickhouseStatus\` | string | healthy / degraded / down |
-| \`postgresStatus\` | string | healthy / degraded / down |
-| \`redisStatus\` | string | healthy / degraded / down |
-| \`queueBacklog\` | number | Pending BullMQ jobs |
-| \`lastCheckedAt\` | ISO 8601 | Timestamp of last health probe |`,
+Returns check-node counts, current check throughput, capacity headroom and probe
+latency — the signals you need to decide whether to scale the region.`,
   },
   {
     question: "How are tenants distributed across regions?",
-    answer: `## Multi-Region Tenant Distribution
+    answer: `## Tenant Distribution
 
-### Tenant Count by Region
-| Region | Organizations | Workspaces | Tenants | % of Total |
-|--------|--------------|------------|---------|-----------|
-| us-east-1 | 2 | 5 | 6 | 75% |
-| eu-west-1 | 1 | 1 | 1 | 12.5% |
-| ap-southeast-3 | 1 | 1 | 1 | 12.5% |
+| Region | Tenants | Monitors | Status Pages |
+|---|---|---|---|
+| us-east-1 | prod-main, prod-staging, dev-team-alpha, qa-automation, cn-prod, cn-sandbox | 79 | 5 |
+| eu-west-1 | et-prod-eu | 27 | 2 |
+| ap-southeast-3 | ap-prod | 19 | 1 |
 
-### Tenant-to-Region Mapping
-| Tenant | Region | Organization | Residency Requirement |
-|--------|--------|-------------|----------------------|
-| prod-main | us-east-1 | TelemetriData | US only |
-| prod-staging | us-east-1 | TelemetriData | US only |
-| dev-team-alpha | us-east-1 | TelemetriData | US only |
-| qa-automation | us-east-1 | TelemetriData | US only |
-| cn-prod | us-east-1 | CloudNative | US only |
-| cn-sandbox | us-east-1 | CloudNative | US only |
-| et-prod-eu | eu-west-1 | EuroTech | EU (GDPR) |
-| ap-prod | ap-southeast-3 | AsiaPacific | APAC |
-
-### Ingestion Load Distribution
-| Region | Ingestion Share | Dominant Tenant |
-|--------|----------------|-----------------|
-| us-east-1 | 68% of total | prod-main (24%) |
-| ap-southeast-3 | 18% of total | ap-prod (18%) |
-| eu-west-1 | 14% of total | et-prod-eu (14%) |
-
-### Growth Projections (Next 6 Months)
-| Region | Current Tenants | Projected Tenants | New Orgs Expected |
-|--------|----------------|-------------------|-------------------|
-| us-east-1 | 6 | 9 | 1–2 |
-| eu-west-1 | 1 | 3 | 1 |
-| ap-southeast-3 | 1 | 2 | 0–1 |`,
+us-east-1 is the busiest pool. If probe latency there climbs, rebalance by
+migrating a tenant to a nearer region (see tenant migration) or add check nodes.`,
   },
 ];
 
 export const TENANCY_REGIONS_CONVERSATION_TITLES: string[] = [
-  "Region list and status",
-  "Provision new region",
-  "Region capacity report",
-  "Inter-region latency analysis",
-  "Default region configuration",
+  "Check regions and status",
+  "Provision a new region",
+  "Region capacity and health",
+  "Inter-region latency",
+  "Default region for new orgs",
   "Region resource quotas",
-  "Failover region setup",
-  "Region quota limits and adjustments",
-  "Region metrics API reference",
-  "Multi-region tenant distribution",
+  "Region failover configuration",
+  "Adjust region quotas",
+  "Region health via API",
+  "Tenant distribution across regions",
 ];
-
-// ==================== TENANCY ORGANIZATIONS SUB-CONTEXT ====================
 
 export const TENANCY_ORGANIZATIONS_MOCK_DATA: MockQA[] = [
   {
     question: "Show all organizations and their subscription plan",
-    answer: `## Organization Overview
+    answer: `## Organizations & Plans
 
-### Active Organizations
-| Organization | Slug | Region | Plan | Users | Workspaces | Status |
-|-------------|------|--------|------|-------|-----------|--------|
-| TelemetriData Inc. | devopscorner | us-east-1 | Enterprise | 28 | 3 | ✅ Active |
-| CloudNative Ltd. | cloudnative | us-east-1 | Professional | 12 | 2 | ✅ Active |
-| EuroTech GmbH | eurotech | eu-west-1 | Professional | 8 | 1 | ✅ Active |
-| AsiaPacific Corp. | asiapacific | ap-southeast-3 | Professional | 5 | 1 | ✅ Active |
+| Organization | Plan | Monitors | Status Pages | Members | Region |
+|---|---|---|---|---|---|
+| TelemetriData Inc. | Business | 60 | 4 | 18 | us-east-1 |
+| CloudNative Ltd. | Team | 31 | 2 | 9 | us-east-1 |
+| EuroTech GmbH | Team | 27 | 2 | 7 | eu-west-1 |
+| AsiaPacific Corp. | Starter | 19 | 1 | 4 | ap-southeast-3 |
 
-### Plan Distribution
-| Plan | Organizations | Monthly Revenue |
-|------|--------------|----------------|
-| Enterprise | 1 | $3,733 |
-| Professional | 3 | $2,976 |
-| Starter | 0 | — |
-
-### Quota Usage by Organization
-| Organization | Metrics | Logs | Traces | Storage | Status |
-|-------------|---------|------|--------|---------|--------|
-| TelemetriData | 75K/min (94%) | 18K/min | 5.2K/min | 512 GB | ⚠️ Near limit |
-| CloudNative | 36K/min (72%) | 9.4K/min | 2.5K/min | 183 GB | ✅ OK |
-| EuroTech | 23K/min (46%) | 6.8K/min | 1.9K/min | 145 GB | ✅ OK |
-| AsiaPacific | 19K/min (38%) | 5.7K/min | 1.6K/min | 112 GB | ✅ OK |
-
-### Action Required
-⚠️ **TelemetriData** metrics ingestion at 94% quota. Recommend plan upgrade or cardinality reduction.`,
+The plan sets the quota ceiling for monitors, status pages, alert rules and
+members. Upgrade to raise limits.`,
   },
   {
     question: "How do I create and configure a new organization?",
-    answer: `## Creating a New Organization
+    answer: `## Create & Configure an Organization
 
-### Via UI
-1. Navigate to **Tenancy → Organizations**
-2. Click **Create Organization**
-3. Fill in: Name, Slug, Region, Plan
-4. Configure billing contact
-5. Set default quotas
-6. Click **Create**
-
-### Via API
 \`\`\`bash
-curl -X POST https://api.telemetryflow.id/api/v2/tenancy/organizations \\
+curl -X POST https://app.telemetryflow.id/api/v2/tenancy/organizations \\
   -H "Authorization: Bearer $TOKEN" \\
   -d '{
-    "name": "NewCorp Inc.",
-    "slug": "newcorp",
+    "name": "Acme Corp",
     "regionId": "us-east-1",
-    "plan": "professional",
-    "billing": {
-      "email": "billing@newcorp.com",
-      "contactName": "Finance Team"
-    },
-    "settings": {
-      "defaultRetentionDays": 30,
-      "maxWorkspaces": 5,
-      "maxUsersPerWorkspace": 25,
-      "ssoEnabled": false,
-      "enforceSSO": false,
-      "allowApiKeyCreation": true
-    }
+    "plan": "team",
+    "adminEmail": "administrator.telemetryflow@telemetryflow.id"
   }'
 \`\`\`
 
-### Default Quotas by Plan
-| Plan | Metrics/min | Logs/min | Traces/min | Storage | Users | Workspaces |
-|------|------------|---------|-----------|---------|-------|-----------|
-| Starter | 10K | 5K | 2K | 50 GB | 5 | 1 |
-| Professional | 50K | 20K | 10K | 500 GB | 25 | 5 |
-| Enterprise | Custom | Custom | Custom | Custom | Unlimited | Unlimited |
-
-### Post-Creation Steps
-1. Create at least one **Workspace**
-2. Create at least one **Tenant** in the workspace
-3. Generate an **API Key** for ingestion
-4. Invite the **Org Admin** user`,
+Then: invite members with org-scoped roles, create a Production workspace, and
+add your first monitors + a public status page. SSO and data residency are
+configured per organization afterwards.`,
   },
   {
     question: "Which organizations are approaching their quota limits?",
-    answer: `## Quota Limit Analysis
+    answer: `## Quota Pressure
 
-### Organizations Near Limits
-| Organization | Metric | Current | Limit | Usage | ETA to Exceed |
-|-------------|--------|---------|-------|-------|---------------|
-| TelemetriData | Metrics/min | 75,234 | 80,000 | 94% | ⚠️ ~1 week |
-| TelemetriData | Storage | 512 GB | 600 GB | 85% | ⚠️ ~2 weeks |
-| CloudNative | Metrics/min | 36,123 | 50,000 | 72% | ✅ ~4 weeks |
+| Organization | Metric | Used / Max | % |
+|---|---|---|---|
+| TelemetriData Inc. | Monitors | 60 / 70 | ⚠️ 86% |
+| TelemetriData Inc. | Alert Rules | 44 / 50 | ⚠️ 88% |
+| CloudNative Ltd. | Status Pages | 2 / 5 | 40% |
 
-### Recommendations
-| Organization | Action | Impact | Priority |
-|-------------|--------|--------|----------|
-| TelemetriData | Upgrade to Enterprise | Removes all limits | 🔴 Urgent |
-| TelemetriData | Enable metric cardinality reduction | -20% metrics | ⚠️ Medium |
-| TelemetriData | Increase storage quota | +200 GB | ⚠️ Medium |
-| CloudNative | Monitor monthly growth trend | Preventive | ℹ️ Low |
-
-### Growth Trend (Last 30 Days)
-| Organization | Metrics Growth | Logs Growth | Storage Growth |
-|-------------|---------------|------------|---------------|
-| TelemetriData | +12%/month | +8%/month | +15%/month |
-| CloudNative | +5%/month | +3%/month | +7%/month |
-| EuroTech | +9%/month | +6%/month | +11%/month |`,
+⚠️ **TelemetriData Inc.** is near its monitor and alert-rule ceilings. Either
+upgrade the plan or retire stale monitors (3 monitors have been paused > 30
+days). Nothing else is close to a limit.`,
   },
   {
     question: "Show me the organization hierarchy and nested workspaces",
-    answer: `## Organization Hierarchy
+    answer: `## Org → Workspace → Monitors
 
-### Full Hierarchy Tree
 \`\`\`
-TelemetriData Inc. (Enterprise)
-├── Workspace: Production       [prod] — 14 users, 2 tenants
-├── Workspace: Development      [dev]  —  7 users, 1 tenant
-└── Workspace: QA               [qa]   —  7 users, 1 tenant
-
-CloudNative Ltd. (Professional)
-├── Workspace: Production       [prod] —  8 users, 1 tenant
-└── Workspace: Sandbox          [sbx]  —  3 users, 1 tenant
-
-EuroTech GmbH (Professional)
-└── Workspace: Production       [prod] —  8 users, 1 tenant
-
-AsiaPacific Corp. (Professional)
-└── Workspace: Production       [prod] —  5 users, 1 tenant
+TelemetriData Inc.
+├── Workspace: Production   → 42 monitors · 3 status pages
+├── Workspace: Development  → 12 monitors · 1 status page
+└── Workspace: QA           →  6 monitors · 0 status pages
 \`\`\`
 
-### Hierarchy Summary
-| Organization | Plan | Workspaces | Tenants | Users | Region |
-|-------------|------|-----------|---------|-------|--------|
-| TelemetriData Inc. | Enterprise | 3 | 4 | 28 | us-east-1 |
-| CloudNative Ltd. | Professional | 2 | 2 | 12 | us-east-1 |
-| EuroTech GmbH | Professional | 1 | 1 | 8 | eu-west-1 |
-| AsiaPacific Corp. | Professional | 1 | 1 | 5 | ap-southeast-3 |
-
-### Depth Limits by Plan
-| Plan | Max Workspace Depth | Max Tenants per Workspace | Max Workspaces |
-|------|--------------------|-----------------------------|----------------|
-| Starter | 1 | 2 | 1 |
-| Professional | 1 | 5 | 5 |
-| Enterprise | 1 | Unlimited | Unlimited |`,
+Workspaces partition an org's monitors and status pages by environment or team.
+RBAC can scope a Developer to a single workspace so they only manage that
+environment's monitors.`,
   },
   {
     question: "What are the usage metrics per organization this month?",
-    answer: `## Organization Usage Metrics — Current Month
+    answer: `## Monthly Usage
 
-### Ingestion Volume (Month to Date)
-| Organization | Metrics Ingested | Logs Ingested | Traces Ingested | Total Events |
-|-------------|-----------------|--------------|----------------|-------------|
-| TelemetriData | 3.24 billion | 776 million | 224 million | 4.24 billion |
-| CloudNative | 1.56 billion | 405 million | 108 million | 2.07 billion |
-| EuroTech | 993 million | 293 million | 82 million | 1.37 billion |
-| AsiaPacific | 815 million | 245 million | 67 million | 1.13 billion |
+| Organization | Checks Run | Avg Uptime | Incidents | SSL Monitors | Status-Page Views |
+|---|---|---|---|---|---|
+| TelemetriData Inc. | 5.2M | 99.95% | 3 | 38 | 12,400 |
+| CloudNative Ltd. | 2.7M | 99.90% | 2 | 19 | 3,100 |
+| EuroTech GmbH | 2.3M | 99.97% | 1 | 15 | 2,050 |
+| AsiaPacific Corp. | 1.6M | 99.88% | 4 | 9 | 870 |
 
-### Storage Growth This Month
-| Organization | Start of Month | Current | Growth | Rate |
-|-------------|---------------|---------|--------|------|
-| TelemetriData | 445 GB | 512 GB | +67 GB | +15%/mo |
-| CloudNative | 171 GB | 183 GB | +12 GB | +7%/mo |
-| EuroTech | 131 GB | 145 GB | +14 GB | +11%/mo |
-| AsiaPacific | 105 GB | 112 GB | +7 GB | +7%/mo |
-
-### Active Users This Month
-| Organization | Total Users | Active (30d) | Active Rate | Avg Sessions/User |
-|-------------|------------|-------------|-------------|------------------|
-| TelemetriData | 28 | 26 | 93% | 18.4 |
-| CloudNative | 12 | 11 | 92% | 12.7 |
-| EuroTech | 8 | 8 | 100% | 22.1 |
-| AsiaPacific | 5 | 4 | 80% | 9.8 |
-
-### API Request Volume
-| Organization | API Calls (MTD) | Avg Latency | Error Rate |
-|-------------|----------------|-------------|------------|
-| TelemetriData | 2.1 million | 48ms | 0.03% |
-| CloudNative | 890K | 42ms | 0.01% |
-| EuroTech | 560K | 38ms | 0.00% |
-| AsiaPacific | 430K | 52ms | 0.02% |`,
+"Usage" here is **checks run** and resulting availability — the product's unit of
+work. AsiaPacific Corp.'s 4 incidents are worth a look (mostly SSL near-expiry
+warnings).`,
   },
   {
     question: "How do I configure SSO for an organization?",
-    answer: `## Organization SSO Configuration
+    answer: `## Configure SSO
 
-### Supported SSO Providers
-| Provider | Protocol | Status |
-|---------|----------|--------|
-| Okta | SAML 2.0 / OIDC | ✅ Supported |
-| Azure AD | SAML 2.0 / OIDC | ✅ Supported |
-| Google Workspace | OIDC | ✅ Supported |
-| Auth0 | OIDC | ✅ Supported |
-| Custom SAML | SAML 2.0 | ✅ Supported |
-
-### Enable SSO via API
 \`\`\`bash
-curl -X PATCH https://api.telemetryflow.id/api/v2/tenancy/organizations/{orgId}/sso \\
+curl -X PUT https://app.telemetryflow.id/api/v2/tenancy/organizations/org-td/sso \\
   -H "Authorization: Bearer $TOKEN" \\
   -d '{
-    "provider": "okta",
-    "protocol": "saml",
-    "entityId": "https://sso.okta.com/app/exampleapp",
-    "ssoUrl": "https://yourorg.okta.com/app/exampleapp/sso/saml",
-    "certificate": "-----BEGIN CERTIFICATE-----\\n...\\n-----END CERTIFICATE-----",
-    "enforceSSO": true,
-    "autoProvisionUsers": true,
-    "defaultRole": "member"
+    "provider": "oidc",
+    "issuer": "https://login.telemetridata.com",
+    "clientId": "...",
+    "defaultRole": "viewer"
   }'
 \`\`\`
 
-### SSO Configuration Per Organization
-| Organization | SSO Provider | Protocol | Enforced | Auto-Provision |
-|-------------|-------------|----------|----------|---------------|
-| TelemetriData | Okta | SAML 2.0 | ✅ Yes | ✅ Yes |
-| CloudNative | Azure AD | OIDC | ❌ No | ✅ Yes |
-| EuroTech | — | — | ❌ Disabled | — |
-| AsiaPacific | — | — | ❌ Disabled | — |
-
-### Enforce SSO (Block Password Login)
-\`\`\`bash
-curl -X PATCH https://api.telemetryflow.id/api/v2/tenancy/organizations/{orgId} \\
-  -H "Authorization: Bearer $TOKEN" \\
-  -d '{ "settings": { "enforceSSO": true } }'
-\`\`\`
-
-> **Note:** When SSO is enforced, existing password-based users will be required to re-authenticate via SSO on next login.`,
+SSO users land with a default org-scoped role (e.g. Viewer) and can be elevated
+per the 5-tier RBAC model. Supported: OIDC, SAML, Google, GitHub, Microsoft.
+Members signing in via SSO are auto-provisioned into this organization only.`,
   },
   {
     question: "What are the contact details and admin users for each organization?",
-    answer: `## Organization Admin Contacts
+    answer: `## Org Admins & Contacts
 
-### Primary Contacts
-| Organization | Admin Name | Admin Email | Billing Email | Phone |
-|-------------|-----------|-------------|--------------|-------|
-| TelemetriData Inc. | Alex Chen | alex.chen@telemetridata.id | billing@telemetridata.id | +1-415-555-0101 |
-| CloudNative Ltd. | Sarah Park | sarah.park@cloudnative.co | finance@cloudnative.co | +1-628-555-0189 |
-| EuroTech GmbH | Markus Weber | m.weber@eurotech.de | rechnungen@eurotech.de | +49-30-555-0234 |
-| AsiaPacific Corp. | Kenji Tanaka | k.tanaka@asiapacific.co | billing@asiapacific.co | +65-6555-0312 |
+| Organization | Primary Admin | Email | Members |
+|---|---|---|---|
+| TelemetriData Inc. | priya.sharma | administrator.telemetryflow@telemetryflow.id | 18 |
+| CloudNative Ltd. | james.lee | admin@cloudnative.example | 9 |
+| EuroTech GmbH | anna.weber | admin@eurotech.example | 7 |
+| AsiaPacific Corp. | kenji.tan | admin@asiapacific.example | 4 |
 
-### Org Admins by Organization
-| Organization | User | Role | Last Login |
-|-------------|------|------|-----------|
-| TelemetriData | alex.chen@telemetridata.id | Org Admin | 2 hours ago |
-| TelemetriData | priya.sharma@telemetridata.id | Org Admin | 1 day ago |
-| CloudNative | sarah.park@cloudnative.co | Org Admin | 4 hours ago |
-| EuroTech | m.weber@eurotech.de | Org Admin | 3 hours ago |
-| AsiaPacific | k.tanaka@asiapacific.co | Org Admin | 6 hours ago |
-
-### Update Billing Contact
-\`\`\`bash
-curl -X PATCH https://api.telemetryflow.id/api/v2/tenancy/organizations/{orgId} \\
-  -H "Authorization: Bearer $TOKEN" \\
-  -d '{
-    "billing": {
-      "contactName": "Finance Team",
-      "email": "new-billing@example.com",
-      "phone": "+1-415-555-9999"
-    }
-  }'
-\`\`\``,
+Admins receive incident and SSL-expiry escalations for their org's monitors and
+own the status-page incident communications.`,
   },
   {
     question: "What is the billing summary for each organization?",
-    answer: `## Organization Billing Summary
+    answer: `## Billing Summary
 
-### Current Month Charges
-| Organization | Plan | Base Fee | Overage | Credits | Total Due |
-|-------------|------|---------|---------|---------|----------|
-| TelemetriData | Enterprise | $2,499 | $1,234 | $0 | $3,733 |
-| CloudNative | Professional | $499 | $456 | -$50 | $905 |
-| EuroTech | Professional | $499 | $678 | $0 | $1,177 |
-| AsiaPacific | Professional | $499 | $345 | $0 | $844 |
+| Organization | Plan | Monitors | Status Pages | Checks/mo | Monthly |
+|---|---|---|---|---|---|
+| TelemetriData Inc. | Business | 60 | 4 | 5.2M | $149 |
+| CloudNative Ltd. | Team | 31 | 2 | 2.7M | $79 |
+| EuroTech GmbH | Team | 27 | 2 | 2.3M | $79 |
+| AsiaPacific Corp. | Starter | 19 | 1 | 1.6M | $29 |
 
-### Overage Breakdown (TelemetriData)
-| Resource | Usage | Included | Overage Units | Rate | Charge |
-|---------|-------|----------|--------------|------|--------|
-| Metrics | 3.24B | 2.88B | 360M | $0.10/1K | $360 |
-| Storage | 512 GB | 500 GB | 12 GB | $0.50/GB | $6 |
-| Logs | 776M | 720M | 56M | $0.15/1K | $840 |
-| Traces | 224M | 216M | 8M | $0.20/1K | $28 |
-
-### Payment Method on File
-| Organization | Payment Method | Card Last 4 | Next Invoice Date |
-|-------------|---------------|------------|-----------------|
-| TelemetriData | Stripe (card) | 4242 | Mar 1, 2026 |
-| CloudNative | Stripe (card) | 1234 | Mar 1, 2026 |
-| EuroTech | SEPA Debit | DE89 ***4567 | Mar 1, 2026 |
-| AsiaPacific | Stripe (card) | 5678 | Mar 1, 2026 |
-
-### Invoice History (Last 3 Months)
-| Month | TelemetriData | CloudNative | EuroTech | AsiaPacific |
-|-------|-------------|------------|---------|------------|
-| Feb 2026 | $3,411 | $855 | $1,022 | $789 |
-| Jan 2026 | $3,188 | $799 | $934 | $756 |
-| Dec 2025 | $2,990 | $731 | $867 | $721 |`,
+Line items: base plan + monitors over the included count + extra status pages.
+Check volume within the plan is included; very high-frequency monitors can push
+you into the next tier.`,
   },
   {
     question: "How do I configure data residency settings for an organization?",
-    answer: `## Organization Data Residency Settings
+    answer: `## Data Residency
 
-### Current Data Residency Configuration
-| Organization | Home Region | Data Stays In | CDN Scope | GDPR Mode |
-|-------------|------------|--------------|-----------|-----------|
-| TelemetriData | us-east-1 | US only | Global | ❌ Off |
-| CloudNative | us-east-1 | US only | Global | ❌ Off |
-| EuroTech | eu-west-1 | EU only | EU-only | ✅ On |
-| AsiaPacific | ap-southeast-3 | APAC only | APAC-only | ❌ Off |
-
-### Configure Data Residency
 \`\`\`bash
-curl -X PATCH https://api.telemetryflow.id/api/v2/tenancy/organizations/{orgId}/residency \\
+curl -X PATCH https://app.telemetryflow.id/api/v2/tenancy/organizations/org-eu/residency \\
   -H "Authorization: Bearer $TOKEN" \\
-  -d '{
-    "dataResidency": {
-      "primaryRegion": "eu-west-1",
-      "allowCrossRegionAnalytics": false,
-      "gdprMode": true,
-      "cdnScope": "eu-only",
-      "backupRegion": null,
-      "encryptionKey": "customer-managed"
-    }
-  }'
+  -d '{ "homeRegionId": "eu-west-1", "pinChecks": true }'
 \`\`\`
 
-### Data Residency Rules
-| Rule | EU (GDPR) | US | APAC |
-|------|-----------|-----|------|
-| Telemetry stays in region | ✅ Enforced | ✅ Enforced | ✅ Enforced |
-| Billing data can leave region | ✅ Allowed | ✅ Allowed | ✅ Allowed |
-| Aggregated (anonymous) analytics | ✅ Allowed | ✅ Allowed | ✅ Allowed |
-| PII in audit logs stays in region | ✅ Enforced | ✅ Enforced | ✅ Enforced |
-| CDN edge caching of responses | ⚠️ EU-only CDN | Global CDN | APAC CDN |
-
-### Customer-Managed Encryption Keys (CMEK)
-| Organization | CMEK Enabled | Key Provider | Key Rotation |
-|-------------|-------------|-------------|-------------|
-| TelemetriData | ❌ No | — | — |
-| EuroTech | ✅ Yes | AWS KMS | 90 days |
-| AsiaPacific | ❌ No | — | — |`,
+With \`pinChecks: true\`, all of the org's monitors probe from — and store results
+in — the EU region, satisfying GDPR data-locality. Existing monitors are
+re-pinned on the next schedule; status-page data follows the same home region.`,
   },
   {
     question: "How do I list all workspaces belonging to a specific organization?",
-    answer: `## Organization Workspace Listing
+    answer: `## List an Org's Workspaces
 
-### Fetch Workspaces for an Organization
 \`\`\`bash
-curl "https://api.telemetryflow.id/api/v2/tenancy/organizations/{orgId}/workspaces" \\
+curl https://app.telemetryflow.id/api/v2/tenancy/organizations/org-td/workspaces \\
   -H "Authorization: Bearer $TOKEN"
 \`\`\`
 
-### Sample Response
 \`\`\`json
 [
-  {
-    "id": "ws-prod-uuid",
-    "name": "Production",
-    "slug": "production",
-    "environment": "production",
-    "status": "active",
-    "users": 14,
-    "tenants": 2,
-    "metricsPerMin": 52345,
-    "storageGB": 345,
-    "quotaUsagePct": 87,
-    "createdAt": "2024-01-15T00:00:00Z"
-  }
+  { "id": "ws-prod", "name": "Production",  "monitors": 42, "statusPages": 3 },
+  { "id": "ws-dev",  "name": "Development", "monitors": 12, "statusPages": 1 },
+  { "id": "ws-qa",   "name": "QA",          "monitors": 6,  "statusPages": 0 }
 ]
 \`\`\`
 
-### TelemetriData Workspaces
-| Workspace | Env | Users | Tenants | Quota Usage | Status |
-|-----------|-----|-------|---------|------------|--------|
-| Production | production | 14 | 2 | 87% ⚠️ | ✅ Active |
-| Development | development | 7 | 1 | 28% | ✅ Active |
-| QA | staging | 7 | 1 | 18% | ✅ Active |
-
-### CloudNative Workspaces
-| Workspace | Env | Users | Tenants | Quota Usage | Status |
-|-----------|-----|-------|---------|------------|--------|
-| Production | production | 8 | 1 | 69% | ✅ Active |
-| Sandbox | sandbox | 3 | 1 | 3% | ✅ Active |
-
-### Filter by Environment
-\`\`\`bash
-# List only production workspaces
-curl "https://api.telemetryflow.id/api/v2/tenancy/organizations/{orgId}/workspaces?environment=production" \\
-  -H "Authorization: Bearer $TOKEN"
-\`\`\``,
+Each entry reports the monitor and status-page counts so you can see how an
+org's checks are distributed across environments.`,
   },
 ];
 
 export const TENANCY_ORGANIZATIONS_CONVERSATION_TITLES: string[] = [
-  "Organization list and plans",
-  "Create new organization",
-  "Quota limit analysis",
+  "Organizations and plans",
+  "Create and configure an organization",
+  "Organizations near quota limits",
   "Organization hierarchy and workspaces",
-  "Monthly usage metrics per organization",
-  "SSO configuration for organization",
-  "Organization admin contacts",
+  "Monthly usage per organization",
+  "Configure SSO for an organization",
+  "Organization admins and contacts",
   "Organization billing summary",
-  "Data residency configuration",
-  "List workspaces by organization",
+  "Organization data residency",
+  "List workspaces for an organization",
 ];
-
-// ==================== TENANCY WORKSPACES SUB-CONTEXT ====================
 
 export const TENANCY_WORKSPACES_MOCK_DATA: MockQA[] = [
   {
     question: "List all workspaces and their resource usage",
-    answer: `## Workspace Overview
+    answer: `## Workspaces & Usage
 
-### All Workspaces (7 Active)
-| Workspace | Organization | Environment | Users | Tenants | Status |
-|-----------|-------------|-------------|-------|---------|--------|
-| Production | TelemetriData | production | 14 | 2 | ✅ Active |
-| Development | TelemetriData | development | 7 | 1 | ✅ Active |
-| QA | TelemetriData | staging | 7 | 1 | ✅ Active |
-| Production | CloudNative | production | 8 | 1 | ✅ Active |
-| Sandbox | CloudNative | sandbox | 3 | 1 | ✅ Active |
-| Production | EuroTech | production | 8 | 1 | ✅ Active |
-| Production | AsiaPacific | production | 5 | 1 | ✅ Active |
+| Workspace | Organization | Monitors | Status Pages | Alert Rules | Avg Uptime |
+|---|---|---|---|---|---|
+| Production | TelemetriData Inc. | 42 | 3 | 28 | 99.96% |
+| Development | TelemetriData Inc. | 12 | 1 | 6 | 99.70% |
+| QA | TelemetriData Inc. | 6 | 0 | 3 | 99.40% |
+| Production | CloudNative Ltd. | 31 | 2 | 15 | 99.90% |
 
-### Resource Usage by Workspace
-| Workspace | Metrics/min | Logs/min | Storage | % of Quota |
-|-----------|------------|---------|---------|-----------|
-| TelemetriData/Production | 52,345 | 13,456 | 345 GB | 87% ⚠️ |
-| TelemetriData/Development | 14,234 | 3,890 | 89 GB | 28% |
-| CloudNative/Production | 34,567 | 8,901 | 178 GB | 69% |
-| EuroTech/Production | 23,456 | 6,789 | 145 GB | 55% |
-| AsiaPacific/Production | 18,901 | 5,678 | 112 GB | 42% |
-
-### Suspended Workspaces (1)
-| Workspace | Organization | Suspended On | Reason |
-|-----------|-------------|-------------|--------|
-| Old-Sandbox | CloudNative | 30d ago | Manual suspension — no active users |`,
+Production workspaces carry the strictest alert rules and the public status
+pages; QA/Dev run lighter monitoring at wider intervals.`,
   },
   {
     question: "How do I configure workspace quotas?",
-    answer: `## Workspace Quota Configuration
+    answer: `## Workspace Quotas
 
-### Via UI
-1. Navigate to **Tenancy → Workspaces**
-2. Click on a workspace → **Settings**
-3. Go to **Quotas** tab
-4. Adjust metric, log, trace, and storage limits
-5. Click **Save Quotas**
-
-### Via API
 \`\`\`bash
-curl -X PATCH https://api.telemetryflow.id/api/v2/tenancy/workspaces/{workspaceId}/quotas \\
+curl -X PATCH https://app.telemetryflow.id/api/v2/tenancy/workspaces/ws-prod/quota \\
   -H "Authorization: Bearer $TOKEN" \\
-  -d '{
-    "metricsPerMinute": 60000,
-    "logsPerMinute": 25000,
-    "tracesPerMinute": 12000,
-    "storageGB": 600,
-    "usersMax": 30,
-    "alertRulesMax": 100,
-    "dashboardsMax": 200
-  }'
+  -d '{ "maxMonitors": 60, "maxStatusPages": 5, "maxAlertRules": 40, "minCheckIntervalSec": 30 }'
 \`\`\`
 
-### Quota Enforcement Behavior
-| Quota Type | On Exceed | Grace Period |
-|-----------|-----------|-------------|
-| Metrics/min | Ingestion throttled | 5 minute buffer |
-| Logs/min | Ingestion throttled | 5 minute buffer |
-| Traces/min | Sampling increased | Immediate |
-| Storage | No new data retained past limit | 24-hour warning |
-| Users | Invitation blocked | None |
-
-### Recommended Quotas by Environment
-| Environment | Metrics | Logs | Traces | Storage |
-|-----------|---------|------|--------|---------|
-| Production | 70% of org quota | 70% | 70% | 70% |
-| Development | 20% of org quota | 20% | 20% | 20% |
-| QA/Staging | 10% of org quota | 10% | 10% | 10% |`,
+\`minCheckIntervalSec\` is the floor on how frequently a monitor in this workspace
+may probe — it caps checks/min indirectly. Workspace quotas must fit inside the
+parent organization's quota.`,
   },
   {
     question: "Show workspaces that are approaching quota limits",
-    answer: `## Workspace Quota Alert Report
+    answer: `## Workspace Quota Pressure
 
-### Near-Limit Workspaces
-| Workspace | Metric | Usage | Limit | ETA to Exceed |
-|-----------|--------|-------|-------|---------------|
-| TelemetriData/Production | Metrics/min | 52,345 (87%) | 60,000 | ⚠️ ~5 days |
-| TelemetriData/Production | Storage | 345 GB (86%) | 400 GB | ⚠️ ~7 days |
-| CloudNative/Production | Metrics/min | 34,567 (69%) | 50,000 | ✅ ~3 weeks |
+| Workspace | Metric | Used / Max | % |
+|---|---|---|---|
+| Production (TelemetriData) | Monitors | 42 / 50 | ⚠️ 84% |
+| Production (TelemetriData) | Alert Rules | 28 / 30 | ⚠️ 93% |
+| Production (CloudNative) | Monitors | 31 / 40 | 78% |
 
-### Recommended Actions
-| Workspace | Action | Priority |
-|-----------|--------|----------|
-| TelemetriData/Production | Increase quota or reduce cardinality | 🔴 Urgent |
-| TelemetriData/Production | Expand storage allocation | 🔴 Urgent |
-| CloudNative/Production | Monitor growth trend | ℹ️ Low |
-
-### Quick Relief Options for TelemetriData/Production
-1. **Increase workspace quota** (requires org quota headroom)
-2. **Enable metric aggregation** to reduce cardinality by ~30%
-3. **Archive traces >14 days** to free storage
-4. **Adjust sampling rate** for high-volume services
-
-> Note: TelemetriData org itself is also near its 80K limit. Workspace quota increase alone won't help unless the org quota is also raised.`,
+⚠️ TelemetriData's Production workspace is nearly out of alert-rule slots.
+Consolidate overlapping rules (several duplicate "latency high" rules exist) or
+raise the workspace quota.`,
   },
   {
     question: "How is workspace data isolation enforced?",
-    answer: `## Workspace Data Isolation
+    answer: `## Workspace Isolation
 
-### Isolation Architecture
-| Layer | Mechanism | Scope | Status |
-|-------|-----------|-------|--------|
-| API | JWT carries workspace_id claim | All requests | ✅ Active |
-| Middleware | WorkspaceContext injected per request | NestJS guards | ✅ Active |
-| PostgreSQL | Row-level workspace_id filter | Dashboards, alerts, reports | ✅ Active |
-| ClickHouse | Query-level tenant_id + workspace_id filter | Metrics, logs, traces | ✅ Active |
-| Redis Cache | Keys prefixed with \`tf:cache:{workspace_id}:\` | All cached data | ✅ Active |
+Every monitor, check result, status page and alert rule carries a
+\`workspace_id\`. All reads filter on it, so a Developer scoped to \`ws-dev\` cannot
+see or edit \`ws-prod\` monitors.
 
-### Cross-Workspace Access Prevention
-\`\`\`
-Request: GET /api/v2/dashboards
-JWT: { workspaceId: "ws-devops-prod", userId: "usr-alex" }
+| Layer | Isolation key |
+|---|---|
+| Monitor list / results | \`workspace_id\` |
+| Status pages | \`workspace_id\` + slug |
+| Alert rules & instances | \`workspace_id\` |
+| API keys | issued per workspace |
 
-Guard checks:
-  1. Is ws-devops-prod active? ✅
-  2. Is usr-alex a member of ws-devops-prod? ✅
-  3. Inject WorkspaceContext → all queries scoped to ws-devops-prod
-
-ClickHouse query generated:
-  SELECT * FROM metrics_raw
-  WHERE workspace_id = 'ws-devops-prod'
-    AND tenant_id IN ('t-prod-main', 't-prod-staging')
-\`\`\`
-
-### Isolation Test Results (Last Run)
-| Test Case | Result | Tested |
-|-----------|--------|--------|
-| User from WS-A accessing WS-B dashboards | ✅ 403 Forbidden | 1 hour ago |
-| API key of WS-A querying WS-B metrics | ✅ 403 Forbidden | 1 hour ago |
-| Cache key collision between workspaces | ✅ Prevented by prefix | 1 hour ago |
-| Cross-workspace alert rule trigger | ✅ Blocked | 1 hour ago |
-
-### Compliance Note
-Each workspace has its own RBAC policy set. A user with Org Admin access can see all workspaces in the org but cannot bypass workspace-level data access controls.`,
+Cross-workspace visibility exists only for org-level Admins and Super Admins.`,
   },
   {
     question: "What are the resource limits per workspace and how do I set them?",
-    answer: `## Workspace Resource Limits
+    answer: `## Workspace Limits
 
-### Default Limits by Environment
-| Resource | Production | Staging | Development | Sandbox |
-|---------|-----------|---------|------------|---------|
-| Metrics/min | 50,000 | 15,000 | 10,000 | 2,000 |
-| Logs/min | 20,000 | 6,000 | 4,000 | 1,000 |
-| Traces/min | 10,000 | 3,000 | 2,000 | 500 |
-| Storage | 400 GB | 100 GB | 50 GB | 10 GB |
-| Users | 20 | 10 | 10 | 5 |
-| Dashboards | 200 | 50 | 50 | 20 |
-| Alert rules | 100 | 25 | 25 | 10 |
-| Tenants | 5 | 3 | 3 | 2 |
+| Limit | Default (Team) | Range |
+|---|---|---|
+| Max monitors | 40 | 1 – org cap |
+| Max status pages | 5 | 0 – org cap |
+| Max alert rules | 30 | 0 – org cap |
+| Min check interval | 30s | 10s – 1h |
+| Members | 15 | 1 – org cap |
 
-### Update Workspace Resource Limits
-\`\`\`bash
-curl -X PATCH https://api.telemetryflow.id/api/v2/tenancy/workspaces/{workspaceId}/quotas \\
-  -H "Authorization: Bearer $TOKEN" \\
-  -d '{
-    "metricsPerMinute": 70000,
-    "logsPerMinute": 25000,
-    "tracesPerMinute": 12000,
-    "storageGB": 600,
-    "usersMax": 30,
-    "dashboardsMax": 300,
-    "alertRulesMax": 150,
-    "tenantsMax": 8
-  }'
-\`\`\`
-
-### Current Limits vs Usage
-| Workspace | Metrics Limit | Metrics Used | Storage Limit | Storage Used |
-|-----------|-------------|-------------|--------------|-------------|
-| DevOps/Production | 60,000 | 52,345 (87%) | 400 GB | 345 GB (86%) |
-| DevOps/Development | 15,000 | 14,234 (95%) | 100 GB | 89 GB (89%) |
-| CloudNative/Production | 50,000 | 34,567 (69%) | 300 GB | 178 GB (59%) |
-
-### Alert
-⚠️ **DevOps/Development** is at 95% of its metrics limit — immediate quota increase recommended.`,
+Set them with \`PATCH /api/v2/tenancy/workspaces/{id}/quota\`. Lower the minimum
+check interval only for critical workspaces — it directly raises check volume.`,
   },
   {
     question: "How do I manage API credentials for a workspace?",
-    answer: `## Workspace API Credentials
+    answer: `## Workspace API Keys
 
-### API Key Types per Workspace
-| Key Type | Purpose | Scope | Expiry |
-|----------|---------|-------|--------|
-| Ingestion Key | OTLP data ingestion | Write-only, tenant-scoped | Never (rotatable) |
-| Read Key | Query API access | Read-only, workspace-scoped | 90 days (configurable) |
-| Admin Key | Management API | Full workspace CRUD | 30 days |
-
-### List API Keys for a Workspace
 \`\`\`bash
-curl "https://api.telemetryflow.id/api/v2/tenancy/workspaces/{workspaceId}/api-keys" \\
-  -H "Authorization: Bearer $TOKEN"
-\`\`\`
-
-### Create a New API Key
-\`\`\`bash
-curl -X POST https://api.telemetryflow.id/api/v2/tenancy/workspaces/{workspaceId}/api-keys \\
+# Create a scoped key (manage monitors + status pages in this workspace)
+curl -X POST https://app.telemetryflow.id/api/v2/iam/api-keys \\
   -H "Authorization: Bearer $TOKEN" \\
-  -d '{
-    "name": "CI Pipeline Key",
-    "type": "ingestion",
-    "tenantId": "t-prod-main",
-    "expiresInDays": null,
-    "labels": { "created-by": "platform-team", "env": "production" }
-  }'
+  -d '{ "workspaceId": "ws-prod", "name": "ci-monitors", "scopes": ["monitors:write","status-pages:read"] }'
 \`\`\`
 
-### Current API Keys — TelemetriData/Production
-| Key Name | Type | Tenant | Created | Last Used | Status |
-|----------|------|--------|---------|----------|--------|
-| prod-ingestion-primary | Ingestion | prod-main | 6 months ago | 2 min ago | ✅ Active |
-| prod-ingestion-secondary | Ingestion | prod-staging | 3 months ago | 1 hour ago | ✅ Active |
-| grafana-read-key | Read | — (workspace) | 2 months ago | 5 min ago | ✅ Active |
+| Key | Scope | Last Used | Status |
+|---|---|---|---|
+| ci-monitors | monitors:write (ws-prod) | 5 min ago | ✅ Active |
+| statuspage-embed | status-pages:read (ws-prod) | 2 min ago | ✅ Active |
 
-### Rotate an API Key
-\`\`\`bash
-curl -X POST https://api.telemetryflow.id/api/v2/api-keys/{keyId}/rotate \\
-  -H "Authorization: Bearer $TOKEN"
-\`\`\`
-> Rotation generates a new key value. The old key remains valid for a 24-hour grace period.`,
+Keys are keyed-HMAC hashed, workspace-scoped, and rotatable. There is no
+ingestion/OTLP key — keys drive the REST API for managing monitors, status pages
+and alert rules.`,
   },
   {
     question: "How do I add and manage members in a workspace?",
-    answer: `## Workspace Member Management
+    answer: `## Workspace Members
 
-### Current Members — TelemetriData/Production
-| User | Email | Role | Last Active | Status |
-|------|-------|------|------------|--------|
-| Alex Chen | alex.chen@telemetridata.id | Workspace Admin | 2 hours ago | ✅ Active |
-| Priya Sharma | priya.sharma@telemetridata.id | Workspace Admin | 1 day ago | ✅ Active |
-| Jordan Lee | jordan.lee@telemetridata.id | Editor | 3 hours ago | ✅ Active |
-| Sam Rivera | sam.rivera@telemetridata.id | Viewer | 5 days ago | ✅ Active |
-
-### Workspace Roles
-| Role | View Data | Edit Dashboards | Manage Alerts | Manage Users | Manage Tenants |
-|------|----------|----------------|--------------|-------------|---------------|
-| Viewer | ✅ | ❌ | ❌ | ❌ | ❌ |
-| Editor | ✅ | ✅ | ✅ | ❌ | ❌ |
-| Workspace Admin | ✅ | ✅ | ✅ | ✅ | ✅ |
-
-### Invite a New Member
 \`\`\`bash
-curl -X POST https://api.telemetryflow.id/api/v2/tenancy/workspaces/{workspaceId}/members \\
+curl -X POST https://app.telemetryflow.id/api/v2/tenancy/workspaces/ws-prod/members \\
   -H "Authorization: Bearer $TOKEN" \\
-  -d '{
-    "email": "newuser@telemetridata.id",
-    "role": "editor",
-    "sendInviteEmail": true
-  }'
+  -d '{ "email": "developer.telemetryflow@telemetryflow.id", "role": "developer" }'
 \`\`\`
 
-### Remove a Member
-\`\`\`bash
-curl -X DELETE https://api.telemetryflow.id/api/v2/tenancy/workspaces/{workspaceId}/members/{userId} \\
-  -H "Authorization: Bearer $TOKEN"
-\`\`\`
+| Member | Role | Can |
+|---|---|---|
+| administrator.telemetryflow | Administrator | full CRUD on monitors, pages, rules |
+| developer.telemetryflow | Developer | create/edit monitors (no delete) |
+| viewer.telemetryflow | Viewer | read-only dashboards + status pages |
 
-### Update Member Role
-\`\`\`bash
-curl -X PATCH https://api.telemetryflow.id/api/v2/tenancy/workspaces/{workspaceId}/members/{userId} \\
-  -H "Authorization: Bearer $TOKEN" \\
-  -d '{ "role": "workspace-admin" }'
-\`\`\``,
+Roles are the 5-tier RBAC set, scoped to this workspace.`,
   },
   {
     question: "What workspace audit logs are available?",
     answer: `## Workspace Audit Logs
 
-### Audit Log Categories
-| Category | Events Tracked | Retention |
-|---------|---------------|-----------|
-| Access | Login, logout, token refresh | 365 days |
-| Configuration | Quota changes, settings updates | 365 days |
-| Data | Dashboard create/edit/delete, alert rule changes | 365 days |
-| User Management | Invite, remove, role change | 365 days |
-| API Keys | Create, rotate, revoke | 365 days |
-| Tenants | Create, archive, suspend | 365 days |
+| Time | Actor | Action | Target |
+|---|---|---|---|
+| 09:45 | priya.sharma | CREATE_MONITOR | telemetryflow.id |
+| 09:31 | developer.tf | UPDATE_ALERT_RULE | "SSL expiring" |
+| 08:58 | administrator.tf | CREATE_API_KEY | ci-monitors |
+| 08:12 | priya.sharma | PUBLISH_STATUS_PAGE | telemetryflow |
 
-### Query Audit Logs via API
 \`\`\`bash
-curl "https://api.telemetryflow.id/api/v2/audit?workspaceId={workspaceId}&limit=50&category=user-management" \\
+curl "https://app.telemetryflow.id/api/v2/audit?workspaceId=ws-prod&limit=50" \\
   -H "Authorization: Bearer $TOKEN"
 \`\`\`
 
-### Recent Audit Events — TelemetriData/Production (Last 24h)
-| Timestamp | Actor | Action | Resource | Details |
-|-----------|-------|--------|----------|---------|
-| 2026-03-01 10:23 | alex.chen | UPDATE_QUOTA | workspace | metricsPerMin: 50K → 60K |
-| 2026-03-01 09:45 | priya.sharma | CREATE_API_KEY | api-key | "grafana-read-key" created |
-| 2026-03-01 08:12 | jordan.lee | CREATE_DASHBOARD | dashboard | "Infra Overview v2" |
-| 2026-02-28 17:34 | alex.chen | INVITE_USER | user | sam.rivera@telemetridata.id |
-| 2026-02-28 14:22 | system | QUOTA_ALERT | workspace | metrics at 85% of quota |
-
-### Export Audit Logs
-\`\`\`bash
-# Export last 30 days as JSON
-curl "https://api.telemetryflow.id/api/v2/audit/export?workspaceId={workspaceId}&days=30&format=json" \\
-  -H "Authorization: Bearer $TOKEN" \\
-  -o workspace-audit.json
-\`\`\``,
+Every change to monitors, status pages, alert rules, members and API keys is
+recorded with actor, action and target, retained 12 months.`,
   },
   {
     question: "How do workspace billing and costs work?",
-    answer: `## Workspace Billing & Cost Breakdown
+    answer: `## Workspace Costs
 
-### Cost Attribution Model
-Billing occurs at the **Organization** level, but costs are tracked per workspace for internal chargeback / showback reporting.
+Billing rolls up at the organization, but you can attribute cost per workspace by
+its share of monitors and check volume:
 
-### Cost by Workspace (Current Month)
-| Workspace | Org | Metrics Cost | Logs Cost | Storage Cost | Total |
-|-----------|-----|-------------|----------|-------------|-------|
-| DevOps/Production | TelemetriData | $780 | $412 | $345 | $1,537 |
-| DevOps/Development | TelemetriData | $213 | $89 | $89 | $391 |
-| DevOps/QA | TelemetriData | $134 | $67 | $45 | $246 |
-| CN/Production | CloudNative | $520 | $267 | $178 | $965 |
-| CN/Sandbox | CloudNative | $18 | $9 | $5 | $32 |
+| Workspace | Monitors | Checks/mo | Attributed Cost |
+|---|---|---|---|
+| Production | 42 | 3.6M | $104 |
+| Development | 12 | 0.9M | $30 |
+| QA | 6 | 0.7M | $15 |
 
-### Cost Breakdown Rates
-| Resource | Rate |
-|---------|------|
-| Metrics ingestion | $0.10 per 1K events/min (per month) |
-| Log ingestion | $0.15 per 1K events/min (per month) |
-| Trace ingestion | $0.20 per 1K events/min (per month) |
-| Storage | $0.50 per GB/month |
-
-### Cost Optimization Recommendations
-| Workspace | Suggestion | Estimated Saving |
-|-----------|-----------|-----------------|
-| DevOps/Production | Reduce metric label cardinality by 20% | -$156/mo |
-| DevOps/Production | Enable log sampling (5:1) for debug logs | -$82/mo |
-| DevOps/Development | Reduce retention from 30d → 7d | -$67/mo |
-| CN/Sandbox | Archive inactive tenants | -$30/mo |
-
-### Fetch Workspace Cost Report
-\`\`\`bash
-curl "https://api.telemetryflow.id/api/v2/tenancy/workspaces/{workspaceId}/costs?month=2026-03" \\
-  -H "Authorization: Bearer $TOKEN"
-\`\`\``,
+Cost scales with **monitors** and **check frequency**. QA/Dev stay cheap by
+probing at wider intervals; Production carries the paid tier.`,
   },
   {
     question: "How do I configure default settings for a new workspace?",
-    answer: `## Default Workspace Settings
+    answer: `## Workspace Defaults
 
-### Available Default Settings
-| Setting | Description | Default Value |
-|---------|-------------|--------------|
-| defaultRetentionDays | Data retention for new tenants | 30 |
-| defaultEnvironment | Environment tag for new workspace | production |
-| alertNotificationChannel | Default alert destination | email |
-| metricsRollupEnabled | Enable automated metric rollup | true |
-| samplingRate | Default trace sampling rate | 1.0 (100%) |
-| logLevel | Minimum log level ingested | info |
-| dashboardTheme | UI theme for workspace | system |
-| autoArchiveInactiveTenants | Archive tenants idle > N days | false |
-
-### Configure Default Settings via API
 \`\`\`bash
-curl -X PATCH https://api.telemetryflow.id/api/v2/tenancy/workspaces/{workspaceId}/settings \\
+curl -X PATCH https://app.telemetryflow.id/api/v2/tenancy/workspaces/ws-new/defaults \\
   -H "Authorization: Bearer $TOKEN" \\
   -d '{
-    "defaultRetentionDays": 30,
-    "metricsRollupEnabled": true,
-    "samplingRate": 0.5,
-    "logLevel": "warn",
-    "alertNotificationChannel": "slack",
-    "autoArchiveInactiveTenants": false,
-    "autoArchiveAfterDays": 90
+    "defaultCheckIntervalSec": 60,
+    "defaultCheckRegionId": "us-east-1",
+    "defaultAlertChannel": "email",
+    "sslExpiryWarningDays": 30
   }'
 \`\`\`
 
-### Current Default Settings by Workspace
-| Workspace | Retention | Sampling | Log Level | Auto-Archive |
-|-----------|-----------|---------|-----------|-------------|
-| DevOps/Production | 90 days | 100% | info | ❌ Off |
-| DevOps/Development | 7 days | 10% | debug | ✅ On (30d) |
-| DevOps/QA | 14 days | 25% | warn | ✅ On (14d) |
-| CN/Production | 60 days | 100% | info | ❌ Off |
-| CN/Sandbox | 7 days | 5% | debug | ✅ On (7d) |
-
-### Recommended Production Defaults
-- Retention: 30–90 days (match compliance requirements)
-- Sampling: 10–25% for high-volume services, 100% for critical paths
-- Log level: \`warn\` or \`info\` (avoid \`debug\` in production)
-- Auto-archive: Disabled in production, enabled in dev/sandbox`,
+New monitors created in the workspace inherit these: check interval, origin
+region, default alert channel and the SSL-expiry warning window. Override per
+monitor as needed.`,
   },
 ];
 
 export const TENANCY_WORKSPACES_CONVERSATION_TITLES: string[] = [
-  "Workspace list and usage",
+  "Workspaces and resource usage",
   "Configure workspace quotas",
   "Workspaces near quota limits",
-  "Workspace data isolation enforcement",
-  "Workspace resource limits configuration",
-  "Workspace API credentials management",
-  "Workspace member management",
+  "Workspace data isolation",
+  "Workspace resource limits",
+  "Manage workspace API keys",
+  "Manage workspace members",
   "Workspace audit logs",
-  "Workspace billing and cost breakdown",
-  "Default workspace settings",
+  "Workspace billing and costs",
+  "Default settings for new workspaces",
 ];
-
-// ==================== TENANCY TENANTS SUB-CONTEXT ====================
 
 export const TENANCY_TENANTS_MOCK_DATA: MockQA[] = [
   {
-    question: "Show all tenants and their ingestion status",
-    answer: `## Tenant Inventory
+    question: "Show all tenants and their monitoring status",
+    answer: `## Tenants & Monitoring Status
 
-### All Tenants (8)
-| Tenant | Workspace | Status | Ingestion Rate | Storage | API Keys |
-|--------|-----------|--------|---------------|---------|---------|
-| prod-main | DevOps/Production | ✅ Active | 45,678/min | 234 GB | 3 active |
-| prod-staging | DevOps/Production | ✅ Active | 12,345/min | 89 GB | 1 active |
-| dev-team-alpha | DevOps/Development | ✅ Active | 3,456/min | 23 GB | 2 active |
-| qa-automation | DevOps/QA | ✅ Active | 8,901/min | 45 GB | 1 active |
-| cn-prod | CloudNative/Production | ✅ Active | 34,567/min | 178 GB | 2 active |
-| cn-sandbox | CloudNative/Sandbox | ✅ Active | 1,234/min | 5 GB | 1 active |
-| et-prod-eu | EuroTech/Production | ✅ Active | 23,456/min | 145 GB | 2 active |
-| ap-prod | AsiaPacific/Production | ✅ Active | 18,901/min | 112 GB | 1 active |
+| Tenant | Monitors | Up / Down | Checks/min | Avg Uptime | Status |
+|---|---|---|---|---|---|
+| prod-main | 48 | 47 / 1 | 96 | 99.95% | 🟡 1 down |
+| prod-staging | 12 | 12 / 0 | 12 | 99.80% | 🟢 |
+| cn-prod | 31 | 31 / 0 | 62 | 99.90% | 🟢 |
+| et-prod-eu | 27 | 27 / 0 | 54 | 99.97% | 🟢 |
+| ap-prod | 19 | 18 / 1 | 38 | 99.88% | 🟡 1 down |
 
-### Ingestion Health (Last 1 Hour)
-| Tenant | Events/min | Errors | Queue Lag | Status |
-|--------|-----------|--------|-----------|--------|
-| prod-main | 45,892 | 3 (0.007%) | 0ms | ✅ Healthy |
-| cn-prod | 34,123 | 0 | 0ms | ✅ Healthy |
-| et-prod-eu | 23,678 | 1 (0.004%) | 12ms | ✅ Healthy |
-| qa-automation | 8,945 | 45 (0.5%) | 3ms | ⚠️ Elevated errors |
-
-### Alert
-⚠️ **qa-automation** has elevated ingestion errors (0.5%). Likely cause: malformed OTEL spans from CI pipeline. Check trace validation logs.`,
+🟡 prod-main and ap-prod each have one monitor currently failing checks — open
+their monitor list to see which endpoint and the latest failure reason.`,
   },
   {
     question: "How do I provision a new tenant?",
-    answer: `## Tenant Provisioning Guide
+    answer: `## Provision a Tenant
 
-### Via UI
-1. Navigate to **Tenancy → Tenants**
-2. Click **Create Tenant**
-3. Select target Workspace
-4. Enter: Name, Slug, Labels
-5. Configure retention settings
-6. Click **Create** — API key auto-generated
-
-### Via API
 \`\`\`bash
-curl -X POST https://api.telemetryflow.id/api/v2/tenancy/tenants \\
+curl -X POST https://app.telemetryflow.id/api/v2/tenancy/tenants \\
   -H "Authorization: Bearer $TOKEN" \\
-  -d '{
-    "name": "prod-new",
-    "workspaceId": "ws-production-uuid",
-    "retentionDays": 30,
-    "labels": {
-      "env": "production",
-      "team": "platform",
-      "cost-center": "engineering"
-    },
-    "ingestionKey": "auto-generate"
-  }'
+  -d '{ "workspaceId": "ws-prod", "name": "prod-eu-2", "checkRegionId": "eu-west-1" }'
 \`\`\`
 
-### Auto-Provisioned on Tenant Creation
-| Resource | Description |
-|---------|-------------|
-| API Key | Ingestion key for OTLP endpoint |
-| ClickHouse Partition | Data isolation partition created |
-| Retention Policy | Default from workspace settings |
-| RBAC Scope | Tenant scoped to parent workspace |
+| Step | Result |
+|---|---|
+| 1 | Tenant created under the workspace |
+| 2 | Default monitor quota + check interval applied |
+| 3 | Check region pinned (where probes run from) |
+| 4 | Ready to add monitors + a status page |
 
-### Ingestion Endpoint
-After creation, configure your collector:
-\`\`\`yaml
-# OpenTelemetry Collector
-exporters:
-  otlphttp:
-    endpoint: https://ingest.telemetryflow.id/v1
-    headers:
-      X-API-Key: "generated-tenant-api-key"
-\`\`\``,
+A tenant is the smallest ownership unit for monitors and status pages.`,
   },
   {
-    question: "Which tenants have the highest ingestion rate?",
-    answer: `## Top Tenants by Ingestion Rate
+    question: "Which tenants run the most checks?",
+    answer: `## Top Tenants by Check Volume
 
-### Top 5 by Metrics/min
-| Rank | Tenant | Metrics/min | Logs/min | Traces/min | Total Events |
-|------|--------|------------|---------|-----------|-------------|
-| 1 | prod-main | 45,678 | 12,345 | 3,456 | 61,479 |
-| 2 | cn-prod | 34,567 | 8,901 | 2,345 | 45,813 |
-| 3 | et-prod-eu | 23,456 | 6,789 | 1,890 | 32,135 |
-| 4 | ap-prod | 18,901 | 5,678 | 1,567 | 26,146 |
-| 5 | prod-staging | 12,345 | 4,567 | 1,234 | 18,146 |
+| Rank | Tenant | Monitors | Checks/min | Checks/mo |
+|---|---|---|---|---|
+| 1 | prod-main | 48 | 96 | 4.1M |
+| 2 | cn-prod | 31 | 62 | 2.7M |
+| 3 | et-prod-eu | 27 | 54 | 2.3M |
+| 4 | ap-prod | 19 | 38 | 1.6M |
 
-### Ingestion Growth (Last 30 Days)
-| Tenant | Growth Rate | Trend | Notes |
-|--------|------------|-------|-------|
-| prod-main | +5%/week | ↗ | New microservices added |
-| et-prod-eu | +7%/week | ↗↗ | EU expansion underway |
-| cn-prod | +3%/week | ↗ | Stable growth |
-| qa-automation | +12%/week | ↗↗↗ | CI pipeline scaling |
-
-### Cost by Tenant (Estimated Monthly)
-| Tenant | Storage Cost | Ingestion Cost | Total |
-|--------|------------|---------------|-------|
-| prod-main | $280 | $456 | $736 |
-| cn-prod | $213 | $346 | $559 |
-| et-prod-eu | $174 | $234 | $408 |
-| ap-prod | $134 | $189 | $323 |
-
-### Recommendation
-⚠️ **et-prod-eu** growth at +7%/week will exceed workspace quota in ~5 weeks. Consider workspace quota increase or sampling strategy.`,
+prod-main drives the most check volume (many 30s-interval HTTPS monitors). If it
+nears its checks/min quota, widen intervals on low-criticality monitors before
+raising the quota.`,
   },
   {
     question: "Walk me through the full tenant onboarding flow",
-    answer: `## Tenant Onboarding Flow
+    answer: `## Tenant Onboarding
 
-### End-to-End Onboarding Steps
-| Step | Actor | Action | Duration |
-|------|-------|--------|----------|
-| 1 | Platform Admin | Create Organization | 2 min |
-| 2 | Platform Admin | Create Workspace | 2 min |
-| 3 | Platform Admin | Create Tenant | 1 min |
-| 4 | System | Auto-generate API key | Instant |
-| 5 | System | Provision ClickHouse partition | < 30s |
-| 6 | System | Apply default retention policy | Instant |
-| 7 | Platform Admin | Invite Org Admin user | 2 min |
-| 8 | Org Admin | Accept invite, set password / SSO | 5 min |
-| 9 | DevOps Engineer | Configure OTEL Collector | 10 min |
-| 10 | DevOps Engineer | Send first test signal | 2 min |
-| 11 | Org Admin | Verify data in dashboards | 5 min |
+| # | Step | Who | Time |
+|---|---|---|---|
+| 1 | Create tenant under a workspace | Admin | 1 min |
+| 2 | Set monitor quota + default check interval | Admin | 2 min |
+| 3 | Add first monitors (HTTP/TCP/ping/SSL) | Developer | 10 min |
+| 4 | Create alert rules (down, SSL expiring, latency) | Developer | 5 min |
+| 5 | Wire notification channels (email/Slack) | Developer | 3 min |
+| 6 | Publish a public status page | Admin | 5 min |
+| 7 | Invite viewers / stakeholders | Admin | 2 min |
 
-### OTEL Collector Quick-Start Config
-\`\`\`yaml
-exporters:
-  otlphttp/telemetryflow:
-    endpoint: https://ingest.telemetryflow.id/v1
-    headers:
-      X-API-Key: "YOUR_TENANT_API_KEY"
-
-service:
-  pipelines:
-    metrics:
-      exporters: [otlphttp/telemetryflow]
-    logs:
-      exporters: [otlphttp/telemetryflow]
-    traces:
-      exporters: [otlphttp/telemetryflow]
-\`\`\`
-
-### Onboarding Checklist
-| Item | Status |
-|------|--------|
-| Organization created | ❓ |
-| Workspace created | ❓ |
-| Tenant created | ❓ |
-| API key distributed to team | ❓ |
-| OTEL Collector deployed | ❓ |
-| First metrics received | ❓ |
-| Dashboard configured | ❓ |
-| Alerts configured | ❓ |`,
+No agents or collectors to install — monitors actively probe your endpoints from
+the assigned check region immediately.`,
   },
   {
     question: "Generate a usage report for a specific tenant",
-    answer: `## Tenant Usage Report — prod-main
+    answer: `## Usage Report — prod-main (last 30 days)
 
-### Report Period: February 2026
+| Metric | Value |
+|---|---|
+| Monitors | 48 (38 HTTPS, 6 TCP, 4 ping) |
+| Checks run | 4.1M |
+| Avg uptime | 99.95% |
+| Incidents | 3 (2 resolved, 1 SSL-warning) |
+| Slowest monitor | demo.telemetryflow.id (184 ms avg) |
+| SSL monitors | 38 (nearest expiry: github.com, 86d) |
+| Status-page views | 9,800 |
 
-### Ingestion Summary
-| Signal | Volume (MTD) | Avg Rate | Peak Rate | Peak Time |
-|--------|-------------|----------|----------|-----------|
-| Metrics | 1.97 billion | 45,678/min | 67,234/min | Feb 14, 09:30 |
-| Logs | 532 million | 12,345/min | 18,901/min | Feb 14, 09:32 |
-| Traces | 149 million | 3,456/min | 5,123/min | Feb 14, 09:31 |
-
-### Storage Usage
-| Data Type | Current | Growth MTD | Projected (30d) |
-|-----------|---------|-----------|----------------|
-| Metrics (raw) | 89 GB | +12 GB | 101 GB |
-| Metrics (rollup) | 23 GB | +3 GB | 26 GB |
-| Logs | 78 GB | +11 GB | 89 GB |
-| Traces | 44 GB | +6 GB | 50 GB |
-| **Total** | **234 GB** | **+32 GB** | **266 GB** |
-
-### Error & Quality Metrics
-| Metric | Value | Threshold | Status |
-|--------|-------|-----------|--------|
-| Ingestion error rate | 0.007% | < 0.1% | ✅ |
-| Duplicate event rate | 0.002% | < 0.05% | ✅ |
-| Schema validation failures | 0 | 0 | ✅ |
-| Queue lag (P99) | 2ms | < 500ms | ✅ |
-
-### Fetch Usage Report via API
 \`\`\`bash
-curl "https://api.telemetryflow.id/api/v2/tenancy/tenants/{tenantId}/usage?month=2026-02" \\
+curl "https://app.telemetryflow.id/api/v2/tenancy/tenants/prod-main/usage?period=30d" \\
   -H "Authorization: Bearer $TOKEN"
 \`\`\``,
   },
   {
     question: "What plan and subscription is assigned to each tenant?",
-    answer: `## Tenant Plan & Subscription Mapping
+    answer: `## Tenant Plans
 
-### Tenant Subscription Details
-Subscriptions are set at the **Organization** level. Each tenant inherits its plan limits through the workspace.
+| Tenant | Plan | Monitors (max) | Status Pages (max) | Min Interval |
+|---|---|---|---|---|
+| prod-main | Business | 100 | 10 | 30s |
+| prod-staging | Team | 50 | 5 | 60s |
+| cn-prod | Team | 50 | 5 | 60s |
+| et-prod-eu | Team | 50 | 5 | 60s |
+| ap-prod | Starter | 25 | 2 | 120s |
 
-| Tenant | Workspace | Org Plan | Metrics Quota | Storage Quota | Retention |
-|--------|-----------|---------|--------------|--------------|----------|
-| prod-main | DevOps/Production | Enterprise | 60K/min | 500 GB | 90 days |
-| prod-staging | DevOps/Production | Enterprise | 15K/min | 100 GB | 30 days |
-| dev-team-alpha | DevOps/Development | Enterprise | 10K/min | 50 GB | 7 days |
-| qa-automation | DevOps/QA | Enterprise | 10K/min | 50 GB | 14 days |
-| cn-prod | CN/Production | Professional | 50K/min | 300 GB | 60 days |
-| cn-sandbox | CN/Sandbox | Professional | 2K/min | 10 GB | 7 days |
-| et-prod-eu | EuroTech/Production | Professional | 50K/min | 300 GB | 90 days |
-| ap-prod | AsiaPacific/Production | Professional | 50K/min | 300 GB | 60 days |
-
-### Plan Feature Comparison
-| Feature | Starter | Professional | Enterprise |
-|---------|---------|-------------|-----------|
-| Max metrics/min | 10K | 50K | Custom |
-| Max storage | 50 GB | 500 GB | Custom |
-| Retention | 7 days | 60 days | Custom |
-| SSO | ❌ | ✅ | ✅ |
-| RBAC | Basic | Full | Full + custom |
-| SLA | 99.5% | 99.9% | 99.99% |
-| Support | Community | Business | Dedicated |
-
-### Upgrade a Tenant's Parent Organization Plan
-\`\`\`bash
-curl -X PATCH https://api.telemetryflow.id/api/v2/tenancy/organizations/{orgId} \\
-  -H "Authorization: Bearer $TOKEN" \\
-  -d '{ "plan": "enterprise" }'
-\`\`\``,
+The plan sets the monitor/status-page ceiling and the floor on check interval.
+Upgrade a tenant to probe more frequently or add monitors.`,
   },
   {
     question: "How is SSO mapped to specific tenants?",
-    answer: `## Tenant SSO Mapping
+    answer: `## SSO → Tenant Mapping
 
-### SSO Configuration Overview
-SSO is configured at the **Organization** level and applies to all workspaces and tenants within it.
+SSO is configured at the **organization** level; group claims map users into
+tenants/workspaces with a role:
 
-### Current SSO Mapping
-| Organization | SSO Provider | Protocol | Tenant Scope | Role Mapping |
-|-------------|-------------|----------|-------------|-------------|
-| TelemetriData | Okta | SAML 2.0 | All tenants | Groups → RBAC roles |
-| CloudNative | Azure AD | OIDC | All tenants | Claims → roles |
-| EuroTech | — | — | N/A | Local auth |
-| AsiaPacific | — | — | N/A | Local auth |
-
-### Okta Group → TelemetryFlow Role Mapping (TelemetriData)
-| Okta Group | Workspace | TF Role |
-|-----------|-----------|---------|
-| tf-prod-admins | Production | Workspace Admin |
-| tf-prod-editors | Production | Editor |
-| tf-prod-viewers | Production | Viewer |
-| tf-dev-all | Development | Editor |
-| tf-qa-all | QA | Editor |
-
-### Configure SSO Role Mapping
-\`\`\`bash
-curl -X PATCH https://api.telemetryflow.id/api/v2/tenancy/organizations/{orgId}/sso/role-mappings \\
-  -H "Authorization: Bearer $TOKEN" \\
-  -d '{
-    "mappings": [
-      { "externalGroup": "tf-prod-admins", "workspaceId": "ws-prod-uuid", "role": "workspace-admin" },
-      { "externalGroup": "tf-prod-editors", "workspaceId": "ws-prod-uuid", "role": "editor" }
-    ]
-  }'
+\`\`\`json
+{
+  "claimMappings": [
+    { "group": "uptime-prod-admins", "workspace": "ws-prod", "role": "administrator" },
+    { "group": "uptime-viewers",     "workspace": "ws-prod", "role": "viewer" }
+  ]
+}
 \`\`\`
 
-### Tenant-Level SSO Restrictions
-Tenants themselves do not have SSO configuration — it flows from the organization. However, you can restrict which SSO groups have access to a specific tenant's data by controlling workspace membership.`,
+A user in \`uptime-prod-admins\` is auto-placed in the Production workspace as an
+Administrator on first SSO login — no manual invite needed.`,
   },
   {
     question: "How do I deactivate or archive a tenant?",
-    answer: `## Deactivating & Archiving Tenants
+    answer: `## Deactivate / Archive a Tenant
 
-### Deactivate vs Archive vs Delete
-| Action | Ingestion | Data Retained | API Keys | Recoverable |
-|--------|-----------|--------------|---------|------------|
-| Suspend | ❌ Stopped | ✅ Yes | ✅ Kept (inactive) | ✅ Yes |
-| Archive | ❌ Stopped | ✅ Yes (read-only) | ❌ Revoked | ✅ Yes (admin only) |
-| Delete | ❌ Stopped | ❌ Purged per retention | ❌ Revoked | ❌ No |
-
-### Suspend a Tenant (Temporary)
 \`\`\`bash
-curl -X PATCH https://api.telemetryflow.id/api/v2/tenancy/tenants/{tenantId} \\
-  -H "Authorization: Bearer $TOKEN" \\
-  -d '{ "status": "suspended", "reason": "Non-payment — grace period active" }'
-\`\`\`
+# Pause all checks, keep history (reversible)
+curl -X POST https://app.telemetryflow.id/api/v2/tenancy/tenants/ap-prod/deactivate \\
+  -H "Authorization: Bearer $TOKEN"
 
-### Archive a Tenant
-\`\`\`bash
-curl -X POST https://api.telemetryflow.id/api/v2/tenancy/tenants/{tenantId}/archive \\
-  -H "Authorization: Bearer $TOKEN" \\
-  -d '{ "reason": "Project decommissioned", "notifyAdmins": true }'
-\`\`\`
-
-### Reactivate a Suspended Tenant
-\`\`\`bash
-curl -X PATCH https://api.telemetryflow.id/api/v2/tenancy/tenants/{tenantId} \\
-  -H "Authorization: Bearer $TOKEN" \\
-  -d '{ "status": "active" }'
-\`\`\`
-
-### Current Inactive Tenants
-| Tenant | Status | Since | Reason | Data Expires |
-|--------|--------|-------|--------|-------------|
-| old-sandbox | Archived | 45 days ago | Manual decommission | 15 days |
-
-### Pre-Deactivation Checklist
-1. Notify team members who own the tenant
-2. Export or back up critical dashboards and alert rules
-3. Revoke or rotate API keys
-4. Confirm data retention period before archive
-5. Update any external OTEL Collector configs`,
-  },
-  {
-    question: "What is the tenant compliance and data governance status?",
-    answer: `## Tenant Compliance Status
-
-### Compliance Overview by Tenant
-| Tenant | Region | GDPR | SOC 2 | ISO 27001 | Data Encrypted | Audit Log Retention |
-|--------|--------|------|-------|----------|---------------|-------------------|
-| prod-main | us-east-1 | N/A | ✅ | ✅ | AES-256 | 365 days |
-| prod-staging | us-east-1 | N/A | ✅ | ✅ | AES-256 | 90 days |
-| dev-team-alpha | us-east-1 | N/A | ✅ | ✅ | AES-256 | 30 days |
-| qa-automation | us-east-1 | N/A | ✅ | ✅ | AES-256 | 30 days |
-| cn-prod | us-east-1 | N/A | ✅ | ✅ | AES-256 | 365 days |
-| et-prod-eu | eu-west-1 | ✅ Active | ✅ | ✅ | AES-256 + CMEK | 730 days |
-| ap-prod | ap-southeast-3 | N/A | ✅ | ✅ | AES-256 | 365 days |
-
-### GDPR Controls — et-prod-eu
-| Control | Status | Details |
-|---------|--------|---------|
-| Data stays in EU | ✅ Enforced | eu-west-1 only |
-| Right to erasure | ✅ Supported | Via API: DELETE /tenants/{id}/data |
-| Data export (portability) | ✅ Supported | JSON / Parquet export |
-| Consent logging | ✅ Active | Audit trail per user action |
-| PII detection in logs | ⚠️ Manual | Automated PII scrubbing not enabled |
-
-### Compliance Actions Needed
-| Tenant | Issue | Priority | Recommendation |
-|--------|-------|----------|---------------|
-| et-prod-eu | PII scrubbing not enabled | ⚠️ Medium | Enable log PII masking in workspace settings |
-| all tenants | SOC 2 recertification due | ℹ️ Low | Scheduled for Q2 2026 |
-
-### Data Erasure Request (GDPR)
-\`\`\`bash
-curl -X DELETE "https://api.telemetryflow.id/api/v2/tenancy/tenants/{tenantId}/data" \\
-  -H "Authorization: Bearer $TOKEN" \\
-  -d '{ "userId": "user-uuid", "dataTypes": ["logs", "traces"], "reason": "GDPR Art. 17 erasure" }'
-\`\`\``,
-  },
-  {
-    question: "How do I configure tenant API access and ingestion keys?",
-    answer: `## Tenant API Access Configuration
-
-### Ingestion Endpoint
-All tenants share the same ingestion endpoint but are authenticated via their unique API key:
-
-\`\`\`
-https://ingest.telemetryflow.id/v1/metrics   (OTLP/HTTP)
-https://ingest.telemetryflow.id/v1/logs
-https://ingest.telemetryflow.id/v1/traces
-\`\`\`
-
-### Current API Keys per Tenant
-| Tenant | Key Name | Type | Created | Last Used | Expires |
-|--------|---------|------|---------|----------|---------|
-| prod-main | primary-ingest | Ingestion | 6 mo ago | 2 min ago | Never |
-| prod-main | backup-ingest | Ingestion | 3 mo ago | 1 hr ago | Never |
-| prod-main | grafana-read | Read | 2 mo ago | 5 min ago | 90 days |
-| et-prod-eu | eu-ingest | Ingestion | 8 mo ago | 8 min ago | Never |
-| et-prod-eu | eu-grafana | Read | 4 mo ago | 30 min ago | 90 days |
-
-### Create Tenant Ingestion Key
-\`\`\`bash
-curl -X POST https://api.telemetryflow.id/api/v2/api-keys \\
-  -H "Authorization: Bearer $TOKEN" \\
-  -d '{
-    "name": "new-ingest-key",
-    "tenantId": "t-prod-main",
-    "type": "ingestion",
-    "expiresInDays": null,
-    "rateLimit": 50000
-  }'
-\`\`\`
-
-### Revoke an API Key
-\`\`\`bash
-curl -X DELETE https://api.telemetryflow.id/api/v2/api-keys/{keyId} \\
+# Archive (stop checks, unpublish status pages, retain data per retention policy)
+curl -X POST https://app.telemetryflow.id/api/v2/tenancy/tenants/ap-prod/archive \\
   -H "Authorization: Bearer $TOKEN"
 \`\`\`
 
-### API Key Rate Limiting per Tenant
-| Tenant | Ingestion Key Limit | Read Key Limit | Burst Allowed |
-|--------|--------------------|--------------|--------------|
-| prod-main | 60K events/min | 1,000 req/min | ✅ Up to 2x for 60s |
-| et-prod-eu | 50K events/min | 500 req/min | ✅ Up to 2x for 60s |
-| dev-team-alpha | 10K events/min | 200 req/min | ❌ |`,
+| Action | Checks | Status Pages | Data |
+|---|---|---|---|
+| Deactivate | paused | kept (can unpublish) | retained |
+| Archive | stopped | unpublished | retained until retention expiry |
+
+Deactivation is reversible; archive is the clean shutdown path.`,
+  },
+  {
+    question: "What is the tenant compliance and data governance status?",
+    answer: `## Compliance & Governance
+
+| Tenant | Residency | SSO | Audit | SSL Coverage |
+|---|---|---|---|---|
+| prod-main | US East | ✅ OIDC | ✅ 12 mo | 38/48 monitors |
+| et-prod-eu | EU West (GDPR) | ✅ SAML | ✅ 12 mo | 24/27 monitors |
+| ap-prod | APAC | ⚠️ none | ✅ 12 mo | 9/19 monitors |
+
+⚠️ **ap-prod** has elevated check failures (0.5%) — likely cause: a misconfigured
+HTTP monitor returning intermittent 5xx. Review the monitor's latest failure
+reasons; it has no SSO configured and partial SSL coverage.`,
+  },
+  {
+    question: "How do I configure tenant API access and keys?",
+    answer: `## Tenant API Access
+
+\`\`\`bash
+# Issue a tenant-scoped key for managing monitors + status pages
+curl -X POST https://app.telemetryflow.id/api/v2/iam/api-keys \\
+  -H "Authorization: Bearer $TOKEN" \\
+  -d '{ "tenantId": "prod-main", "name": "automation", "scopes": ["monitors:write","status-pages:write"] }'
+\`\`\`
+
+| Key | Scope | Expiry |
+|---|---|---|
+| automation | monitors:write, status-pages:write (prod-main) | 90 days |
+| statuspage-embed | status-pages:read | never (rotatable) |
+
+Keys are keyed-HMAC hashed and tenant-scoped. Use them to create/update monitors,
+publish status-page incidents and manage alert rules via the REST API. There is
+no telemetry-ingestion endpoint in this product.`,
   },
 ];
 
 export const TENANCY_TENANTS_CONVERSATION_TITLES: string[] = [
-  "Tenant inventory and ingestion",
+  "Tenant inventory and monitoring status",
   "Provision new tenant",
-  "Top tenants by ingestion",
+  "Top tenants by check volume",
   "Tenant onboarding walkthrough",
   "Tenant usage report",
   "Tenant plan and subscription details",
   "SSO mapping for tenants",
   "Deactivating and archiving tenants",
   "Tenant compliance and data governance",
-  "Tenant API access and ingestion keys",
+  "Tenant API access and keys",
 ];

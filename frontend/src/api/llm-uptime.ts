@@ -135,10 +135,10 @@ Response Time (ms)
 | 18:00-Now | 890ms | +470% |
 
 ### Recommendations
-1. Investigate auth service performance
-2. Check for memory leaks
-3. Review database query performance
-4. Consider adding caching layer`,
+1. Investigate the auth endpoint's origin performance
+2. Compare slow-response snapshots against the last deploy
+3. Add a second check region to rule out network path issues
+4. Lower the ResponseTimeHigh threshold to catch this earlier`,
   },
   {
     question: "Which monitors have the most incidents this month?",
@@ -343,11 +343,11 @@ Availability %
 ---
 
 ### Top Incidents
-| Date | Service | Duration | Impact | Resolution |
+| Date | Monitor | Duration | Impact | Resolution |
 |------|---------|----------|--------|------------|
-| Jan 15 | Payment API | 23m | Revenue loss | DB failover |
-| Jan 08 | Auth Service | 18m | Login blocked | Memory leak fix |
-| Jan 03 | CDN | 12m | Slow loading | Cache purge |
+| Jan 15 | telemetryflow.id | 23m | Checkout blocked | Origin failover |
+| Jan 08 | demo.telemetryflow.id | 18m | Login blocked | Origin restart |
+| Jan 03 | status.telemetryflow.id | 12m | Slow loading | CDN cache purge |
 
 ---
 
@@ -606,29 +606,29 @@ escalation:
     answer: `## Maintenance Windows Overview
 
 ### Upcoming Maintenance
-| ID | Service | Window | Duration | Impact |
+| ID | Monitor | Window | Duration | Impact |
 |----|---------|--------|----------|--------|
-| MW-234 | database-primary | Jan 20, 02:00-04:00 UTC | 2h | High |
-| MW-235 | api-gateway | Jan 22, 03:00-03:30 UTC | 30m | Medium |
+| MW-234 | telemetryflow.id | Jan 20, 02:00-04:00 UTC | 2h | High |
+| MW-235 | api.telemetryflow.id | Jan 22, 03:00-03:30 UTC | 30m | Medium |
 | MW-236 | cdn-refresh | Jan 25, 00:00-02:00 UTC | 2h | Low |
-| MW-237 | k8s-upgrade | Jan 28, 01:00-05:00 UTC | 4h | Critical |
+| MW-237 | ssl-cert-rotation | Jan 28, 01:00-05:00 UTC | 4h | Critical |
 
 ### Maintenance Window Details
 
-#### MW-234: Database Primary Maintenance
+#### MW-234: Origin Maintenance (telemetryflow.id)
 \`\`\`yaml
 maintenance:
   id: MW-234
   type: planned
-  service: database-primary
+  monitor: telemetryflow.id
   start: "2024-01-20T02:00:00Z"
   end: "2024-01-20T04:00:00Z"
 
   impact:
-    services_affected:
-      - api-service (read/write)
-      - user-service (read/write)
-      - analytics (read)
+    monitors_affected:
+      - telemetryflow.id (https)
+      - api.telemetryflow.id (https)
+      - status.telemetryflow.id (https)
     expected_downtime: 15-30 minutes
     degradation_period: 2 hours
 
@@ -641,9 +641,9 @@ maintenance:
   monitoring:
     suppress_alerts: true
     monitors_affected:
-      - database-health
-      - api-health
-      - user-service-health
+      - telemetryflow.id
+      - api.telemetryflow.id
+      - status.telemetryflow.id
 \`\`\`
 
 ### Past Maintenance Impact Analysis
@@ -783,24 +783,24 @@ DOWN |     ███    ███     ███    ███
 |------|--------|----------|-------|
 | 12:15 | Down | Timeout | High load |
 | 12:17 | Up | 234ms | Load decreased |
-| 12:32 | Down | 503 | App restart |
-| 12:34 | Up | 189ms | App recovered |
-| 12:48 | Down | Timeout | Memory pressure |
+| 12:32 | Down | 503 | Origin restart |
+| 12:34 | Up | 189ms | Origin recovered |
+| 12:48 | Down | Timeout | Slow origin response |
 
 #### Identified Issues
-1. **Memory Leak**
-   - Memory grows over 10-15 minute cycles
-   - Triggers OOM killer or slow responses
-   - App restarts, temporarily recovers
+1. **Origin Instability**
+   - Response time climbs over 10-15 minute cycles
+   - Origin returns 503 / times out, then recovers
+   - Correlates with a recent release (v3.2.1)
 
 2. **Aggressive Timeout**
-   - Current timeout: 5s
+   - Current check timeout: 5s
    - P99 response during load: 8s
    - Monitor times out during high load
 
-3. **Single Instance Check**
-   - Only checking one backend
-   - Load balancer rotates unhealthy instance
+3. **Single Target Check**
+   - Only checking one endpoint
+   - Load balancer rotates an unhealthy node into the pool
 
 ### Solutions
 
@@ -818,7 +818,7 @@ monitor:
     threshold: 5          # 5 state changes = flapping
     stabilization: 10m    # Wait 10m before alerting again
 
-  # Check multiple backends
+  # Check multiple endpoints
   targets:
     - https://web-1.telemetryflow.id/health
     - https://web-2.telemetryflow.id/health
@@ -826,11 +826,13 @@ monitor:
   success_threshold: 2    # 2 of 3 must be up
 \`\`\`
 
-### Application Fix Required
-\`\`\`bash
-# Investigate memory leak
-kubectl top pods -l app=web
-kubectl logs -l app=web --tail=1000 | grep -i "memory\\|oom"
+### Follow-up Investigation
+\`\`\`text
+# Correlate the flaps with the deploy and inspect saved response snapshots
+1. Open Monitor → telemetryflow.id → Check History (12:00–13:00)
+2. Compare the DOWN snapshots (503 / timeout bodies) side by side
+3. Overlay the deploy marker for v3.2.1 on the response-time chart
+4. Share the snapshot + timeline with the origin owner (@web-oncall)
 \`\`\``,
   },
   {
@@ -846,13 +848,13 @@ kubectl logs -l app=web --tail=1000 | grep -i "memory\\|oom"
 | Bronze | 99.5% | 3h 39m | <1000ms P95 |
 
 ### Current Performance vs SLA
-| Service | Tier | SLA | Actual | Gap | Status |
+| Monitor | Tier | SLA | Actual | Gap | Status |
 |---------|------|-----|--------|-----|--------|
-| payment-api | Platinum | 99.99% | 99.985% | -0.005% | ⚠️ At Risk |
-| user-api | Gold | 99.95% | 99.97% | +0.02% | ✅ Met |
-| auth-api | Gold | 99.95% | 99.92% | -0.03% | ❌ Breach |
-| search-api | Silver | 99.9% | 99.94% | +0.04% | ✅ Met |
-| analytics-api | Bronze | 99.5% | 99.78% | +0.28% | ✅ Met |
+| telemetryflow.id | Platinum | 99.99% | 99.985% | -0.005% | ⚠️ At Risk |
+| api.telemetryflow.id | Gold | 99.95% | 99.97% | +0.02% | ✅ Met |
+| demo.telemetryflow.id | Gold | 99.95% | 99.92% | -0.03% | ❌ Breach |
+| status.telemetryflow.id | Silver | 99.9% | 99.94% | +0.04% | ✅ Met |
+| github.com | Bronze | 99.5% | 99.78% | +0.28% | ✅ Met |
 
 ### Monthly Trend by Tier
 \`\`\`
@@ -1418,13 +1420,13 @@ integration:
     question: "What metrics should I track for SRE dashboards?",
     answer: `## SRE Dashboard Metrics Guide
 
-### The Four Golden Signals
-| Signal | Metrics | Target |
-|--------|---------|--------|
+### The Four Golden Signals (Uptime View)
+| Signal | Uptime Metric | Target |
+|--------|---------------|--------|
 | Latency | P50, P95, P99 response times | P99 < 500ms |
-| Traffic | Requests/second, Active users | Trend awareness |
-| Errors | Error rate, Error types | < 0.1% |
-| Saturation | CPU, Memory, Connections | < 80% |
+| Availability | Uptime %, up/down state | ≥ 99.9% |
+| Errors | Failed-check rate, status codes | < 0.1% |
+| Certificate | SSL days remaining | > 30 days |
 
 ### SLI/SLO Dashboard
 
@@ -1436,9 +1438,7 @@ dashboard:
     # Availability SLI
     - title: "Availability"
       type: gauge
-      query: |
-        (1 - sum(rate(http_errors_total[30d])) /
-             sum(rate(http_requests_total[30d]))) * 100
+      metric: uptime_percentage(monitor="telemetryflow.id", window="30d")
       thresholds:
         - value: 99.9
           color: green
@@ -1450,60 +1450,54 @@ dashboard:
     # Error Budget
     - title: "Error Budget Remaining"
       type: gauge
-      query: |
-        1 - (
-          sum(rate(http_errors_total[30d])) /
-          (sum(rate(http_requests_total[30d])) * 0.001)
-        )
+      metric: error_budget_remaining(monitor="telemetryflow.id", slo="99.9%")
       format: percent
 
     # Latency SLI
-    - title: "Latency P99"
+    - title: "Response Time P99"
       type: timeseries
-      query: |
-        histogram_quantile(0.99,
-          rate(http_request_duration_seconds_bucket[5m]))
+      metric: response_time_p99(monitor="telemetryflow.id")
       thresholds:
-        - value: 0.5
+        - value: 500
           color: green
-        - value: 1
+        - value: 1000
           color: yellow
 \`\`\`
 
 ### Recommended Panels
 
-#### Service Health Overview
+#### Monitor Health Overview
 | Panel | Metric | Visualization |
 |-------|--------|---------------|
 | Uptime % | Availability over time | Stat |
-| Error Rate | Errors / Total requests | Timeseries |
-| Apdex Score | User satisfaction | Gauge |
+| Failed-check Rate | Failed checks / total checks | Timeseries |
+| Apdex Score | User-perceived performance | Gauge |
 | Active Incidents | Count by severity | Stat |
 
 #### Performance Metrics
 | Panel | Metric | Visualization |
 |-------|--------|---------------|
-| Request Rate | Requests per second | Timeseries |
-| Latency Distribution | P50/P95/P99 | Timeseries |
-| Throughput | Bytes in/out | Timeseries |
-| Connection Pool | Active/Idle/Max | Gauge |
+| Check Rate | Checks per minute | Timeseries |
+| Response Time Distribution | P50/P95/P99 | Timeseries |
+| Payload Size | Response bytes | Timeseries |
+| Regions Reporting Up | Up/down by region | Gauge |
 
-#### Infrastructure Metrics
+#### Certificate & DNS Metrics
 | Panel | Metric | Visualization |
 |-------|--------|---------------|
-| CPU Utilization | By service | Heatmap |
-| Memory Usage | Used/Available | Timeseries |
-| Disk I/O | Read/Write IOPS | Timeseries |
-| Network Traffic | Ingress/Egress | Timeseries |
+| SSL Days Remaining | Per monitor | Heatmap |
+| Cert Chain Validity | Valid/invalid | Timeseries |
+| DNS Resolve Time | ms per lookup | Timeseries |
+| TLS Handshake Time | ms per check | Timeseries |
 
 ### Alert Thresholds
 | Metric | Warning | Critical |
 |--------|---------|----------|
-| Error Rate | >0.5% | >1% |
-| Latency P99 | >500ms | >1s |
-| CPU Usage | >70% | >90% |
-| Memory Usage | >80% | >95% |
-| Disk Usage | >70% | >85% |
+| Failed-check Rate | >0.5% | >1% |
+| Response Time P99 | >500ms | >1s |
+| Consecutive Failures | >2 | >3 |
+| SSL Days Remaining | <30d | <14d |
+| DNS Resolve Time | >200ms | >500ms |
 | Error Budget | <50% | <20% |
 
 ### Dashboard Layout
@@ -1514,15 +1508,15 @@ dashboard:
 │  Uptime    │ Error Rate │   Apdex    │  Incidents      │
 │  99.95%    │   0.05%    │   0.92     │      2          │
 ├────────────┴────────────┴────────────┴─────────────────┤
-│ Request Rate & Latency                                 │
+│ Response Time & Check Rate                             │
 │ [===================================] Timeline         │
 ├────────────────────────────────────────────────────────┤
 │ Error Budget Burn Rate                                 │
 │ [============] 45% remaining                           │
 ├─────────────────────────┬──────────────────────────────┤
-│ Top Errors              │ Top Slow Endpoints           │
-│ - 404 Not Found (45)    │ - /api/search (890ms)        │
-│ - 500 Internal (12)     │ - /api/report (750ms)        │
+│ Top Failure Reasons     │ Top Slow Monitors            │
+│ - Timeout (45)          │ - demo.telemetryflow.id (890ms)│
+│ - 503 (12)              │ - api.telemetryflow.id (750ms) │
 └─────────────────────────┴──────────────────────────────┘
 \`\`\``,
   },
@@ -1533,10 +1527,10 @@ dashboard:
 ### False Positive Statistics
 | Monitor | Total Alerts | False Positives | FP Rate |
 |---------|--------------|-----------------|---------|
-| api-health | 45 | 12 | 26.7% |
-| web-latency | 34 | 8 | 23.5% |
-| db-connection | 23 | 2 | 8.7% |
-| cache-health | 18 | 6 | 33.3% |
+| api.telemetryflow.id | 45 | 12 | 26.7% |
+| telemetryflow.id | 34 | 8 | 23.5% |
+| github.com | 23 | 2 | 8.7% |
+| demo.telemetryflow.id | 18 | 6 | 33.3% |
 
 ### Common Causes
 
@@ -1595,23 +1589,23 @@ SELECT
   status_code,
   error
 FROM alerts
-WHERE monitor_name = 'api-health'
+WHERE monitor_name = 'api.telemetryflow.id'
   AND time > NOW() - INTERVAL '7 days'
   AND confirmed = false
 ORDER BY time DESC
 \`\`\`
 
-#### Step 2: Correlate with Service Metrics
+#### Step 2: Correlate with Check Results
 \`\`\`
 Alert Time: 14:23:45
-Service Metrics at 14:23:45:
-- Request Rate: Normal (450 req/s)
-- Error Rate: Normal (0.02%)
-- CPU: Normal (45%)
-- Memory: Normal (62%)
-- Latency P99: Normal (234ms)
+Check results around 14:23:45:
+- Checks from other regions: all UP
+- Status code: 200 (before and after)
+- Response time: Normal (234ms)
+- Retry on same interval: succeeded
+- SSL: valid (86 days remaining)
 
-Conclusion: Service was healthy → False positive
+Conclusion: Monitor was healthy → False positive (single-probe blip)
 \`\`\`
 
 #### Step 3: Check Monitoring Location
@@ -1846,11 +1840,11 @@ monitor:
 ### Dashboard Panels
 | Panel | Metric | Source |
 |-------|--------|--------|
-| Service Status | Health check status | Uptime monitor |
-| Response Time | P50, P95, P99 | APM/Metrics |
-| Error Rate | 5xx errors | Logs/Metrics |
-| Request Rate | Requests/second | Metrics |
-| Dependency Status | DB, Cache, Queue | TCP monitors |
+| Monitor Status | Up/down state | Uptime monitor |
+| Response Time | P50, P95, P99 | HTTP check timings |
+| Failed-check Rate | Timeouts + non-2xx | Check results |
+| Check Rate | Checks per minute | Check scheduler |
+| Dependency Status | DNS, SSL, TCP reachability | TCP/SSL monitors |
 
 ### Alerting Setup
 \`\`\`yaml

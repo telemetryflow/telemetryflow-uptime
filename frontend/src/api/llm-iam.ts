@@ -54,7 +54,7 @@ export const IAM_MOCK_DATA: MockQA[] = [
 | User | Role | Extra Permissions | Last Active | Risk |
 |------|------|-------------------|-------------|------|
 | john.admin@company.com | Super Admin | N/A (inherent) | 2h ago | ⚠️ Review |
-| sarah.devops@company.com | Developer | admin:delete, infra:write | 1d ago | 🔴 High |
+| sarah.devops@company.com | Developer | admin:delete, alert:manage | 1d ago | 🔴 High |
 | mike.intern@company.com | Developer | billing:read, audit:read | 5d ago | ⚠️ Medium |
 | legacy-bot@system | Developer | admin:write, user:manage | 30d+ ago | 🔴 Critical |
 
@@ -191,7 +191,7 @@ curl -X POST https://api.telemetryflow.id/api/v2/auth/sso/providers \\
 | Production Ingestion | sk-prod...x1a | 90d ago | 1m ago | 12,456,789 | ✅ Active |
 | Staging Ingestion | sk-stag...b2c | 60d ago | 5m ago | 234,567 | ✅ Active |
 | CI/CD Pipeline | sk-cicd...d3e | 45d ago | 2h ago | 8,901 | ✅ Active |
-| Grafana Integration | sk-graf...f4g | 30d ago | 15m ago | 45,678 | ✅ Active |
+| Status Page API | sk-stat...f4g | 30d ago | 15m ago | 45,678 | ✅ Active |
 | Dev Testing | sk-devt...h5i | 120d ago | 45d ago | 123 | ⚠️ Stale |
 | Legacy Script | sk-legc...j6k | 200d ago | 90d+ ago | 0 | 🔴 Unused |
 
@@ -201,7 +201,7 @@ curl -X POST https://api.telemetryflow.id/api/v2/auth/sso/providers \\
 | Production | 415,226 | 234 (0.06%) | 12 | 89 GB |
 | Staging | 7,823 | 45 (0.58%) | 0 | 1.2 GB |
 | CI/CD | 234 | 2 (0.85%) | 0 | 0.1 GB |
-| Grafana | 1,523 | 0 (0%) | 0 | 0.3 GB |
+| Status Page API | 1,523 | 0 (0%) | 0 | 0.3 GB |
 
 ### Security Recommendations
 | Priority | Action | Key | Reason |
@@ -227,17 +227,17 @@ curl -X POST https://api.telemetryflow.id/api/v2/auth/sso/providers \\
 | Create users | ✅ | ✅ | ✅ | ❌ | ❌ |
 | Delete users | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Assign roles | ✅ | ✅ | ✅* | ❌ | ❌ |
-| **Telemetry** | | | | | |
-| View metrics/logs | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Create dashboards | ✅ | ✅ | ✅ | ✅ | ❌ |
-| Delete dashboards | ✅ | ✅ | ✅ | Own only | ❌ |
+| **Monitors** | | | | | |
+| View monitors & checks | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Create monitors | ✅ | ✅ | ✅ | ✅ | ❌ |
+| Delete monitors | ✅ | ✅ | ✅ | Own only | ❌ |
 | **Alerts** | | | | | |
 | View alerts | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Create alert rules | ✅ | ✅ | ✅ | ✅ | ❌ |
 | Acknowledge alerts | ✅ | ✅ | ✅ | ✅ | ❌ |
-| **Infrastructure** | | | | | |
-| View infra | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Manage agents | ✅ | ✅ | ✅ | ❌ | ❌ |
+| **Status Pages** | | | | | |
+| View status pages | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Publish status pages | ✅ | ✅ | ✅ | ❌ | ❌ |
 | **Settings** | | | | | |
 | Billing/subscription | ✅ | ✅ | ❌ | ❌ | ❌ |
 | API keys management | ✅ | ✅ | ✅ | Create own | ❌ |
@@ -253,9 +253,9 @@ curl -X POST https://api.telemetryflow.id/api/v2/auth/sso/providers \\
 ### Custom Roles
 | Role | Based On | Custom Permissions |
 |------|----------|-------------------|
-| SRE Lead | Developer | + infra:write, + alert:manage |
-| Security Analyst | Viewer | + audit:read, + security:scan |
-| Report Manager | Developer | + report:create, + report:schedule |`,
+| SRE Lead | Developer | + alert:manage, + monitoring:uptime:update |
+| Security Analyst | Viewer | + audit:read, + audit:export |
+| Status Page Manager | Developer | + monitoring:status-page:create, + monitoring:status-page:write |`,
   },
   {
     question: "How many users have MFA enabled?",
@@ -601,7 +601,7 @@ curl -X PATCH https://api.telemetryflow.id/api/v2/iam/users/{userId} \\
 | Authentication | Login, logout, failed login, MFA challenge, session revocation |
 | Profile Changes | Name change, email change, password reset, MFA enrollment |
 | Permission Changes | Role assigned, role revoked, custom permission added |
-| Resource Actions | Dashboards created/deleted, alerts created, API keys created |
+| Resource Actions | Monitors created/deleted, alerts created, API keys created |
 | Admin Actions | Account enabled/disabled, password reset by admin |
 
 ### Via API
@@ -734,7 +734,7 @@ curl -X POST https://api.telemetryflow.id/api/v2/iam/groups \\
   -H "Authorization: Bearer $TOKEN" \\
   -d '{
     "name": "Platform SRE",
-    "description": "Senior SREs with infra write access",
+    "description": "Senior SREs with monitor write access",
     "memberUserIds": ["user-1", "user-2", "user-3"]
   }'
 \`\`\`
@@ -787,15 +787,15 @@ export const IAM_ROLES_MOCK_DATA: MockQA[] = [
 | Super Admin | Platform | 156 (all) | 2 | Full platform control, including billing and region management |
 | Org Admin | Organization | 124 | 5 | Manage users, workspaces, SSO, and org-level settings |
 | Workspace Admin | Workspace | 89 | 8 | Manage workspace resources, API keys, and workspace users |
-| Developer | Workspace | 45 | 25 | Read + create + edit telemetry, dashboards, alerts |
+| Developer | Workspace | 45 | 25 | Read + create + edit monitors, status pages, alerts |
 | Viewer | Workspace | 12 | 8 | Read-only access to all workspace data |
 
 ### Custom Roles (3)
 | Role | Based On | Extra Permissions | Users |
 |------|----------|-------------------|-------|
-| SRE Lead | Developer | +infra:write, +alert:manage | 3 |
-| Security Analyst | Viewer | +audit:read, +security:scan | 2 |
-| Report Manager | Developer | +report:create, +report:schedule | 1 |
+| SRE Lead | Developer | +alert:manage, +monitoring:uptime:update | 3 |
+| Security Analyst | Viewer | +audit:read, +audit:export | 2 |
+| Status Page Manager | Developer | +monitoring:status-page:create, +monitoring:status-page:write | 1 |
 
 ### Role Hierarchy
 \`\`\`
@@ -825,12 +825,12 @@ curl -X POST https://api.telemetryflow.id/api/v2/iam/roles \\
   -H "Authorization: Bearer $TOKEN" \\
   -d '{
     "name": "SRE Lead",
-    "description": "Senior SRE with infra write access",
+    "description": "Senior SRE with monitor write access",
     "baseRoleId": "role-developer",
     "additionalPermissions": [
-      "infra:write",
       "alert:manage",
-      "agent:configure"
+      "monitoring:uptime:update",
+      "monitoring:status-page:write"
     ],
     "scope": "workspace"
   }'
@@ -863,7 +863,7 @@ curl -X POST https://api.telemetryflow.id/api/v2/iam/roles \\
 | Manage API keys (own WS) | ✅ | ✅ |
 | Set retention policies | ✅ | ❌ |
 | Configure alerts | ✅ | ✅ |
-| Create dashboards | ✅ | ✅ |
+| Create status pages | ✅ | ✅ |
 | View audit logs | ✅ | ✅ |
 
 ### When to Use Which
@@ -903,8 +903,8 @@ A **Workspace Admin** has all permissions that a Developer has, plus:
 - \`user:manage\` (workspace-scoped)
 - \`api-key:manage\` (workspace-scoped)
 - \`audit:read\`
-- \`infra:write\`
-- \`agent:configure\`
+- \`alert:manage\`
+- \`monitoring:uptime:update\`
 
 ### What Inheritance Does NOT Do
 - It does not grant cross-workspace access from a lower role
@@ -933,8 +933,8 @@ curl -X POST https://api.telemetryflow.id/api/v2/iam/roles/{sourceRoleId}/clone 
   -H "Authorization: Bearer $TOKEN" \\
   -d '{
     "name": "SRE Lead",
-    "description": "Developer + infra write access for senior SREs",
-    "additionalPermissions": ["infra:write", "agent:configure", "alert:manage"],
+    "description": "Developer + monitor write access for senior SREs",
+    "additionalPermissions": ["alert:manage", "monitoring:uptime:update", "monitoring:status-page:write"],
     "removePermissions": []
   }'
 \`\`\`
@@ -964,7 +964,7 @@ curl -X POST https://api.telemetryflow.id/api/v2/iam/roles/{sourceRoleId}/clone 
 | Developer | 25 | 21 | 80% |
 | SRE Lead (custom) | 3 | 3 | 100% |
 | Security Analyst (custom) | 2 | 1 | 50% |
-| Report Manager (custom) | 1 | 1 | 100% |
+| Status Page Manager (custom) | 1 | 1 | 100% |
 | Viewer | 8 | 5 | 50% |
 
 ### Who Has Each Built-in Role
@@ -1030,23 +1030,20 @@ curl "https://api.telemetryflow.id/api/v2/iam/roles/{roleId}/users" \\
 ### Developer vs SRE Lead (Custom)
 | Permission | Developer | SRE Lead |
 |-----------|:---------:|:--------:|
-| metrics:read | ✅ | ✅ |
-| logs:read | ✅ | ✅ |
-| traces:read | ✅ | ✅ |
-| dashboard:create | ✅ | ✅ |
+| monitoring:uptime:read | ✅ | ✅ |
+| monitoring:uptime:create | ✅ | ✅ |
+| monitoring:status-page:read | ✅ | ✅ |
+| monitoring:status-page:create | ✅ | ✅ |
+| alert:read | ✅ | ✅ |
 | alert:create | ✅ | ✅ |
-| alert:manage | ✅ | ✅ |
-| report:create | ✅ | ✅ |
-| infra:write | ❌ | ✅ |
-| agent:configure | ❌ | ✅ |
-| kubernetes:read | ✅ | ✅ |
-| kubernetes:write | ❌ | ❌ |
+| alert:manage | ❌ | ✅ |
+| monitoring:uptime:update | ❌ | ✅ |
 
 ### Differences (SRE Lead has 2 extra permissions)
 | Extra Permission | Description |
 |----------------|-------------|
-| \`infra:write\` | Configure monitoring thresholds |
-| \`agent:configure\` | Deploy and configure telemetry agents |
+| \`alert:manage\` | Acknowledge, silence, and delete alerts |
+| \`monitoring:uptime:update\` | Edit monitor configuration and check intervals |
 
 ### Via API
 \`\`\`bash
@@ -1058,9 +1055,9 @@ curl "https://api.telemetryflow.id/api/v2/iam/roles/compare?roleA={roleIdA}&role
 ### Response
 \`\`\`json
 {
-  "onlyInA": ["infra:write", "agent:configure"],
+  "onlyInA": ["alert:manage", "monitoring:uptime:update"],
   "onlyInB": [],
-  "common": ["metrics:read", "logs:read", "dashboard:create", ...]
+  "common": ["monitoring:uptime:read", "alert:read", "monitoring:status-page:create", ...]
 }
 \`\`\`
 
@@ -1136,7 +1133,7 @@ curl "https://api.telemetryflow.id/api/v2/audit/events?category=role&resourceId=
 | Timestamp | Event | Role | Actor | Detail |
 |-----------|-------|------|-------|--------|
 | 2024-03-01 10:00 | role_created | SRE Lead | org-admin@ | Cloned from Developer |
-| 2024-03-01 10:02 | permission_added | SRE Lead | org-admin@ | + infra:write |
+| 2024-03-01 10:02 | permission_added | SRE Lead | org-admin@ | + alert:manage |
 | 2024-02-15 14:30 | permission_removed | Developer | org-admin@ | - billing:read |
 | 2024-01-20 09:00 | role_deleted | Old QA Role | org-admin@ | 0 users affected |
 
@@ -1173,32 +1170,32 @@ export const IAM_PERMISSIONS_MOCK_DATA: MockQA[] = [
     question: "Show me all available permissions by category",
     answer: `## Permission Catalog
 
-### Telemetry Permissions
+### Monitor Permissions
 | Permission | Action | Description |
 |-----------|--------|-------------|
-| \`metrics:read\` | Read | View metric data and graphs |
-| \`logs:read\` | Read | View log entries |
-| \`traces:read\` | Read | View distributed traces |
-| \`exemplars:read\` | Read | View trace exemplars |
-| \`correlations:read\` | Read | View cross-signal correlations |
+| \`monitoring:uptime:read\` | Read | View monitors and check results |
+| \`monitoring:uptime:create\` | Write | Create new monitors |
+| \`monitoring:uptime:write\` | Write | Edit monitor configuration |
+| \`monitoring:uptime:update\` | Write | Change check interval and thresholds |
+| \`monitoring:uptime:delete\` | Delete | Remove monitors |
+| \`monitoring:uptime:check\` | Execute | Trigger an on-demand check |
 
-### Infrastructure & Monitoring
+### Status Page Permissions
 | Permission | Action | Description |
 |-----------|--------|-------------|
-| \`infra:read\` | Read | View infrastructure metrics |
-| \`infra:write\` | Write | Configure monitoring thresholds |
-| \`agent:read\` | Read | View agent status |
-| \`agent:configure\` | Write | Configure agents |
-| \`kubernetes:read\` | Read | View Kubernetes resources |
+| \`monitoring:status-page:read\` | Read | View status pages |
+| \`monitoring:status-page:create\` | Write | Create status pages |
+| \`monitoring:status-page:write\` | Write | Edit status page components and incidents |
+| \`monitoring:status-page:delete\` | Delete | Remove status pages |
 
-### Alerts & Reporting
+### Alerts & Notifications
 | Permission | Action | Description |
 |-----------|--------|-------------|
 | \`alert:read\` | Read | View alerts and rules |
 | \`alert:create\` | Write | Create alert rules |
+| \`alert:update\` | Write | Edit alert rules |
 | \`alert:manage\` | Admin | Acknowledge, silence, delete alerts |
-| \`report:read\` | Read | View reports |
-| \`report:create\` | Write | Create and schedule reports |
+| \`alert:delete\` | Delete | Delete alert rules |
 
 ### Admin Permissions
 | Permission | Action | Description |
@@ -1211,31 +1208,31 @@ export const IAM_PERMISSIONS_MOCK_DATA: MockQA[] = [
 | \`api-key:manage\` | Admin | Create, revoke API keys |`,
   },
   {
-    question: "What permissions are required to create dashboards?",
-    answer: `## Dashboard Permissions
+    question: "What permissions are required to create status pages?",
+    answer: `## Status Page Permissions
 
 ### Required Permissions
 | Action | Permissions Needed | Role with Access |
 |--------|-------------------|-----------------|
-| View dashboards | \`metrics:read\`, \`logs:read\` | All roles (Viewer+) |
-| Create dashboards | \`dashboard:create\` | Developer+ |
-| Edit own dashboards | \`dashboard:write:own\` | Developer+ |
-| Edit all dashboards | \`dashboard:write\` | Workspace Admin+ |
-| Delete own dashboards | \`dashboard:delete:own\` | Developer+ |
-| Delete any dashboard | \`dashboard:delete\` | Workspace Admin+ |
-| Share dashboards | \`dashboard:share\` | Developer+ |
-| Set as default | \`dashboard:default\` | Workspace Admin+ |
+| View status pages | \`monitoring:status-page:read\` | All roles (Viewer+) |
+| Create status pages | \`monitoring:status-page:create\` | Developer+ |
+| Edit own status pages | \`monitoring:status-page:write:own\` | Developer+ |
+| Edit all status pages | \`monitoring:status-page:write\` | Workspace Admin+ |
+| Delete own status pages | \`monitoring:status-page:delete:own\` | Developer+ |
+| Delete any status page | \`monitoring:status-page:delete\` | Workspace Admin+ |
+| Manage incidents | \`monitoring:status-page:write\` | Developer+ |
+| Publish a status page | \`monitoring:status-page:write\` | Workspace Admin+ |
 
-### Adding Dashboard Permission to a User
-If a Viewer needs to create dashboards, you can:
+### Adding Status Page Permission to a User
+If a Viewer needs to create status pages, you can:
 1. Upgrade their role to Developer, or
-2. Create a custom role: \`Viewer + dashboard:create\`
+2. Create a custom role: \`Viewer + monitoring:status-page:create\`
 
 \`\`\`bash
 # Assign additional permission via API
 curl -X POST https://api.telemetryflow.id/api/v2/iam/users/{userId}/permissions \\
   -H "Authorization: Bearer $TOKEN" \\
-  -d '{ "permission": "dashboard:create" }'
+  -d '{ "permission": "monitoring:status-page:create" }'
 \`\`\``,
   },
   {
@@ -1246,7 +1243,7 @@ curl -X POST https://api.telemetryflow.id/api/v2/iam/users/{userId}/permissions 
 
 | Part | Description | Examples |
 |------|-------------|---------|
-| **resource** | The resource type | \`metric\`, \`alert\`, \`user\`, \`report\` |
+| **resource** | The resource type | \`monitoring:uptime\`, \`alert\`, \`user\`, \`monitoring:status-page\` |
 | **action** | The operation | \`read\`, \`write\`, \`delete\`, \`manage\` |
 | **scope** (optional) | Limits the action | \`:own\`, \`:workspace\`, \`:org\` |
 
@@ -1263,13 +1260,13 @@ manage ← admin-level (includes all below)
 | \`alert:read\` | View alerts |
 | \`alert:write\` | Create and edit alert rules |
 | \`alert:manage\` | + acknowledge, silence, delete |
-| \`dashboard:delete:own\` | Delete only your own dashboards |
-| \`report:create\` | Create new reports |
+| \`monitoring:status-page:delete:own\` | Delete only your own status pages |
+| \`monitoring:status-page:create\` | Create new status pages |
 | \`platform:admin\` | Full platform administration |
 
 ### Scope Inheritance
-A user with \`dashboard:write\` implicitly has \`dashboard:read\`.
-A user with \`dashboard:manage\` implicitly has \`dashboard:write\` and \`dashboard:read\`.`,
+A user with \`monitoring:status-page:write\` implicitly has \`monitoring:status-page:read\`.
+A user with \`monitoring:status-page:manage\` implicitly has \`monitoring:status-page:write\` and \`monitoring:status-page:read\`.`,
   },
   {
     question: "How do I list all permissions for a specific module?",
@@ -1278,25 +1275,19 @@ A user with \`dashboard:manage\` implicitly has \`dashboard:write\` and \`dashbo
 ### Module Permission Reference
 | Module | Permissions |
 |--------|------------|
-| Metrics | \`metrics:read\`, \`metrics:write\` |
-| Logs | \`logs:read\`, \`logs:write\`, \`logs:delete\` |
-| Traces | \`traces:read\`, \`traces:write\` |
-| Exemplars | \`exemplars:read\` |
-| Correlations | \`correlations:read\` |
-| Dashboards | \`dashboard:read\`, \`dashboard:create\`, \`dashboard:write\`, \`dashboard:delete\`, \`dashboard:delete:own\`, \`dashboard:share\`, \`dashboard:default\` |
-| Alerts | \`alert:read\`, \`alert:create\`, \`alert:write\`, \`alert:manage\` |
-| Reports | \`report:read\`, \`report:create\`, \`report:schedule\` |
-| Infrastructure | \`infra:read\`, \`infra:write\` |
-| Kubernetes | \`kubernetes:read\`, \`kubernetes:write\`, \`kubernetes:manage\` |
-| Agents | \`agent:read\`, \`agent:configure\`, \`agent:manage\` |
-| Uptime | \`uptime:read\`, \`uptime:create\`, \`uptime:manage\` |
-| Status Page | \`status-page:read\`, \`status-page:manage\` |
-| IAM / Users | \`user:read\`, \`user:manage\` |
-| Audit | \`audit:read\` |
+| Monitors | \`monitoring:uptime:read\`, \`monitoring:uptime:create\`, \`monitoring:uptime:write\`, \`monitoring:uptime:update\`, \`monitoring:uptime:delete\`, \`monitoring:uptime:check\` |
+| Status Pages | \`monitoring:status-page:read\`, \`monitoring:status-page:create\`, \`monitoring:status-page:write\`, \`monitoring:status-page:delete\` |
+| Alerts | \`alert:read\`, \`alert:create\`, \`alert:update\`, \`alert:write\`, \`alert:manage\`, \`alert:delete\` |
+| IAM / Users | \`user:read\`, \`user:create\`, \`user:update\`, \`user:delete\` |
+| Roles | \`role:read\`, \`role:create\`, \`role:update\`, \`role:delete\` |
+| Permissions | \`permissions:read\`, \`permissions:write\` |
+| Groups | \`groups:read\`, \`groups:write\` |
+| Audit | \`audit:read\`, \`audit:export\` |
 | API Keys | \`api-key:create:own\`, \`api-key:manage\` |
-| Billing | \`billing:read\`, \`billing:manage\` |
-| LLM | \`llm:chat\`, \`llm:configure\` |
-| Platform | \`platform:settings\`, \`tenancy:manage\`, \`retention:manage\` |
+| Organization | \`organization:read\`, \`organization:write\` |
+| Workspace | \`workspace:read\`, \`workspace:create\`, \`workspace:update\`, \`workspace:delete\` |
+| Tenant | \`tenant:read\`, \`tenant:write\` |
+| Region | \`region:read\`, \`region:write\` |
 
 ### Via API
 \`\`\`bash
@@ -1316,16 +1307,16 @@ TelemetryFlow supports wildcard permissions for service accounts and automation 
 | Pattern | Meaning |
 |---------|---------|
 | \`*\` | All permissions across all resources |
-| \`metrics:*\` | All actions on the metrics resource |
+| \`monitoring:uptime:*\` | All actions on the monitor resource |
 | \`*:read\` | Read action on all resources |
-| \`dashboard:*\` | All dashboard permissions |
+| \`monitoring:status-page:*\` | All status page permissions |
 
 ### Supported Wildcards
 | Wildcard | Equivalent To | Use Case |
 |---------|--------------|---------|
-| \`metrics:*\` | metrics:read + metrics:write | Data pipeline service accounts |
+| \`monitoring:uptime:*\` | monitoring:uptime:read + monitoring:uptime:create + monitoring:uptime:write | Monitor provisioning service accounts |
 | \`alert:*\` | alert:read + alert:create + alert:write + alert:manage | Alert automation bots |
-| \`report:*\` | report:read + report:create + report:schedule | Report generation services |
+| \`monitoring:status-page:*\` | monitoring:status-page:read + create + write + delete | Status page publishing services |
 
 ### Restrictions
 - Wildcards are **not available** to user accounts — only service accounts and API keys
@@ -1337,9 +1328,9 @@ TelemetryFlow supports wildcard permissions for service accounts and automation 
 curl -X POST https://api.telemetryflow.id/api/v2/iam/api-keys \\
   -H "Authorization: Bearer $TOKEN" \\
   -d '{
-    "name": "Ingestion Pipeline",
-    "permissions": ["metrics:*", "logs:*", "traces:*"],
-    "note": "OTEL collector service account"
+    "name": "Monitor Provisioning Pipeline",
+    "permissions": ["monitoring:uptime:*", "alert:*", "monitoring:status-page:*"],
+    "note": "Status page publishing service account"
   }'
 \`\`\`
 
@@ -1374,9 +1365,9 @@ curl "https://api.telemetryflow.id/api/v2/iam/users/{userId}/permissions/effecti
 {
   "userId": "user-uuid",
   "workspaceId": "ws-prod-uuid",
-  "rolePermissions": ["metrics:read", "logs:read", "dashboard:create"],
+  "rolePermissions": ["monitoring:uptime:read", "alert:read", "monitoring:status-page:create"],
   "directGrants": ["audit:read", "billing:read"],
-  "effectivePermissions": ["metrics:read", "logs:read", "dashboard:create", "audit:read", "billing:read"],
+  "effectivePermissions": ["monitoring:uptime:read", "alert:read", "monitoring:status-page:create", "audit:read", "billing:read"],
   "deniedPermissions": []
 }
 \`\`\`
@@ -1495,22 +1486,22 @@ Always run an impact analysis to understand how many users will be affected.
 
 ### Via API
 \`\`\`bash
-# What happens if we remove dashboard:create from Developer role?
-curl "https://api.telemetryflow.id/api/v2/iam/permissions/impact?permission=dashboard:create&roleId=role-developer" \\
+# What happens if we remove monitoring:status-page:create from Developer role?
+curl "https://api.telemetryflow.id/api/v2/iam/permissions/impact?permission=monitoring:status-page:create&roleId=role-developer" \\
   -H "Authorization: Bearer $TOKEN"
 \`\`\`
 
 ### Sample Impact Report
 \`\`\`json
 {
-  "permission": "dashboard:create",
+  "permission": "monitoring:status-page:create",
   "affectedRoles": ["Developer", "SRE Lead"],
   "affectedUsers": 28,
   "activeUsers30d": 22,
   "resourcesOwned": {
-    "dashboards": 147
+    "statusPages": 147
   },
-  "breakingWorkflows": ["Cannot create new dashboards", "Cannot save modified dashboards as new"]
+  "breakingWorkflows": ["Cannot create new status pages", "Cannot save modified status pages as new"]
 }
 \`\`\`
 
@@ -1519,7 +1510,7 @@ curl "https://api.telemetryflow.id/api/v2/iam/permissions/impact?permission=dash
 |--------|-------|
 | Users affected | 28 |
 | Active users affected (30d) | 22 |
-| Dashboards they own | 147 |
+| Status pages they own | 147 |
 | Alternative roles available | Viewer (loses create), WS Admin (gains admin) |
 
 ### Safe Removal Checklist
@@ -1534,7 +1525,7 @@ curl "https://api.telemetryflow.id/api/v2/iam/permissions/impact?permission=dash
 # Re-add permission to role
 curl -X POST https://api.telemetryflow.id/api/v2/iam/roles/{roleId}/permissions \\
   -H "Authorization: Bearer $TOKEN" \\
-  -d '{ "permission": "dashboard:create" }'
+  -d '{ "permission": "monitoring:status-page:create" }'
 \`\`\``,
   },
   {
@@ -1547,10 +1538,10 @@ Permission templates are pre-defined sets of permissions grouped around a common
 ### Built-in Templates
 | Template Name | Permissions Included | Designed For |
 |-------------|---------------------|-------------|
-| Read-only Observability | \`metrics:read\`, \`logs:read\`, \`traces:read\`, \`dashboard:read\` | Stakeholders, managers |
+| Read-only Monitoring | \`monitoring:uptime:read\`, \`alert:read\`, \`monitoring:status-page:read\`, \`audit:read\` | Stakeholders, managers |
 | Alert Manager | \`alert:read\`, \`alert:create\`, \`alert:write\`, \`alert:manage\` | On-call engineers |
-| Report Operator | \`report:read\`, \`report:create\`, \`report:schedule\` | BI team, compliance |
-| Infrastructure Observer | \`infra:read\`, \`kubernetes:read\`, \`agent:read\` | Non-technical observers |
+| Status Page Editor | \`monitoring:status-page:read\`, \`monitoring:status-page:create\`, \`monitoring:status-page:write\` | Comms team, compliance |
+| Monitor Observer | \`alert:read\`, \`monitoring:uptime:read\` | Non-technical observers |
 | Security Auditor | \`audit:read\`, \`user:read\`, \`api-key:manage\` | Security analysts |
 | Full Developer | All Developer role permissions | Standard developer onboarding |
 
@@ -1572,7 +1563,7 @@ curl -X POST https://api.telemetryflow.id/api/v2/iam/permission-templates \\
   -d '{
     "name": "SRE On-Call",
     "description": "Permissions needed during on-call shift",
-    "permissions": ["alert:manage", "infra:write", "agent:configure", "uptime:manage"]
+    "permissions": ["alert:manage", "monitoring:uptime:update", "monitoring:uptime:check", "monitoring:status-page:write"]
   }'
 \`\`\`
 
@@ -1586,7 +1577,7 @@ curl -X POST https://api.telemetryflow.id/api/v2/iam/permission-templates \\
 
 export const IAM_PERMISSIONS_CONVERSATION_TITLES: string[] = [
   "Permission catalog overview",
-  "Dashboard creation permissions",
+  "Status page creation permissions",
   "Permission naming convention",
   "Permissions by module",
   "Wildcard permissions",
@@ -1607,22 +1598,22 @@ export const IAM_MATRIX_MOCK_DATA: MockQA[] = [
 ### Core Permissions
 | Permission | Super Admin | Org Admin | WS Admin | Developer | Viewer |
 |-----------|:-----------:|:---------:|:--------:|:---------:|:------:|
-| metrics:read | ✅ | ✅ | ✅ | ✅ | ✅ |
-| logs:read | ✅ | ✅ | ✅ | ✅ | ✅ |
-| traces:read | ✅ | ✅ | ✅ | ✅ | ✅ |
-| dashboard:create | ✅ | ✅ | ✅ | ✅ | ❌ |
-| dashboard:delete | ✅ | ✅ | ✅ | Own only | ❌ |
+| monitoring:uptime:read | ✅ | ✅ | ✅ | ✅ | ✅ |
+| alert:read | ✅ | ✅ | ✅ | ✅ | ✅ |
+| monitoring:status-page:read | ✅ | ✅ | ✅ | ✅ | ✅ |
+| monitoring:uptime:create | ✅ | ✅ | ✅ | ✅ | ❌ |
+| monitoring:status-page:create | ✅ | ✅ | ✅ | ✅ | ❌ |
+| monitoring:status-page:delete | ✅ | ✅ | ✅ | Own only | ❌ |
 | alert:create | ✅ | ✅ | ✅ | ✅ | ❌ |
 | alert:manage | ✅ | ✅ | ✅ | ✅ | ❌ |
-| report:create | ✅ | ✅ | ✅ | ✅ | ❌ |
+| monitoring:uptime:update | ✅ | ✅ | ✅ | ❌ | ❌ |
 | user:manage | ✅ | ✅ | WS only | ❌ | ❌ |
 | audit:read | ✅ | ✅ | ✅ | ❌ | ❌ |
-| billing:read | ✅ | ✅ | ❌ | ❌ | ❌ |
+| audit:export | ✅ | ✅ | ❌ | ❌ | ❌ |
 | api-key:manage | ✅ | ✅ | ✅ | Own only | ❌ |
-| retention:manage | ✅ | ✅ | ❌ | ❌ | ❌ |
-| infra:write | ✅ | ✅ | ✅ | ❌ | ❌ |
+| workspace:update | ✅ | ✅ | ✅ | ❌ | ❌ |
 | platform:settings | ✅ | ❌ | ❌ | ❌ | ❌ |
-| tenancy:manage | ✅ | ❌ | ❌ | ❌ | ❌ |
+| tenant:write | ✅ | ❌ | ❌ | ❌ | ❌ |
 
 ### Summary by Role
 | Role | Total Permissions | Read | Write | Admin |
@@ -1634,30 +1625,30 @@ export const IAM_MATRIX_MOCK_DATA: MockQA[] = [
 | Viewer | 12 | 12 | 0 | 0 |`,
   },
   {
-    question: "Which roles have write access to infrastructure resources?",
-    answer: `## Infrastructure Write Permissions by Role
+    question: "Which roles have write access to monitoring resources?",
+    answer: `## Monitor & Status Page Write Permissions by Role
 
-### Infra Write Access Matrix
+### Write Access Matrix
 | Permission | Super Admin | Org Admin | WS Admin | Developer | Viewer |
 |-----------|:-----------:|:---------:|:--------:|:---------:|:------:|
-| infra:write | ✅ | ✅ | ✅ | ❌ | ❌ |
-| agent:configure | ✅ | ✅ | ✅ | ❌ | ❌ |
-| kubernetes:write | ✅ | ✅ | ❌ | ❌ | ❌ |
-| kubernetes:manage | ✅ | ✅ | ❌ | ❌ | ❌ |
-| uptime:manage | ✅ | ✅ | ✅ | ❌ | ❌ |
-| status-page:manage | ✅ | ✅ | ✅ | ❌ | ❌ |
+| monitoring:uptime:write | ✅ | ✅ | ✅ | ❌ | ❌ |
+| monitoring:uptime:update | ✅ | ✅ | ✅ | ❌ | ❌ |
+| monitoring:uptime:delete | ✅ | ✅ | ❌ | ❌ | ❌ |
+| monitoring:status-page:write | ✅ | ✅ | ✅ | ❌ | ❌ |
+| monitoring:status-page:delete | ✅ | ✅ | ❌ | ❌ | ❌ |
+| alert:manage | ✅ | ✅ | ✅ | ❌ | ❌ |
 
 ### Summary
-- **Super Admin & Org Admin**: Full infra write access
-- **Workspace Admin**: Can configure agents, uptime checks, and status pages but NOT Kubernetes
-- **Developer & Viewer**: Read-only access to all infrastructure resources
+- **Super Admin & Org Admin**: Full monitor and status-page write access
+- **Workspace Admin**: Can configure monitors, check intervals, and status pages but NOT delete across the org
+- **Developer & Viewer**: Read-only access to monitoring resources
 
-### Grant Infra Write to a Developer
-If you need a Developer to configure agents or thresholds:
-1. Create a custom role: \`Developer + infra:write + agent:configure\`
+### Grant Monitor Write to a Developer
+If you need a Developer to configure monitors or thresholds:
+1. Create a custom role: \`Developer + alert:manage + monitoring:uptime:update\`
 2. Or assign the **SRE Lead** custom role if already configured
 
-> ⚠️ Avoid granting \`infra:write\` directly to Developer role — create a named custom role for auditability.`,
+> ⚠️ Avoid granting \`alert:manage\` directly to Developer role — create a named custom role for auditability.`,
   },
   {
     question: "Compare Developer and Viewer permission differences",
@@ -1666,33 +1657,26 @@ If you need a Developer to configure agents or thresholds:
 ### Permissions Only Developers Have
 | Permission | Developer Has | Viewer Has |
 |-----------|:-------------:|:----------:|
-| dashboard:create | ✅ | ❌ |
-| dashboard:delete:own | ✅ | ❌ |
+| monitoring:uptime:create | ✅ | ❌ |
+| monitoring:status-page:create | ✅ | ❌ |
+| monitoring:status-page:delete:own | ✅ | ❌ |
 | alert:create | ✅ | ❌ |
 | alert:manage | ✅ | ❌ |
-| report:create | ✅ | ❌ |
-| report:schedule | ✅ | ❌ |
+| monitoring:uptime:check | ✅ | ❌ |
 | api-key:create:own | ✅ | ❌ |
-| llm:chat | ✅ | ❌ |
-| exemplars:read | ✅ | ❌ |
-| uptime:create | ✅ | ❌ |
 
 ### Shared Permissions (Both Have)
 | Permission | Developer | Viewer |
 |-----------|:---------:|:------:|
-| metrics:read | ✅ | ✅ |
-| logs:read | ✅ | ✅ |
-| traces:read | ✅ | ✅ |
-| dashboard:read | ✅ | ✅ |
+| monitoring:uptime:read | ✅ | ✅ |
 | alert:read | ✅ | ✅ |
-| infra:read | ✅ | ✅ |
-| kubernetes:read | ✅ | ✅ |
+| monitoring:status-page:read | ✅ | ✅ |
 
 ### When to Upgrade Viewer → Developer
 Upgrade if the user needs to:
-- Create or manage dashboards
+- Create or manage monitors
 - Set up alert rules
-- Generate or schedule reports
+- Create or publish status pages
 - Create API keys for their applications`,
   },
   {
@@ -1701,14 +1685,14 @@ Upgrade if the user needs to:
 
 ### Via UI
 1. Navigate to **IAM → Matrix**
-2. Use the **Module** dropdown to select a specific area (e.g., Alerts, Dashboards, Infrastructure)
+2. Use the **Module** dropdown to select a specific area (e.g., Monitors, Status Pages, Alerts)
 3. Use the **Role** filter to focus on one or more roles
 4. Toggle **Show empty rows** to hide permissions no role holds
 
 ### Available Filter Dimensions
 | Filter | Options |
 |--------|---------|
-| Module | Metrics, Logs, Traces, Dashboards, Alerts, Reports, Infra, K8s, Agents, Uptime, IAM, Audit, Billing, Platform |
+| Module | Monitors, Status Pages, Alerts, Notifications, IAM, Roles, Audit, Organization, Workspace, Tenant, Region, Platform |
 | Role | All built-in and custom roles |
 | Action type | Read, Write, Admin |
 | Grant state | Granted, Denied, Not assigned |
@@ -1761,7 +1745,7 @@ curl "https://api.telemetryflow.id/api/v2/iam/matrix/export?format=xlsx&module=a
 ### CSV Structure
 \`\`\`
 permission,module,action,super_admin,org_admin,ws_admin,developer,viewer,sre_lead,security_analyst
-metrics:read,metrics,read,true,true,true,true,true,true,true
+monitoring:uptime:read,monitors,read,true,true,true,true,true,true,true
 alert:manage,alerts,admin,true,true,true,true,false,true,false
 \`\`\`
 
@@ -1797,8 +1781,8 @@ Configure automatic exports to email quarterly for compliance:
 curl -X PATCH https://api.telemetryflow.id/api/v2/iam/roles/{roleId}/permissions/batch \\
   -H "Authorization: Bearer $TOKEN" \\
   -d '{
-    "grant": ["uptime:create", "status-page:read", "report:create"],
-    "revoke": ["billing:read"]
+    "grant": ["monitoring:uptime:create", "monitoring:status-page:read", "monitoring:status-page:create"],
+    "revoke": ["audit:read"]
   }'
 \`\`\`
 
@@ -1807,7 +1791,7 @@ Always use the \`dryRun: true\` flag when testing bulk changes:
 \`\`\`bash
 curl -X PATCH https://api.telemetryflow.id/api/v2/iam/roles/{roleId}/permissions/batch \\
   -H "Authorization: Bearer $TOKEN" \\
-  -d '{ "grant": ["uptime:create"], "dryRun": true }'
+  -d '{ "grant": ["monitoring:uptime:create"], "dryRun": true }'
 \`\`\`
 
 Returns affected users and current state without making any changes.`,
@@ -1828,19 +1812,18 @@ curl "https://api.telemetryflow.id/api/v2/iam/matrix/diff?roleA=role-developer&r
 ### Sample Diff: Developer vs SRE Lead
 | Permission | Developer | SRE Lead | Difference |
 |-----------|:---------:|:--------:|:----------:|
-| metrics:read | ✅ | ✅ | Same |
-| logs:read | ✅ | ✅ | Same |
-| dashboard:create | ✅ | ✅ | Same |
-| alert:manage | ✅ | ✅ | Same |
-| infra:write | ❌ | ✅ | + SRE Lead only |
-| agent:configure | ❌ | ✅ | + SRE Lead only |
-| kubernetes:write | ❌ | ❌ | Same |
+| monitoring:uptime:read | ✅ | ✅ | Same |
+| alert:read | ✅ | ✅ | Same |
+| monitoring:status-page:create | ✅ | ✅ | Same |
+| alert:create | ✅ | ✅ | Same |
+| alert:manage | ❌ | ✅ | + SRE Lead only |
+| monitoring:uptime:update | ❌ | ✅ | + SRE Lead only |
 
 ### Diff Summary
 \`\`\`json
 {
   "onlyInRoleA": [],
-  "onlyInRoleB": ["infra:write", "agent:configure"],
+  "onlyInRoleB": ["alert:manage", "monitoring:uptime:update"],
   "common": 43,
   "recommendation": "SRE Lead is a strict superset of Developer. Consider using inheritance."
 }
@@ -1862,8 +1845,8 @@ The matrix is organized with **permissions as rows** and **roles as columns**:
 \`\`\`
 Permission         | Super Admin | Org Admin | WS Admin | Developer | Viewer
 -------------------|-------------|-----------|----------|-----------|-------
-metrics:read       |      ✅     |     ✅    |    ✅    |     ✅    |   ✅
-dashboard:create   |      ✅     |     ✅    |    ✅    |     ✅    |   ❌
+monitoring:uptime:read       |      ✅     |     ✅    |    ✅    |     ✅    |   ✅
+monitoring:status-page:create   |      ✅     |     ✅    |    ✅    |     ✅    |   ❌
 billing:read       |      ✅     |     ✅    |    ❌    |    ❌    |   ❌
 \`\`\`
 
@@ -1914,10 +1897,10 @@ Switch scope using the toggle in the top-right of the Matrix view.`,
   ],
   "permissions": [
     {
-      "id": "metrics:read",
-      "module": "metrics",
+      "id": "monitoring:uptime:read",
+      "module": "monitors",
       "action": "read",
-      "description": "View metric data and graphs",
+      "description": "View monitors and check results",
       "grants": {
         "role-super-admin": true,
         "role-developer": true,
@@ -1961,18 +1944,18 @@ curl "https://api.telemetryflow.id/api/v2/iam/matrix/suggested?userId={userId}&w
 ### Sample Suggestion Response for a New Developer
 | Permission | Suggested | Reason |
 |-----------|:--------:|--------|
-| \`uptime:create\` | ✅ | 80% of Developers in this workspace have it |
-| \`report:create\` | ✅ | Standard for engineering team members |
-| \`llm:chat\` | ✅ | Enabled for all developers in org policy |
+| \`monitoring:uptime:create\` | ✅ | 80% of Developers in this workspace have it |
+| \`monitoring:status-page:create\` | ✅ | Standard for engineering team members |
+| \`monitoring:uptime:check\` | ✅ | Enabled for all developers in org policy |
 | \`audit:read\` | ⚠️ | Only 15% of Developers — review if needed |
-| \`billing:read\` | ❌ | Not recommended for Developer role |
+| \`audit:export\` | ❌ | Not recommended for Developer role |
 
 ### Accept Suggestions via API
 \`\`\`bash
 curl -X POST https://api.telemetryflow.id/api/v2/iam/users/{userId}/permissions/apply-suggestions \\
   -H "Authorization: Bearer $TOKEN" \\
   -d '{
-    "permissions": ["uptime:create", "report:create", "llm:chat"],
+    "permissions": ["monitoring:uptime:create", "monitoring:status-page:create", "monitoring:uptime:check"],
     "workspaceId": "ws-production-uuid"
   }'
 \`\`\`
@@ -1992,7 +1975,7 @@ curl -X POST https://api.telemetryflow.id/api/v2/iam/users/{userId}/permissions/
 
 export const IAM_MATRIX_CONVERSATION_TITLES: string[] = [
   "Full permission matrix view",
-  "Infrastructure write access",
+  "Monitor write access",
   "Developer vs Viewer comparison",
   "Filter matrix by module",
   "Export matrix as spreadsheet",
@@ -2179,7 +2162,7 @@ curl -X POST https://api.telemetryflow.id/api/v2/iam/assignments \\
   }'
 \`\`\`
 
-### Expiring Assignments Dashboard
+### Expiring Assignments Overview
 | User | Role | Workspace | Expires In | Action |
 |------|------|-----------|-----------|--------|
 | contractor1@partner.com | Developer | Production | 5 days | Renew or let expire |
