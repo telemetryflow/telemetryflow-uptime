@@ -31,7 +31,7 @@ onMounted(async () => {
     secret.value = data.secret
     backupCodes.value = data.backupCodes ?? []
   } else {
-    router.push('/account/security')
+    router.push('/platform/account/security')
   }
 })
 
@@ -58,7 +58,7 @@ function copyBackupCodes() {
   setTimeout(() => (backupCopied.value = false), 2000)
 }
 
-function handleDone() { router.push('/account/security') }
+function handleDone() { router.push('/platform/account/security') }
 </script>
 
 <template>
@@ -118,7 +118,7 @@ function handleDone() { router.push('/account/security') }
           <span>{{ t('auth.mfaSetup.scannedQr') }}</span>
         </button>
 
-        <RouterLink to="/account/security" class="auth__back-link">
+        <RouterLink to="/platform/account/security" class="auth__back-link">
           <TfoIcon icon="carbon:arrow-left" :size="13" />
           {{ t('common.cancel') }}
         </RouterLink>

@@ -188,7 +188,7 @@ async function handleSubmit() {
         <span>{{ authStore.isLoading ? t('auth.updating') : t('auth.updatePassword') }}</span>
       </button>
 
-      <RouterLink to="/account/security" class="auth__back-link">
+      <RouterLink to="/platform/account/security" class="auth__back-link">
         <TfoIcon icon="carbon:arrow-left" :size="13" />
         {{ t('auth.backToSecuritySettings') }}
       </RouterLink>
