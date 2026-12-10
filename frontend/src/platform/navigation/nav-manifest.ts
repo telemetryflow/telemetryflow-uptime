@@ -1,6 +1,6 @@
 // =============================================================================
 // Navigation Manifest — TelemetryFlow Uptime IA.
-//   Uptime · Alerts · AI · Notifications · Core (IAM, Tenancy, Audit, Setup, Account)
+//   AI · Uptime · Alerts · Notifications · Platform (IAM, Tenancy, Audit, Setup, Account)
 // =============================================================================
 
 export type NavDomainId =
@@ -42,7 +42,28 @@ export interface NavDomain {
 }
 
 export const NAV: NavDomain[] = [
-  // ── 1. Uptime ──────────────────────────────────────────────────────────────
+  // ── 1. AI ──────────────────────────────────────────────────────────────────
+  {
+    id: "ai",
+    label: "AI",
+    icon: "carbon:machine-learning-model",
+    products: [
+      {
+        id: "ask-tfo",
+        label: "Ask TFO-Assistant",
+        icon: "carbon:chat",
+        to: "/ai/ai-assistant",
+      },
+      {
+        id: "ai-agents",
+        label: "AI Agents",
+        icon: "carbon:bot",
+        to: "/ai/ai-agents",
+      },
+    ],
+  },
+
+  // ── 2. Uptime ──────────────────────────────────────────────────────────────
   {
     id: "uptime",
     label: "Uptime",
@@ -63,7 +84,7 @@ export const NAV: NavDomain[] = [
     ],
   },
 
-  // ── 2. Alerts (Uptime & Status Page sources) ───────────────────────────────
+  // ── 3. Alerts (Uptime & Status Page sources) ───────────────────────────────
   {
     id: "alerts",
     label: "Alerts",
@@ -83,27 +104,6 @@ export const NAV: NavDomain[] = [
             to: "/operations/alerts/rule-templates",
           },
         ],
-      },
-    ],
-  },
-
-  // ── 3. AI ──────────────────────────────────────────────────────────────────
-  {
-    id: "ai",
-    label: "AI",
-    icon: "carbon:machine-learning-model",
-    products: [
-      {
-        id: "ask-tfo",
-        label: "Ask TFO-Assistant",
-        icon: "carbon:chat",
-        to: "/ai/ai-assistant",
-      },
-      {
-        id: "ai-agents",
-        label: "AI Agents",
-        icon: "carbon:bot",
-        to: "/ai/ai-agents",
       },
     ],
   },
@@ -135,10 +135,10 @@ export const NAV: NavDomain[] = [
     ],
   },
 
-  // ── 5. Core ───────────────────────────────────────────────────────────────
+  // ── 5. Platform ─────────────────────────────────────────────────────────────
   {
     id: "platform",
-    label: "Core",
+    label: "Platform",
     icon: "carbon:settings",
     products: [
       {
