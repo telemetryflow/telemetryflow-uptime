@@ -556,7 +556,7 @@ export class AlertEvaluationScheduler {
       if (wanted.has("status_page_open_incidents")) {
         const rows: Array<{ title: string; page_name: string }> =
           await this.dataSource.query(
-            `SELECT i.title AS title, sp.name AS page_name
+            `SELECT i.title AS title, sp.title AS page_name
                FROM status_page_incidents i
                JOIN status_pages sp ON sp.id = i.status_page_id
               WHERE i.organization_id = $1
@@ -574,17 +574,17 @@ export class AlertEvaluationScheduler {
       }
 
       if (wanted.has("status_page_outage_pages")) {
-        const rows: Array<{ name: string }> = await this.dataSource.query(
-          `SELECT name
+        const rows: Array<{ title: string }> = await this.dataSource.query(
+          `SELECT title
              FROM status_pages
             WHERE organization_id = $1
               AND deleted_at IS NULL
               AND overall_status::text IN ('partial_outage', 'major_outage')
-            ORDER BY name`,
+            ORDER BY title`,
           [orgId],
         );
         values["status_page_outage_pages"] = rows.length;
-        if (rows.length > 0) dynamicLabels["status_page"] = rows[0].name;
+        if (rows.length > 0) dynamicLabels["status_page"] = rows[0].title;
       }
     } catch (err: any) {
       this.logger.error(
