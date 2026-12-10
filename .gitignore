@@ -58,6 +58,9 @@ frontend/coverage
 !.env.example
 !.env.example-*
 
+# Certbot DNS credentials — real token must never be committed (ship .example)
+config/certbot/cloudflare.ini
+
 # Temp
 temp/
 tmp/

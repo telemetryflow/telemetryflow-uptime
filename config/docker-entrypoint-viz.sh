@@ -21,9 +21,12 @@ TARGET="/tmp/runtime-config.js"
   env | grep '^TELEMETRYFLOW_' | sort | while IFS='=' read -r key value; do
     # Skip empty values — let build-time defaults apply
     [ -z "$value" ] && continue
-    # Escape single quotes in value
-    escaped=$(printf '%s' "$value" | sed "s/'/\\\\'/g")
-    printf '  "%s": '\''%s'\'',\n' "$key" "$escaped"
+    # Emit as a JSON double-quoted string. Strip CR/LF first (env values are
+    # single-line), then escape backslash BEFORE double-quote so a value
+    # containing \ or " cannot break out of the string or inject JS.
+    clean=$(printf '%s' "$value" | tr -d '\r\n')
+    escaped=$(printf '%s' "$clean" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')
+    printf '  "%s": "%s",\n' "$key" "$escaped"
   done
 
   echo "};"
