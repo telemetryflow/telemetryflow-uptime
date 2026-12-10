@@ -9,4 +9,3 @@ export * from "./TestLLMProviderKey.request";
 export * from "./SendMessage.request";
 export * from "./ListConversations.query";
 export * from "./GenerateInsight.request";
-export * from "./InvestigateNetworkAnomaly.request";

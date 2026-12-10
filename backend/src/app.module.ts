@@ -21,7 +21,6 @@ import { AuthModule } from "./modules/auth/auth.module";
 import { AlertingModule } from "./modules/alerting";
 import { NotificationModule } from "./modules/notification/notification.module";
 import { LLMModule } from "./modules/llm";
-import { AIIntelligenceModule } from "./modules/ai-intelligence/ai-intelligence.module";
 // Monitoring sub-modules
 import { UptimeModule } from "./modules/monitoring/uptime/uptime.module";
 import { StatusPageModule } from "./modules/monitoring/status-page/status-page.module";
@@ -82,9 +81,8 @@ import { DefaultDenyGuard } from "./shared/security/default-deny.guard";
     // Alerts & notifications
     AlertingModule,
     NotificationModule,
-    // AI assistant & AI agents (BYOLLM)
+    // AI assistant (Ask TFO-Assistant) & AI agents (BYOLLM)
     LLMModule,
-    AIIntelligenceModule,
   ],
   controllers: [AppController],
   providers: [
