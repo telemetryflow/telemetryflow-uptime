@@ -20,7 +20,7 @@ BUILD_TIME := $(shell date -u '+%Y-%m-%dT%H:%M:%SZ' 2>/dev/null || echo "unknown
 # Docker
 REGISTRY := docker.io
 IMAGE_NAME_BACKEND := telemetryflow/telemetryflow-uptime
-IMAGE_NAME_FRONTEND := telemetryflow/telemetryflow-uptime-frontend
+IMAGE_NAME_FRONTEND := telemetryflow/telemetryflow-uptime-viz
 IMAGE_NAME := $(IMAGE_NAME_BACKEND)
 PLATFORMS := linux/amd64,linux/arm64
 
@@ -98,12 +98,12 @@ build-frontend: ## Build frontend only (production)
 .PHONY: build-frontend-dev
 build-frontend-dev: ## Build frontend in development mode (with sourcemaps)
 	@echo "$(BLUE)Building frontend (development mode)...$(NC)"
-	pnpm --filter @telemetryflow/uptime-frontend build:dev
+	pnpm --filter @telemetryflow/uptime-viz build:dev
 
 .PHONY: build-frontend-typecheck
 build-frontend-typecheck: ## Build frontend with vue-tsc type-check
 	@echo "$(BLUE)Building frontend (with type-check)...$(NC)"
-	pnpm --filter @telemetryflow/uptime-frontend build:prod
+	pnpm --filter @telemetryflow/uptime-viz build:prod
 
 .PHONY: clean
 clean: ## Clean build artifacts and dependencies
@@ -127,7 +127,7 @@ lint-backend: ## Run ESLint for backend only
 .PHONY: lint-frontend
 lint-frontend: ## Run ESLint for frontend only
 	@echo "$(BLUE)Running ESLint (frontend)...$(NC)"
-	pnpm --filter @telemetryflow/uptime-frontend lint
+	pnpm --filter @telemetryflow/uptime-viz lint
 
 .PHONY: lint-fix
 lint-fix: lint-fix-backend lint-fix-frontend ## Run ESLint with auto-fix for backend + frontend
@@ -141,12 +141,12 @@ lint-fix-backend: ## Run ESLint with auto-fix for backend only
 .PHONY: lint-fix-frontend
 lint-fix-frontend: ## Run ESLint with auto-fix for frontend only
 	@echo "$(BLUE)Running ESLint with auto-fix (frontend)...$(NC)"
-	pnpm --filter @telemetryflow/uptime-frontend lint
+	pnpm --filter @telemetryflow/uptime-viz lint
 
 .PHONY: type-check
 type-check: ## Run TypeScript type checking (frontend)
 	@echo "$(BLUE)Running type check...$(NC)"
-	pnpm --filter @telemetryflow/uptime-frontend type-check
+	pnpm --filter @telemetryflow/uptime-viz type-check
 
 .PHONY: format
 format: lint-fix ## Alias for lint-fix
@@ -183,17 +183,17 @@ test-backend-coverage: ## Run backend tests with coverage
 .PHONY: test-frontend
 test-frontend: ## Run frontend unit tests (vitest)
 	@echo "$(BLUE)Running frontend unit tests...$(NC)"
-	pnpm --filter @telemetryflow/uptime-frontend test
+	pnpm --filter @telemetryflow/uptime-viz test
 
 .PHONY: test-frontend-watch
 test-frontend-watch: ## Run frontend tests in watch mode
 	@echo "$(BLUE)Running frontend tests in watch mode...$(NC)"
-	pnpm --filter @telemetryflow/uptime-frontend test:watch
+	pnpm --filter @telemetryflow/uptime-viz test:watch
 
 .PHONY: test-frontend-ui
 test-frontend-ui: ## Run frontend tests with Vitest UI
 	@echo "$(BLUE)Running frontend tests with UI...$(NC)"
-	pnpm --filter @telemetryflow/uptime-frontend test:ui
+	pnpm --filter @telemetryflow/uptime-viz test:ui
 
 .PHONY: test-watch
 test-watch: ## Run all tests in watch mode
@@ -438,7 +438,7 @@ docker-build-multi-frontend: ## Build multi-platform frontend Docker image
 docker-run-backend: ## Run backend Docker container locally
 	@echo "$(BLUE)Running backend Docker container...$(NC)"
 	docker run -d \
-		--name telemetryflow-uptime-backend \
+		--name telemetryflow-uptime \
 		-p 3000:3000 \
 		-e NODE_ENV=development \
 		$(IMAGE_NAME_BACKEND):latest
@@ -447,25 +447,25 @@ docker-run-backend: ## Run backend Docker container locally
 docker-run-frontend: ## Run frontend Docker container locally
 	@echo "$(BLUE)Running frontend Docker container...$(NC)"
 	docker run -d \
-		--name telemetryflow-uptime-frontend \
+		--name telemetryflow-uptime-viz \
 		-p 8080:80 \
 		$(IMAGE_NAME_FRONTEND):latest
 
 .PHONY: docker-stop
 docker-stop: ## Stop and remove Docker containers
 	@echo "$(BLUE)Stopping Docker containers...$(NC)"
-	docker stop telemetryflow-uptime-backend || true
-	docker rm telemetryflow-uptime-backend || true
-	docker stop telemetryflow-uptime-frontend || true
-	docker rm telemetryflow-uptime-frontend || true
+	docker stop telemetryflow-uptime || true
+	docker rm telemetryflow-uptime || true
+	docker stop telemetryflow-uptime-viz || true
+	docker rm telemetryflow-uptime-viz || true
 
 .PHONY: docker-logs
 docker-logs: ## Show backend Docker container logs
-	docker logs -f telemetryflow-uptime-backend
+	docker logs -f telemetryflow-uptime
 
 .PHONY: docker-logs-frontend
 docker-logs-frontend: ## Show frontend Docker container logs
-	docker logs -f telemetryflow-uptime-frontend
+	docker logs -f telemetryflow-uptime-viz
 
 .PHONY: docker-clean
 docker-clean: ## Clean Docker volumes
@@ -512,7 +512,7 @@ ci-install: ## CI: Install dependencies (frozen lockfile)
 ci-lint: ## CI: Run linting (backend + frontend)
 	@echo "$(BLUE)CI: Running linting...$(NC)"
 	pnpm lint --quiet
-	pnpm --filter @telemetryflow/uptime-frontend lint
+	pnpm --filter @telemetryflow/uptime-viz lint
 
 .PHONY: ci-build
 ci-build: ## CI: Build application
@@ -523,7 +523,7 @@ ci-build: ## CI: Build application
 ci-test: ## CI: Run all tests with coverage (backend + frontend)
 	@echo "$(BLUE)CI: Running tests...$(NC)"
 	pnpm test:cov
-	pnpm --filter @telemetryflow/uptime-frontend test
+	pnpm --filter @telemetryflow/uptime-viz test
 
 .PHONY: ci-security
 ci-security: ## CI: Run security audit
@@ -642,7 +642,7 @@ health: ## Check application health
 .PHONY: preview
 preview: ## Preview frontend production build locally
 	@echo "$(BLUE)Starting preview server...$(NC)"
-	pnpm --filter @telemetryflow/uptime-frontend preview
+	pnpm --filter @telemetryflow/uptime-viz preview
 
 .PHONY: version
 version: ## Show version information

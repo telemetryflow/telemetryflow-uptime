@@ -63,7 +63,7 @@ LABEL org.opencontainers.image.licenses="Apache-2.0"
 LABEL org.opencontainers.image.base.name="node:24.22.3-trixie-slim"
 # TelemetryFlow specific labels
 LABEL io.telemetryflow.product="TelemetryFlow Uptime"
-LABEL io.telemetryflow.component="telemetryflow-uptime-backend"
+LABEL io.telemetryflow.component="telemetryflow-uptime"
 LABEL io.telemetryflow.platform="Uptime"
 LABEL io.telemetryflow.maintainer="TelemetryFlow"
 

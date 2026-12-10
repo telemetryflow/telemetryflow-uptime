@@ -665,7 +665,7 @@ flowchart TB
 
 | Service          | Image                                        | Host Port  | Static IP      | Health Check      |
 | ---------------- | -------------------------------------------- | ---------- | -------------- | ----------------- |
-| **frontend**     | telemetryflow/telemetryflow-uptime-frontend  | 8080       | 172.151.151.15 | HTTP `/health`    |
+| **frontend**     | telemetryflow/telemetryflow-uptime-viz  | 8080       | 172.151.151.15 | HTTP `/health`    |
 | **backend**      | telemetryflow/telemetryflow-uptime           | 3000       | 172.151.151.10 | HTTP `/health`    |
 | **postgres**     | postgres:18-alpine                           | 5432       | 172.151.151.20 | `pg_isready`      |
 | **clickhouse**   | clickhouse/clickhouse-server:26.7            | 8123, 9000 | 172.151.151.40 | HTTP `/ping`      |

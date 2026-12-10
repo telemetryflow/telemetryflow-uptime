@@ -7,7 +7,7 @@
 #
 # Builds two Docker images:
 #   1. telemetryflow/telemetryflow-uptime            (backend - NestJS)
-#   2. telemetryflow/telemetryflow-uptime-frontend   (frontend - Vue 3 + Nginx)
+#   2. telemetryflow/telemetryflow-uptime-viz   (frontend - Vue 3 + Nginx)
 #
 # Multi-platform: linux/amd64, linux/arm64
 # Semantic versioning tags, Docker Hub registry
@@ -67,7 +67,7 @@ on:
 env:
   REGISTRY_DOCKER: docker.io
   IMAGE_BACKEND: telemetryflow/telemetryflow-uptime
-  IMAGE_FRONTEND: telemetryflow/telemetryflow-uptime-frontend
+  IMAGE_FRONTEND: telemetryflow/telemetryflow-uptime-viz
   PRODUCT_NAME: TelemetryFlow Uptime
 
 permissions:
@@ -168,7 +168,7 @@ jobs:
             org.opencontainers.image.description=Vue 3 frontend for TelemetryFlow Uptime
             org.opencontainers.image.vendor=TelemetryFlow
             io.telemetryflow.product=${{ env.PRODUCT_NAME }}
-            io.telemetryflow.component=uptime-frontend
+            io.telemetryflow.component=uptime-viz
 
   build-backend:
     name: Build Backend

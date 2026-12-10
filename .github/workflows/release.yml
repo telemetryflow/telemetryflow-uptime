@@ -41,7 +41,7 @@ env:
   HOMEPAGE: https://telemetryflow.id
   REGISTRY_DOCKER: docker.io
   IMAGE_BACKEND: telemetryflow/telemetryflow-uptime
-  IMAGE_FRONTEND: telemetryflow/telemetryflow-uptime-frontend
+  IMAGE_FRONTEND: telemetryflow/telemetryflow-uptime-viz
 
 permissions:
   contents: write
@@ -90,7 +90,7 @@ jobs:
             description: NestJS backend for TelemetryFlow Uptime
           - dockerfile: Dockerfile.frontend
             image_env: IMAGE_FRONTEND
-            component: uptime-frontend
+            component: uptime-viz
             description: Vue 3 frontend for TelemetryFlow Uptime
     steps:
       - name: Free up disk space
@@ -333,8 +333,8 @@ jobs:
             docker pull telemetryflow/telemetryflow-uptime:latest
 
             # Frontend
-            docker pull telemetryflow/telemetryflow-uptime-frontend:${{ needs.prepare.outputs.version }}
-            docker pull telemetryflow/telemetryflow-uptime-frontend:latest
+            docker pull telemetryflow/telemetryflow-uptime-viz:${{ needs.prepare.outputs.version }}
+            docker pull telemetryflow/telemetryflow-uptime-viz:latest
             ```
 
             ### Quick Start
@@ -396,4 +396,4 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### Docker Images" >> $GITHUB_STEP_SUMMARY
           echo "- \`telemetryflow/telemetryflow-uptime:${{ needs.prepare.outputs.version }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "- \`telemetryflow/telemetryflow-uptime-frontend:${{ needs.prepare.outputs.version }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- \`telemetryflow/telemetryflow-uptime-viz:${{ needs.prepare.outputs.version }}\`" >> $GITHUB_STEP_SUMMARY
