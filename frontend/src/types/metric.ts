@@ -1,5 +1,5 @@
 /**
- * Metric data types for TelemetryFlow-Viz
+ * Metric data types for TelemetryFlow-Uptime
  */
 
 export type MetricType = "gauge" | "counter" | "histogram" | "summary";

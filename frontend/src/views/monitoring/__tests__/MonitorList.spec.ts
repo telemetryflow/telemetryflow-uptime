@@ -14,7 +14,8 @@ import { createRouter, createMemoryHistory } from 'vue-router';
 import MonitorList from '../uptime/components/MonitorList.vue';
 import { useUptimeStore } from "@/store";
 
-vi.mock("@/config", () => ({
+vi.mock("@/config", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/config")>()),
   config: {
     useMock: true,
     limitDataMax: 100000,

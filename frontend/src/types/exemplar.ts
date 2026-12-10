@@ -1,5 +1,5 @@
 /**
- * Exemplar data types for TelemetryFlow-Viz
+ * Exemplar data types for TelemetryFlow-Uptime
  */
 
 export interface Exemplar {

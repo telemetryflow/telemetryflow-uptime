@@ -5,6 +5,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import fc from "fast-check";
+import { setActivePinia, createPinia } from "pinia";
 import { useMonitorPolling } from "../useMonitorPolling";
 import type { Monitor, MonitorStatus } from "@/types/uptime";
 
@@ -38,6 +39,7 @@ function createMockMonitor(
 
 describe("useMonitorPolling - Property-Based Tests", () => {
   beforeEach(() => {
+    setActivePinia(createPinia());
     vi.useFakeTimers();
   });
 

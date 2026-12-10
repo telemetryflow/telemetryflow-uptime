@@ -1,5 +1,5 @@
 /**
- * Dashboard data types for TelemetryFlow-Viz
+ * Dashboard data types for TelemetryFlow-Uptime
  */
 
 export type WidgetType =

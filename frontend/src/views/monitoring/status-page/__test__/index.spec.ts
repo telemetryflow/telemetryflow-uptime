@@ -19,7 +19,10 @@ vi.mock("@/composables/useStatPanelsFromRegistry", () => ({
   useStatPanelsFromRegistry: () => [],
 }));
 
-vi.mock("@/utils/format", () => ({ formatDateTime: (v: unknown) => String(v) }));
+vi.mock("@/utils/format", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/utils/format")>()),
+  formatDateTime: (v: unknown) => String(v),
+}));
 
 vi.mock("naive-ui", async () => {
   const actual = await vi.importActual<typeof import("naive-ui")>("naive-ui");

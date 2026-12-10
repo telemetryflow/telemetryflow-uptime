@@ -1,5 +1,5 @@
 /**
- * Trace data types for TelemetryFlow-Viz
+ * Trace data types for TelemetryFlow-Uptime
  */
 
 export type SpanKind =

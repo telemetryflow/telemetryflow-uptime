@@ -1,5 +1,5 @@
 /**
- * Log data types for TelemetryFlow-Viz
+ * Log data types for TelemetryFlow-Uptime
  */
 
 export type LogLevel = "trace" | "debug" | "info" | "warn" | "error" | "fatal";
