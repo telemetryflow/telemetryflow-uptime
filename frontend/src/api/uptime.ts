@@ -1126,6 +1126,28 @@ export const uptimeApi = {
     id: string,
     hours: number = 168,
   ): Promise<{ hour: string; minSslDays: number }[]> {
+    if (config.useMock) {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      // Anchor the trend to the SAME per-monitor cert the catalog + table use, so
+      // the "SSL Days Remaining per URL" bars match the datatable SSL column.
+      const monitor = getMockMonitors().find((m) => m.id === id);
+      const baseDays = monitor?.sslCert?.daysUntilExpiry;
+      // Non-SSL monitors (http/tcp/ping) carry no certificate → no trend.
+      if (baseDays == null) return [];
+      const now = Date.now();
+      const span = Math.max(1, Math.min(Math.round(hours), 720)); // cap 30d of hourly points
+      const points: { hour: string; minSslDays: number }[] = [];
+      for (let i = span; i >= 0; i--) {
+        // SSL days remaining decrease ~1/day: older points had slightly more left,
+        // the latest point equals the catalog value (what the bar renders).
+        points.push({
+          hour: new Date(now - i * 60 * 60 * 1000).toISOString(),
+          minSslDays: baseDays + Math.floor(i / 24),
+        });
+      }
+      return points;
+    }
+
     const response = await collectorClient.get<{
       monitorId: string;
       points: Array<{ hour: string; minSslDays: number }>;
