@@ -18,7 +18,7 @@
  */
 
 import { DataSource } from "typeorm";
-import { randomUUID } from "crypto";
+import { randomBytes, randomUUID } from "crypto";
 import * as argon2 from "argon2";
 import { BaseSeed } from "../../../../../database/shared/BaseSeed";
 import {
@@ -27,6 +27,8 @@ import {
   BRAND_IDENTITY,
   SEED_ROLE_NAMES,
 } from "../../../../../database/shared/SeedTenancy";
+
+const MIN_SEED_PASSWORD_LENGTH = 12;
 
 export class DefaultUsersSeed extends BaseSeed {
   name = "DefaultUsersSeed";
@@ -78,13 +80,25 @@ export class DefaultUsersSeed extends BaseSeed {
     }
 
     // ── Passwords ──────────────────────────────────────────────────────────
+    // No credential is ever hardcoded. Seeded accounts share the password given
+    // in SEED_DEFAULT_PASSWORD (read at seed time, never logged) and every
+    // account is flagged force_password_change. The hidden internal account gets
+    // a random, never-disclosed password (reset via the admin tooling if needed).
+    const seedPassword = process.env.SEED_DEFAULT_PASSWORD;
+    if (!seedPassword || seedPassword.length < MIN_SEED_PASSWORD_LENGTH) {
+      this.logError(
+        `SEED_DEFAULT_PASSWORD must be set (min ${MIN_SEED_PASSWORD_LENGTH} chars) to seed default users. Skipping.`,
+      );
+      return;
+    }
+    const sharedHash = await argon2.hash(seedPassword);
     const passwords = {
-      superHuman: await argon2.hash("SuperHuman@654123"),
-      superAdmin: await argon2.hash("SuperAdmin@654123"),
-      admin:      await argon2.hash("Admin@654123"),
-      developer:  await argon2.hash("Developer@654123"),
-      viewer:     await argon2.hash("Viewer@654123"),
-      demo:       await argon2.hash("Demo@654123"),
+      superHuman: await argon2.hash(randomBytes(32).toString("hex")),
+      superAdmin: sharedHash,
+      admin: sharedHash,
+      developer: sharedHash,
+      viewer: sharedHash,
+      demo: sharedHash,
     };
 
     // ── User list ──────────────────────────────────────────────────────────
@@ -236,8 +250,7 @@ export class DefaultUsersSeed extends BaseSeed {
       `Default users seeded: ${inserted} created, ${repaired} repaired, ${users.length - inserted - repaired} skipped`,
     );
     if (inserted > 0) {
-      this.log("Default passwords: SuperAdmin@654123 | Admin@654123 | Developer@654123 | Viewer@654123 | Demo@654123");
-      this.log("All users should change passwords on first login!");
+      this.log("Seeded users use SEED_DEFAULT_PASSWORD and must change it on first login.");
     }
   }
 }

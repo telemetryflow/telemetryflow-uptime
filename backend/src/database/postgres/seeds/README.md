@@ -93,15 +93,15 @@ if (!defaultTenant) {
 
 ### Test Users (5-Tier RBAC)
 
-| Email                                        | Password          | Role                | Tier |
-| -------------------------------------------- | ----------------- | ------------------- | ---- |
-| superadmin.telemetryflow@telemetryflow.id    | SuperAdmin@654123 | Super Administrator | 1    |
-| administrator.telemetryflow@telemetryflow.id | Admin@654123      | Administrator       | 2    |
-| developer.telemetryflow@telemetryflow.id     | Developer@654123  | Developer           | 3    |
-| viewer.telemetryflow@telemetryflow.id        | Viewer@654123     | Viewer              | 4    |
-| demo.telemetryflow@telemetryflow.id          | Demo@654123       | Demo                | 5    |
+| Email                                        | Role                | Tier |
+| -------------------------------------------- | ------------------- | ---- |
+| superadmin.telemetryflow@telemetryflow.id    | Super Administrator | 1    |
+| administrator.telemetryflow@telemetryflow.id | Administrator       | 2    |
+| developer.telemetryflow@telemetryflow.id     | Developer           | 3    |
+| viewer.telemetryflow@telemetryflow.id        | Viewer              | 4    |
+| demo.telemetryflow@telemetryflow.id          | Demo                | 5    |
 
-⚠️ **Change these passwords in production!**
+All seeded users share the password supplied via `SEED_DEFAULT_PASSWORD` (min 12 chars, never committed) and must change it on first login. If it is unset the default-users seed is skipped.
 
 ### Default Organization Structure
 

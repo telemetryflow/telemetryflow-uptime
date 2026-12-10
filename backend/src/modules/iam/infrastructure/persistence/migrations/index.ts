@@ -24,7 +24,6 @@ import { AddMissingControllerPermissions1700000000017 } from './1700000000017-Ad
 import { AddMonitoringControllerPermissions1700000000018 } from './1700000000018-AddMonitoringControllerPermissions';
 import { AddDeletedAtToRegions1700000000019 } from './1700000000019-AddDeletedAtToRegions';
 import { AddMissingUserColumns1700000000020 } from './1700000000020-AddMissingUserColumns';
-import { AddDataMaskingPermissions1700000000021 } from './1700000000021-AddDataMaskingPermissions';
 import { AddMissingWorkspaceColumns1700000000022 } from './1700000000022-AddMissingWorkspaceColumns';
 import { AddUserScopeColumns1700000000023 } from './1700000000023-AddUserScopeColumns';
 import { RevokeAdminPermissionCatalogGrants1700000000024 } from './1700000000024-RevokeAdminPermissionCatalogGrants';
@@ -49,7 +48,6 @@ export const IAMMigrations: (new () => MigrationInterface)[] = [
   AddMonitoringControllerPermissions1700000000018,
   AddDeletedAtToRegions1700000000019,
   AddMissingUserColumns1700000000020,
-  AddDataMaskingPermissions1700000000021,
   AddMissingWorkspaceColumns1700000000022,
   AddUserScopeColumns1700000000023,
   RevokeAdminPermissionCatalogGrants1700000000024,
@@ -82,7 +80,6 @@ export {
   AddMonitoringControllerPermissions1700000000018,
   AddDeletedAtToRegions1700000000019,
   AddMissingUserColumns1700000000020,
-  AddDataMaskingPermissions1700000000021,
   AddMissingWorkspaceColumns1700000000022,
   AddUserScopeColumns1700000000023,
   RevokeAdminPermissionCatalogGrants1700000000024,
