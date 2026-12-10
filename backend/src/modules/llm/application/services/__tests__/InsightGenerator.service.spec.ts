@@ -42,7 +42,7 @@ function makeMockAdapter() {
   };
 }
 
-function makeMockContext(type: ContextType = "metrics"): TelemetryContext {
+function makeMockContext(type: ContextType = "uptime"): TelemetryContext {
   return {
     type,
     timeRange: {
@@ -99,13 +99,13 @@ describe("InsightGeneratorService", () => {
         organizationId: "org-1",
         userId: "user-1",
         insightType: "summary",
-        contextType: "metrics",
+        contextType: "uptime",
       });
 
       // Assert
       expect(result.insight).toBe("This is the AI-generated insight.");
       expect(result.insightType).toBe("summary");
-      expect(result.contextType).toBe("metrics");
+      expect(result.contextType).toBe("uptime");
       expect(result.providerId).toBe("prov-abc");
       expect(result.model).toBe("claude-sonnet-4-6");
       expect(result.tokensUsed.total).toBe(300);
@@ -128,14 +128,14 @@ describe("InsightGeneratorService", () => {
         organizationId: "org-1",
         userId: "user-1",
         insightType: "prediction",
-        contextType: "logs",
+        contextType: "alerts",
         contextId: "service-api",
       });
 
       expect((contextCollector.collectContext as jest.Mock)).toHaveBeenCalledWith(
         expect.objectContaining({
           organizationId: "org-1",
-          contextType: "logs",
+          contextType: "alerts",
           contextId: "service-api",
         }),
       );
@@ -156,7 +156,7 @@ describe("InsightGeneratorService", () => {
         organizationId: "org-1",
         userId: "user-1",
         insightType: "summary",
-        contextType: "metrics",
+        contextType: "uptime",
         providerId: "specific-prov-id",
       });
 
@@ -178,7 +178,7 @@ describe("InsightGeneratorService", () => {
         organizationId: "org-1",
         userId: "user-1",
         insightType: "summary" as const,
-        contextType: "metrics" as const,
+        contextType: "uptime" as const,
         providerId: "their-provider",
       };
 
@@ -207,7 +207,7 @@ describe("InsightGeneratorService", () => {
         organizationId: "org-1",
         userId: "user-1",
         insightType: "summary",
-        contextType: "metrics",
+        contextType: "uptime",
       });
 
       expect(providerRepository.findDefaultByOrganization).toHaveBeenCalledWith("org-1");
@@ -234,7 +234,7 @@ describe("InsightGeneratorService", () => {
           organizationId: "org-1",
           userId: "user-1",
           insightType: "summary",
-          contextType: "metrics",
+          contextType: "uptime",
         }),
       ).rejects.toThrow("No LLM provider configured");
     });
@@ -254,7 +254,7 @@ describe("InsightGeneratorService", () => {
         organizationId: "org-1",
         userId: "user-1",
         insightType: "analysis",
-        contextType: "traces",
+        contextType: "audit",
       });
 
       expect(provider.recordUsage).toHaveBeenCalledTimes(1);
@@ -274,7 +274,7 @@ describe("InsightGeneratorService", () => {
         { decrypt: (v: string) => v } as any,
       );
 
-      const summary = await service.generateQuickSummary("org-1", "logs");
+      const summary = await service.generateQuickSummary("org-1", "alerts");
 
       expect(summary).toBe("This is the AI-generated insight.");
     });
@@ -317,7 +317,7 @@ describe("InsightGeneratorService", () => {
       const result = await service.generateRootCauseAnalysis(
         "org-1",
         "user-1",
-        "traces",
+        "audit",
         "trace-id-xyz",
       );
 
@@ -337,7 +337,7 @@ describe("InsightGeneratorService", () => {
         { decrypt: (v: string) => v } as any,
       );
 
-      const result = await service.generatePrediction("org-1", "user-1", "kubernetes-pods");
+      const result = await service.generatePrediction("org-1", "user-1", "status-page");
 
       expect(result.insightType).toBe("prediction");
     });
@@ -358,7 +358,7 @@ describe("InsightGeneratorService", () => {
       const result = await service.generateRecommendations(
         "org-1",
         "user-1",
-        "metrics",
+        "uptime",
       );
 
       expect(result.insightType).toBe("recommendation");

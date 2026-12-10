@@ -11,7 +11,7 @@ function makeCreateParams(
     organizationId: "org-1",
     userId: "user-123",
     providerId: "provider-abc",
-    contextType: "metrics" as const,
+    contextType: "uptime" as const,
     ...overrides,
   };
 }
@@ -27,7 +27,7 @@ describe("Conversation", () => {
       expect(conv.getOrganizationId()).toBe("org-1");
       expect(conv.getUserId()).toBe("user-123");
       expect(conv.getProviderId()).toBe("provider-abc");
-      expect(conv.getContextType()).toBe("metrics");
+      expect(conv.getContextType()).toBe("uptime");
       expect(conv.getMessageCount()).toBe(0);
       expect(conv.getTotalTokensUsed()).toBe(0);
       expect(conv.isArchived()).toBe(false);
@@ -66,7 +66,7 @@ describe("Conversation", () => {
         userId: "user-99",
         providerId: "prov-99",
         title: "Restored Conv",
-        contextType: "logs",
+        contextType: "alerts",
         contextId: undefined,
         metadata: undefined,
         messages: [],

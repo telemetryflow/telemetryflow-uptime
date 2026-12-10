@@ -20,7 +20,6 @@ import { JwtService } from "@nestjs/jwt";
 import { AuthService } from "../auth.service";
 import { TokenService } from "../services/token.service";
 import { OAuthCallbackHandler } from "../application/handlers/OAuthCallback.handler";
-import { SSOCallbackHandler } from "../application/handlers/SSOCallback.handler";
 
 const firstUserInTable = {
   id: "00000000-0000-0000-0000-00000000aaaa",
@@ -68,7 +67,7 @@ describe("Token subject binding", () => {
     expect(userRepository.findOne).not.toHaveBeenCalled();
   });
 
-  it("puts the user id in sub on access tokens from the MFA/OAuth/SSO path", () => {
+  it("puts the user id in sub on access tokens from the MFA/OAuth path", () => {
     process.env.JWT_SECRET = "unit-test-access-secret-0000000000000";
     process.env.JWT_REFRESH_SECRET = "unit-test-refresh-secret-000000000000";
     const jwt = new JwtService({ secret: "unit-test-secret" });
@@ -84,7 +83,6 @@ describe("Token subject binding", () => {
 
   it.each([
     ["OAuth", OAuthCallbackHandler, [{ id: "x" }, "google", undefined]],
-    ["SSO", SSOCallbackHandler, [{ id: "x" }, false]],
   ])(
     "%s login without an email fails instead of matching the first user",
     async (_name, handlerClass, args) => {

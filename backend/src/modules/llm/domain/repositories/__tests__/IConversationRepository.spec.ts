@@ -64,7 +64,7 @@ describe("IConversationRepository", () => {
         organizationId: "org-1",
         userId: "user-1",
         providerId: "prov-1",
-        contextType: "metrics",
+        contextType: "uptime",
       });
       (repo.findById as jest.Mock).mockResolvedValue(conv);
 
@@ -101,7 +101,7 @@ describe("IConversationRepository", () => {
       await repo.findByUser("org-1", "user-1", {
         page: 2,
         pageSize: 20,
-        contextType: "logs",
+        contextType: "alerts",
         isArchived: false,
         search: "cpu",
       });
@@ -109,7 +109,7 @@ describe("IConversationRepository", () => {
       expect(repo.findByUser).toHaveBeenCalledWith("org-1", "user-1", {
         page: 2,
         pageSize: 20,
-        contextType: "logs",
+        contextType: "alerts",
         isArchived: false,
         search: "cpu",
       });
@@ -123,7 +123,7 @@ describe("IConversationRepository", () => {
         organizationId: "org-1",
         userId: "user-1",
         providerId: "prov-1",
-        contextType: "traces",
+        contextType: "audit",
       });
 
       await repo.save(conv);
