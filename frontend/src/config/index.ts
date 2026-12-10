@@ -37,12 +37,6 @@ export interface AppConfig {
   isProduction: boolean;
 }
 
-export interface AuthConfig {
-  username: string;
-  email: string;
-  password: string;
-}
-
 export interface SSOConfig {
   google: boolean;
   github: boolean;
@@ -58,8 +52,8 @@ const _env = (rt("TELEMETRYFLOW_ENV") || rt("NODE_ENV") || "development").toUppe
 const _isProd = _env === "PROD" || _env === "PRODUCTION";
 
 export const config: AppConfig = {
-  appTitle: rt("TELEMETRYFLOW_APP_TITLE", "TelemetryFlow Viz"),
-  appCode: rt("TELEMETRYFLOW_APP_CODE", "TFO-Viz"),
+  appTitle: rt("TELEMETRYFLOW_APP_TITLE", "TelemetryFlow Uptime"),
+  appCode: rt("TELEMETRYFLOW_APP_CODE", "TFO-Uptime"),
   baseUrl: rt("TELEMETRYFLOW_BASE_URL", "/"),
   apiUrl: rt("TELEMETRYFLOW_API_URL"),
   iamApiUrl: rt("TELEMETRYFLOW_IAM_API_URL"),
@@ -80,12 +74,6 @@ export const config: AppConfig = {
   limitDataMax: parseInt(rt("TELEMETRYFLOW_LIMIT_DATA_MAX", "100000"), 10),
   environment: _env,
   isProduction: _isProd,
-};
-
-export const authConfig: AuthConfig = {
-  username: rt("TELEMETRYFLOW_VIZ_USERNAME", ""),
-  email: rt("TELEMETRYFLOW_VIZ_EMAIL", ""),
-  password: rt("TELEMETRYFLOW_VIZ_PASSWORD", ""),
 };
 
 export const ssoConfig: SSOConfig = {

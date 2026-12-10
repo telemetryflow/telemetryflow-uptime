@@ -1,5 +1,5 @@
 /**
- * TelemetryFlow-Viz Type Exports
+ * TelemetryFlow-Uptime Type Exports
  */
 
 

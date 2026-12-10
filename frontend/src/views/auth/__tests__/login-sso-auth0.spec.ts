@@ -46,6 +46,7 @@ vi.mock('@/config', () => ({
 }))
 
 vi.mock('@/api/auth', () => ({
+  AVAILABLE_USERS: [],
   DEFAULT_USERS: {
     administrator: {
       email: 'admin@test.com',

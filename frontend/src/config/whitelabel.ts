@@ -59,9 +59,9 @@ export interface WhiteLabelConfig {
 
 // Default TelemetryFlow branding
 const defaultConfig: WhiteLabelConfig = {
-  brandName: "TelemetryFlow Observability",
+  brandName: "TelemetryFlow Uptime",
   brandShortName: "TelemetryFlow",
-  brandTagline: "AI-Powered Observability & Incident Response Management (IRM) Platform",
+  brandTagline: "Uptime Monitoring, Status Pages & Alerting",
   domain: "telemetryflow.id",
   githubUrl: "https://github.com/telemetryflow/overview",
 

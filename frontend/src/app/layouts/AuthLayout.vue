@@ -21,7 +21,7 @@ const brandTagline = whiteLabelConfig.brandTagline
 const copyrightYear = String(whiteLabelConfig.copyright.year)
 const legalName = whiteLabelConfig.copyright.legalName || whiteLabelConfig.copyright.companyName
 const license = whiteLabelConfig.copyright.license
-const appVersion = import.meta.env.VITE_APP_VERSION || '2.5.0'
+const appVersion = import.meta.env.VITE_APP_VERSION || '2.6.0'
 
 // Use the configured logo icon when overridden; otherwise the theme-aware default mark.
 const isCustomLogo = whiteLabelConfig.logo.icon !== defaultBrandIcon

@@ -1,5 +1,5 @@
 /**
- * API types for TelemetryFlow-Viz
+ * API types for TelemetryFlow-Uptime
  */
 
 export interface ApiResponse<T> {

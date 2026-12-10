@@ -14,6 +14,9 @@ const alertingApi = vi.hoisted(() => ({
   createRule: vi.fn().mockResolvedValue({}),
   updateRule: vi.fn().mockResolvedValue({}),
   getStats: vi.fn().mockResolvedValue({}),
+  acknowledgeIncident: vi.fn().mockResolvedValue(true),
+  resolveIncident: vi.fn().mockResolvedValue(true),
+  silenceIncident: vi.fn().mockResolvedValue(true),
 }));
 vi.mock("@/api/alerting", () => ({ alertingApi, default: alertingApi }));
 
@@ -29,7 +32,14 @@ vi.mock("@/api/notification-channels", () => ({
   },
 }));
 
-vi.mock("@/config", () => ({ config: { useMock: false }, default: { useMock: false } }));
+vi.mock("@/config", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/config")>();
+  return {
+    ...actual,
+    config: { ...actual.config, useMock: false },
+    default: { ...actual.config, useMock: false },
+  };
+});
 
 import { config } from "@/config";
 import { useAlertsStore } from "@/store";
@@ -142,7 +152,9 @@ describe("alert helpers", () => {
   it("alertSource resolves label priority and unknown", () => {
     expect(alertSource(makeAlert({ labels: { service: "svc" } }))).toBe("svc");
     expect(alertSource(makeAlert({ labels: { monitor: "mon" } }))).toBe("mon");
-    expect(alertSource(makeAlert({ labels: {} }))).toBe("unknown");
+    // Falls back to the rule name, then "unknown".
+    expect(alertSource(makeAlert({ labels: {}, ruleName: "Monitor Down" }))).toBe("Monitor Down");
+    expect(alertSource(makeAlert({ labels: {}, ruleName: "" }))).toBe("unknown");
   });
 });
 
