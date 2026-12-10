@@ -9,6 +9,7 @@ import { TfoTextInput, TfoButton } from '@/platform';
 import TfoPageHeader from '@/platform/components/layout/TfoPageHeader.vue';
 import TfoCard from '@/platform/components/cards/TfoCard.vue';
 import TfoBadge from '@/platform/components/badges/TfoBadge.vue';
+import { safeImageSrc } from '@/utils/url-safety';
 import TfoIcon from '@/platform/components/icons/TfoIcon.vue';
 import { getApiErrorMessage } from '@/utils/api-error';
 
@@ -99,7 +100,7 @@ async function handleEnableMfa() {
 
   try {
     const response = await authApi.enableMFA();
-    mfaQrCode.value = response.qrCode;
+    mfaQrCode.value = safeImageSrc(response.qrCode) ?? '';
     mfaSecret.value = response.secret;
     showMfaSetup.value = true;
   } catch (err: unknown) {

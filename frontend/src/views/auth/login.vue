@@ -7,7 +7,7 @@ import { config, ssoConfig } from '@/config'
 import { AVAILABLE_USERS } from '@/api/auth'
 import { ssoApi } from '@/api/sso'
 import { getApiErrorMessage } from '@/utils/api-error'
-import { safeRelativePath } from '@/utils/url-safety'
+import { safeRelativePath, safeHref } from '@/utils/url-safety'
 import AuthLayout from '@/app/layouts/AuthLayout.vue'
 import TfoSsoButton from '@/platform/components/auth/TfoSsoButton.vue'
 
@@ -91,7 +91,13 @@ async function handleSSOLogin(provider: string) {
       providerId: SSO_PROVIDER_IDS[provider],
       redirectUrl: `${window.location.origin}/auth/sso/callback`,
     })
-    window.location.href = response.authorizationUrl
+    const safeUrl = safeHref(response.authorizationUrl)
+    if (!safeUrl) {
+      ssoError.value = t('auth.ssoInitiateFailed', { provider })
+      ssoLoading.value = null
+      return
+    }
+    window.location.href = safeUrl
   } catch (error: unknown) {
     ssoError.value = getApiErrorMessage(error, t('auth.ssoInitiateFailed', { provider }))
     ssoLoading.value = null
