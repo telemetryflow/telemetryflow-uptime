@@ -12,9 +12,9 @@
 [![NestJS](https://img.shields.io/badge/NestJS-11.x-E0234E?logo=nestjs)](https://nestjs.com/)
 [![Vue 3](https://img.shields.io/badge/Vue%203-5.x-4FC08D?logo=vuedotjs)](https://vuejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9+-3178C6?logo=typescript)](https://www.typescriptlang.org/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql)](https://www.postgresql.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql)](https://www.postgresql.org/)
 [![ClickHouse](https://img.shields.io/badge/ClickHouse-latest-FFCC00?logo=clickhouse)](https://clickhouse.com/)
-[![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis)](https://redis.io/)
+[![Redis](https://img.shields.io/badge/Redis-8-DC382D?logo=redis)](https://redis.io/)
 [![DDD](https://img.shields.io/badge/Architecture-DDD%2FCQRS-blueviolet)](backend/src/modules/iam/)
 [![RBAC](https://img.shields.io/badge/Security-5--Tier%20RBAC-red)](README.md#5-tier-rbac-system)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat&logo=docker)](https://hub.docker.com/r/telemetryflow/telemetryflow-uptime)
@@ -32,14 +32,70 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.6.0] - 2026-12-10
 
+**TelemetryFlow Uptime** is extracted from the TelemetryFlow Platform monolith as a
+focused, AI-powered Uptime Monitoring & Status Page product. This release trims the
+platform down to the modules an uptime/status-page offering needs and removes all
+OTLP telemetry ingestion and infrastructure-monitoring surfaces.
+
+### Added
+
+- **Product focus**: Uptime Monitoring and public Status Pages are the primary
+  surfaces. The frontend default landing route (`/` and post-login redirect) now
+  opens the Uptime page.
+- **AI-Assistant (BYOLLM)**: "Ask TFO-Assistant" chat and AI-Agents backed by
+  bring-your-own LLM providers (`/api/v2/llm/{chat,insights,providers}`), with
+  per-org provider keys encrypted at rest (`LLM_ENCRYPTION_KEY`).
+- **Fail-closed secrets**: `docker-compose` and the backend now require
+  `POSTGRES_PASSWORD`, `CLICKHOUSE_PASSWORD`, `JWT_SECRET`, `JWT_REFRESH_SECRET`,
+  `SESSION_SECRET` and `ENCRYPTION_KEY` with no weak built-in defaults.
+  `SEED_DEFAULT_PASSWORD` (≥12 chars) is required to seed the bootstrap admin.
+
 ### Changed
 
-- **Pre-commit quality gate**: CLI runners (`seed-runner`, `migration-runner`) are
-  exempt from the `console.log` rule (console output is their CLI UX), matching the
-  existing `scripts/` exemption.
+- **Scope — kept modules**: IAM (scoped to Uptime & Status Page RBAC), Tenancy
+  (organizations/regions/tenants/workspaces), Audit Logs, Auth, Settings (Setup),
+  Accounts, Uptime, Status Page, Alerts (Alerts, Alert Rules, Rule Templates —
+  scoped to uptime & status-page sources), Notifications (Channels, Notification
+  Settings), AI-Assistant/AI-Agents.
+- **Infrastructure stack** reduced to the `core` compose profile: PostgreSQL 18,
+  ClickHouse 26.7, Redis 8, Valkey 9 (L2 cache), a dedicated noeviction
+  `queue-valkey` (BullMQ), backend and frontend. Optional `tools` profile adds
+  Portainer.
+- **Images** renamed: backend `telemetryflow/telemetryflow-uptime`, frontend
+  `telemetryflow/telemetryflow-uptime-frontend` (2.6.0).
+- **ClickHouse** retains only `uptime_checks`, `audit_logs` and `llm_usage`
+  table families; all telemetry/metrics/logs/traces/kubernetes/vm/service-map/
+  network-map tables are dropped.
+- **Secret rename**: `ITSM_ENCRYPTION_KEY` → `NOTIFICATION_ENCRYPTION_KEY` (notification
+  channel credential encryption); `generate-secrets` and `.env.example` updated.
+- **`.env.example`** rewritten for the Uptime scope with placeholders only — all
+  previously embedded example secret values were removed.
 
-> Runtime verification (live PostgreSQL/ClickHouse) and visual verification of the
-> new surfaces are tracked as follow-ups where a cluster/dev server is required.
+### Removed
+
+- All OTLP telemetry ingestion (metrics, logs, traces, exemplars, correlations),
+  the OTLP/gRPC `:4317` ingest port, and the `tfo-collector`, `tfo-agent`, `jaeger`
+  and `nats` services.
+- Infrastructure & APM monitoring modules: Kubernetes, VM, network, database
+  (DB-monitoring/QAN), cache, queue, service map, service intelligence, network
+  map, error tracking, firewall, OT, and the host agent surfaces.
+- Platform modules out of scope: AI-Observability, AI-Intelligence (anomaly/
+  predictive/cost-optimization), API Keys, SSO, Cardinality, Dashboards,
+  Data Masking, Flare/IRM, Operations, Reporting, Retention, RUM, Subscription.
+
+### Security
+
+- Removed hardcoded seed passwords and weak datastore-password fallbacks
+  (e.g. `telemetryflow123`); credentials are env-only and fail-closed.
+- `.env` files remain gitignored; only `.env.example` (placeholders) is committed.
+
+### Known limitations
+
+- Chart "Run query" bars and `uptime/groups` are mock-backed only; a live backend
+  returns no data for the removed telemetry/query endpoints. SSO login buttons are
+  present but inert (hidden by default flags) since the SSO backend is not included.
+- Runtime verification against a live PostgreSQL/ClickHouse and visual verification
+  of the new surfaces are tracked as follow-ups where a cluster/dev server is required.
 
 ## [1.4.0] - 2026-06-07
 
