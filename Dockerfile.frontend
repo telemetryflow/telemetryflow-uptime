@@ -16,14 +16,28 @@ WORKDIR /app
 # Install pnpm
 RUN npm install -g pnpm@10.24.0
 
+# Network-resilient fetch: survive slow mirrors / transient ECONNRESET during
+# tarball download instead of failing the whole build on one dropped socket.
+# Lower concurrency gives each download more bandwidth on a saturated link.
+ENV npm_config_fetch_retries=5 \
+    npm_config_fetch_retry_mintimeout=20000 \
+    npm_config_fetch_retry_maxtimeout=120000 \
+    npm_config_fetch_timeout=600000 \
+    npm_config_network_concurrency=4 \
+    npm_config_store_dir=/pnpm/store
+
 # Copy workspace configuration + frontend manifest first so the dependency
 # install layer caches on the lockfile, not on source changes.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json ./
 COPY frontend/package.json ./frontend/
 
 # Install all dependencies (workspace-aware). Cached on the lockfile because
-# source is copied AFTER this step.
-RUN pnpm install --frozen-lockfile
+# source is copied AFTER this step. The BuildKit cache mount persists pnpm's
+# content-addressable store across builds, so a retry resumes instead of
+# re-downloading every package (BuildKit/buildx — default on Docker Desktop and
+# CI buildx; the mount is ignored harmlessly if a legacy builder is forced).
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm install --frozen-lockfile
 
 # Copy frontend source code (after install for layer caching)
 COPY frontend/ ./frontend/
