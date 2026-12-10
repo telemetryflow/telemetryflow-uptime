@@ -1,6 +1,6 @@
-# TelemetryFlow-Uptime Frontend Architecture Guide
+# TelemetryFlow Uptime -- Frontend Architecture Guide
 
-- **Version:** 1.4.0
+- **Version:** 2.6.0
 - **API Prefix:** `/api/v2`
 - **License:** Apache-v2.0 -- Telemetri Data Indonesia
 
@@ -10,7 +10,7 @@
 
 | Technology | Version | Purpose                        |
 | ---------- | ------- | ------------------------------ |
-| Vue 3      | 5.x     | UI framework (Composition API) |
+| Vue 3      | 3.5.x   | UI framework (Composition API) |
 | Vite       | Latest  | Build tool and dev server      |
 | Pinia      | Latest  | State management               |
 | Naive UI   | Latest  | Component library              |
@@ -40,14 +40,10 @@ frontend/src/
 │   ├── workspaces.ts             # Workspace management
 │   ├── tenants.ts                # Tenant management
 │   ├── regions.ts                # Region management
-│   ├── apikeys.ts                # API key management
-│   ├── sso.ts                    # SSO configuration
 │   ├── audit.ts                  # Audit log queries
-│   ├── data-masking.ts           # Data masking rules
-│   ├── retention.ts              # Retention policies
-│   ├── llm.ts                    # LLM provider management
+│   ├── llm.ts                    # BYOLLM providers + Ask TFO-Assistant chat
 │   ├── notification-channels.ts  # Notification channels
-│   ├── notification-settings.ts  # Notification preferences
+│   ├── sessions.ts               # Session / device management
 │   └── ...
 ├── components/                   # Shared UI components
 ├── composables/                  # Vue composables (hooks)
@@ -68,32 +64,30 @@ frontend/src/
 │   ├── index.ts                  # Router setup
 │   ├── routes.ts                 # Route registration
 │   └── modules/                  # Route module files
-│       ├── monitoring.routes.ts  # Uptime and status page routes
-│       ├── public.routes.ts      # Public status page route
+│       ├── monitoring.routes.ts  # Synthetic: uptime + status page routes
+│       ├── public.routes.ts      # Public status page route (no auth)
 │       ├── auth.routes.ts        # Authentication routes
-│       ├── iam.routes.ts         # IAM routes
-│       ├── tenancy.routes.ts     # Tenancy routes
-│       ├── settings.routes.ts    # Settings routes
-│       ├── alerts.routes.ts      # Alert routes
-│       ├── audit.routes.ts       # Audit routes
-│       ├── account.routes.ts     # Account routes
+│       ├── iam.routes.ts         # IAM (platform) routes
+│       ├── tenancy.routes.ts     # Tenancy (platform) routes
+│       ├── settings.routes.ts    # Settings / Setup (platform) routes
+│       ├── alerts.routes.ts      # Alerting (operations) routes
+│       ├── audit.routes.ts       # Audit (platform) routes
+│       ├── ai.routes.ts          # AI-Agents + Ask TFO-Assistant routes
+│       ├── account.routes.ts     # Account (platform) routes
 │       └── error.routes.ts       # Error page routes
 ├── store/                        # Pinia stores
 │   ├── index.ts                  # Store exports
 │   ├── uptime.ts                 # Uptime monitoring store
 │   ├── auth.ts                   # Authentication store
 │   ├── app.ts                    # Application state store
-│   ├── alerts.ts                 # Alerts store
-│   ├── llm.ts                    # LLM store
-│   └── data-masking.ts           # Data masking store
+│   ├── alerts.ts                 # Alerting store
+│   └── llm.ts                    # AI assistant / BYOLLM store
 ├── styles/                       # Global styles and SCSS
 ├── types/                        # TypeScript type definitions
 │   ├── uptime.ts                 # Uptime types and transforms
 │   ├── statuspage.ts             # Status page types and transforms
 │   ├── api.ts                    # API response types
 │   ├── session.ts                # Session types
-│   ├── apikey.ts                 # API key types
-│   ├── sso.ts                    # SSO types
 │   ├── iam-assignments.ts        # IAM assignment types
 │   ├── iam-matrix.ts             # Permission matrix types
 │   └── ...
@@ -133,38 +127,47 @@ frontend/src/
 
 Routes are defined in modular files under `router/modules/` and composed in `router/routes.ts`:
 
+The default landing route is the Uptime page. `DEFAULT_HOME_PATH` is
+`/synthetic/uptime`; the root path `/` and the post-login/logout flows all
+redirect there. Authenticated routes are grouped into four domains:
+**synthetic** (uptime + status pages), **operations** (alerting), **platform**
+(IAM, tenancy, audit logs, account, settings), and **ai** (AI-Agents + Ask
+TFO-Assistant).
+
 ```typescript
 // router/routes.ts
+export const DEFAULT_HOME_PATH = "/synthetic/uptime";
+
 export const routes: RouteRecordRaw[] = [
   ...publicRoutes, // /status/:slug (no auth)
   ...authRoutes, // /login, /register
   {
     path: "/",
     component: MainLayout,
-    redirect: "/home",
+    redirect: DEFAULT_HOME_PATH, // land on the Uptime page
     meta: { requiresAuth: true },
     children: [
-      { path: "home", name: "Home", component: Overview },
-      ...alertsRoutes,
-      ...iamRoutes,
-      ...tenancyRoutes,
-      ...auditRoutes,
-      ...monitoringRoutes, // Uptime + Status Pages
-      ...settingsRoutes,
-      ...accountRoutes,
+      ...monitoringRoutes, // synthetic/* — Uptime + Status Pages
+      ...alertsRoutes, // operations/*
+      ...iamRoutes, // platform/*
+      ...tenancyRoutes, // platform/*
+      ...auditRoutes, // platform/*
+      ...aiRoutes, // ai/* — AI-Agents + Ask TFO-Assistant
+      ...settingsRoutes, // platform/*
+      ...accountRoutes, // platform/*
     ],
   },
   ...errorRoutes,
 ];
 ```
 
-### Monitoring Routes
+### Monitoring (Synthetic) Routes
 
 ```typescript
 // router/modules/monitoring.routes.ts
 export const monitoringRoutes: RouteRecordRaw[] = [
   {
-    path: "monitoring/uptime",
+    path: "synthetic/uptime",
     name: "UptimeMonitoring",
     component: () => import("@/views/monitoring/uptime/index.vue"),
     meta: {
@@ -174,14 +177,14 @@ export const monitoringRoutes: RouteRecordRaw[] = [
     },
   },
   {
-    path: "monitoring/uptime/list",
+    path: "synthetic/uptime/list",
     name: "UptimeMonitorDetail",
     component: () =>
       import("@/views/monitoring/uptime/components/MonitorList.vue"),
     meta: { title: "Uptime Details", requiresAuth: true },
   },
   {
-    path: "monitoring/status-page",
+    path: "synthetic/status-page",
     name: "StatusPage",
     component: () => import("@/views/monitoring/status-page/index.vue"),
     meta: { title: "Status Pages", requiresAuth: true },
@@ -417,8 +420,8 @@ graph TB
 
 | View                     | Path                      | Description                                                               |
 | ------------------------ | ------------------------- | ------------------------------------------------------------------------- |
-| `index.vue`              | `/monitoring/uptime`      | Main uptime dashboard with monitor grid, status summary, and SSL overview |
-| `MonitorList.vue`        | `/monitoring/uptime/list` | Detailed monitor list with filters, sorting, and pagination               |
+| `index.vue`              | `/synthetic/uptime`       | Main uptime dashboard with monitor grid, status summary, and SSL overview |
+| `MonitorList.vue`        | `/synthetic/uptime/list`  | Detailed monitor list with filters, sorting, and pagination               |
 | `MonitorDetailPanel.vue` | --                        | Slide-over panel showing monitor details, stats, and check history        |
 | `MonitorDetail.vue`      | --                        | Full-page monitor detail with graphs and analytics                        |
 | `MonitorFormModal.vue`   | --                        | Create/edit monitor modal form                                            |
@@ -428,7 +431,7 @@ graph TB
 
 | View                        | Path                      | Description                                                |
 | --------------------------- | ------------------------- | ---------------------------------------------------------- |
-| `index.vue`                 | `/monitoring/status-page` | Status page list with creation and management              |
+| `index.vue`                 | `/synthetic/status-page`  | Status page list with creation and management              |
 | `public.vue`                | `/status/:slug`           | Public-facing status page (no auth)                        |
 | `StatusPageFormModal.vue`   | --                        | Create/edit status page modal                              |
 | `StatusPageDetailPanel.vue` | --                        | Status page detail with incident and subscriber management |

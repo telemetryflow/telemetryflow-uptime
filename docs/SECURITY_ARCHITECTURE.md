@@ -1,8 +1,12 @@
-# TelemetryFlow-Uptime Security Architecture
+# TelemetryFlow Uptime -- Security Architecture
 
-- **Version:** 1.4.0
+- **Version:** 2.6.0
 - **API Prefix:** `/api/v2`
 - **License:** Apache-v2.0 -- Telemetri Data Indonesia
+
+> **Scope note:** This build ingests no OTLP telemetry and exposes no ingestion
+> endpoints, API-key install flow, or SSO provider management. Authentication is
+> JWT/session based, with optional OAuth social login and TOTP MFA.
 
 ---
 
@@ -182,7 +186,6 @@ graph TD
 | Permission                | Description                          | Minimum Role  |
 | ------------------------- | ------------------------------------ | ------------- |
 | `platform:audit`          | Access audit logs                    | Administrator |
-| `data-masking:read`       | View data masking rules              | Administrator |
 | `alerting:rule:read`      | View alert rules                     | Viewer        |
 | `alerting:rule:write`     | Create, update alert rules           | Developer     |
 | `alerting:instance:read`  | View alert instances                 | Viewer        |
@@ -232,31 +235,6 @@ All queries are scoped by `organizationId` extracted from the JWT token. The `re
 | Tenant Context | `TenantContext.create({ organizationId })` | All CQRS commands and queries                  |
 | PostgreSQL     | `WHERE organization_id = :orgId`           | Row-level filtering on every query             |
 | ClickHouse     | `WHERE organization_id = :orgId`           | Query-level filtering on time-series data      |
-| API Keys       | Scoped to `organizationId`                 | API key can only access its org's data         |
-
----
-
-## API Key Authentication
-
-API keys provide an alternative authentication method for programmatic access.
-
-### Characteristics
-
-- Scoped to a specific organization
-- Can have granular permission assignments
-- Keys are hashed at rest (only shown once at creation)
-- Support expiration dates
-- Can be revoked independently of user accounts
-
-### Authentication
-
-API keys are sent via the `x-api-key` header:
-
-```
-x-api-key: <API_KEY_ID>:<API_KEY_SECRET>
-```
-
-The backend validates the key, resolves the associated organization and permissions, and applies the same RBAC checks as JWT authentication.
 
 ---
 
@@ -297,15 +275,16 @@ Multi-factor authentication using TOTP (Time-based One-Time Password).
 
 ---
 
-## SSO Integration
+## OAuth Social Login
 
-### Supported Protocols
+OAuth is part of the `auth` module. There is no separate SSO provider-management
+module in this build (no SAML/OIDC provider administration surface).
+
+### Supported Providers
 
 | Protocol  | Implementation | Description                               |
 | --------- | -------------- | ----------------------------------------- |
 | OAuth 2.0 | Google, GitHub | Social login with authorization code flow |
-| SAML 2.0  | SSO providers  | Enterprise SSO (Okta, Azure AD, etc.)     |
-| OIDC      | OpenID Connect | Standard OIDC provider support            |
 
 ### OAuth Flow
 
@@ -315,20 +294,16 @@ sequenceDiagram
     participant B as Backend
     participant P as OAuth Provider
 
-    U->>B: POST /auth/oauth/login {provider, redirectUrl}
+    U->>B: POST /api/v2/auth/oauth/login {provider, redirectUrl}
     B->>U: {authorizationUrl, state}
     U->>P: Redirect to authorization URL
     P->>U: Redirect back with ?code=...&state=...
-    U->>B: POST /auth/oauth/callback {code, state}
+    U->>B: POST /api/v2/auth/oauth/callback {code, state}
     B->>P: Exchange code for tokens
     P->>B: User profile + access token
     B->>B: Create/link user account
     B->>U: {accessToken, refreshToken, user}
 ```
-
-### SSO Configuration
-
-SSO providers are managed per organization through the `/api/v2/sso/providers` endpoints. Configuration includes client ID, client secret, and callback URLs.
 
 ---
 
@@ -336,16 +311,17 @@ SSO providers are managed per organization through the `/api/v2/sso/providers` e
 
 ### Encryption at Rest
 
-| Data                   | Algorithm   | Key Variable                  |
-| ---------------------- | ----------- | ----------------------------- |
-| LLM API keys           | AES-256-GCM | `LLM_ENCRYPTION_KEY`          |
-| MFA secrets            | AES-256-GCM | `MFA_ENCRYPTION_KEY`          |
-| General sensitive data | AES-256-GCM | `ENCRYPTION_KEY`              |
-| Passwords              | Argon2      | One-way hash (not encryption) |
+| Data                         | Algorithm   | Key Variable                  |
+| ---------------------------- | ----------- | ----------------------------- |
+| LLM / BYOLLM API keys        | AES-256-GCM | `LLM_ENCRYPTION_KEY`          |
+| MFA secrets                  | AES-256-GCM | `MFA_ENCRYPTION_KEY`          |
+| Notification channel secrets | AES-256-GCM | `NOTIFICATION_ENCRYPTION_KEY` |
+| General sensitive data       | AES-256-GCM | `ENCRYPTION_KEY`              |
+| Passwords                    | Argon2      | One-way hash (not encryption) |
 
 ### Encryption in Transit
 
-- All inter-service communication within Docker network is on the private subnet (172.145.0.0/16)
+- All inter-service communication within the Docker network is on the private subnet (172.151.0.0/16)
 - Production deployments should use HTTPS/TLS at the reverse proxy level
 - ClickHouse and PostgreSQL connections support SSL configuration
 

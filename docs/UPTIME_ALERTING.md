@@ -1,6 +1,6 @@
 # Uptime Alerting & Notification
 
-- **Version:** 1.4.0
+- **Version:** 2.6.0
 - **API Prefix:** `/api/v2`
 - **Module Path:** `backend/src/modules/monitoring/uptime/` + `backend/src/modules/alerting/`
 - **License:** Apache-v2.0 -- Telemetri Data Indonesia
