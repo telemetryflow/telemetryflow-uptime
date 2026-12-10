@@ -73,9 +73,9 @@ if [ "$HTTP_CODE" = "401" ]; then
     echo "   📋 Solutions:"
     echo "      A) Use mock mode: Set TELEMETRYFLOW_USE_MOCK=true in frontend/.env"
     echo "      B) Login via frontend UI to get JWT token"
-    echo "      C) Use demo credentials:"
-    echo "         Username: demo.telemetryflow"
-    echo "         Password: Demo@654123"
+    echo "      C) Use the seeded demo account:"
+    echo "         Email:    demo.telemetryflow@telemetryflow.id"
+    echo "         Password: the value of SEED_DEFAULT_PASSWORD from your .env"
 elif [ "$HTTP_CODE" = "200" ]; then
     echo "   ✅ API is accessible and returns data"
 else

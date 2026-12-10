@@ -244,7 +244,7 @@ CLICKHOUSE_HOST=localhost
 CLICKHOUSE_PORT=8123
 CLICKHOUSE_DB=telemetryflow_db
 CLICKHOUSE_USER=default
-CLICKHOUSE_PASSWORD=telemetryflow123
+CLICKHOUSE_PASSWORD=<your-strong-password>
 ```
 
 ## Audit Logging
