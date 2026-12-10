@@ -80,6 +80,8 @@ trying to do, from first install to deep module internals.
   endpoints for Uptime, Status Pages, IAM, Alerting and System.
 - **[Frontend Guide](./FRONTEND_GUIDE.md)** — Vue 3 stack, routing, Pinia stores,
   API client layer, component architecture and styling.
+- **[UI Testing](./UI_TESTING.md)** — visual walkthrough of the login, uptime,
+  status-page admin and public status-page surfaces, with capture notes.
 
 ### 5. Operations & Security
 
