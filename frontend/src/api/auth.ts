@@ -36,18 +36,24 @@ import type {
 // - Administrator: Full organization access (Tier 2)
 // - Demo: Limited demo access with auto-cleanup (Tier 5)
 
+// Quick-login default creds are only exposed outside production (dev/mock);
+// in production the chips exist for no one (the panel is dev-only) and the
+// password stays blank so real defaults are never pre-filled.
+const quickLoginPassword = (pw: string): string =>
+  config.isProduction ? "" : pw;
+
 export const DEFAULT_USERS = {
   administrator: {
     username: "admin.telemetryflow",
     email: "administrator.telemetryflow@telemetryflow.id",
-    password: DEFAULT_USER_PASSWORDS.admin,
+    password: quickLoginPassword(DEFAULT_USER_PASSWORDS.admin),
     tier: 2,
     description: "Full organization access without platform management",
   },
   demo: {
     username: "demo.telemetryflow",
     email: "demo.telemetryflow@telemetryflow.id",
-    password: DEFAULT_USER_PASSWORDS.demo,
+    password: quickLoginPassword(DEFAULT_USER_PASSWORDS.demo),
     tier: 5,
     description: "Limited demo access with auto-cleanup every 6 hours",
   },
@@ -59,7 +65,7 @@ export const AVAILABLE_USERS = [
     label: "Super Admin",
     username: "superadmin.telemetryflow",
     email: "superadmin.telemetryflow@telemetryflow.id",
-    password: DEFAULT_USER_PASSWORDS.superAdmin,
+    password: quickLoginPassword(DEFAULT_USER_PASSWORDS.superAdmin),
     tier: 1,
     description: "Full platform access across all regions",
   },
@@ -67,7 +73,7 @@ export const AVAILABLE_USERS = [
     label: "Administrator",
     username: "admin.telemetryflow",
     email: "administrator.telemetryflow@telemetryflow.id",
-    password: DEFAULT_USER_PASSWORDS.admin,
+    password: quickLoginPassword(DEFAULT_USER_PASSWORDS.admin),
     tier: 2,
     isDefault: true,
     description: "Organization-scoped admin access",
@@ -76,7 +82,7 @@ export const AVAILABLE_USERS = [
     label: "Developer",
     username: "developer.telemetryflow",
     email: "developer.telemetryflow@telemetryflow.id",
-    password: DEFAULT_USER_PASSWORDS.developer,
+    password: quickLoginPassword(DEFAULT_USER_PASSWORDS.developer),
     tier: 3,
     description: "Developer access without delete permissions",
   },
@@ -84,7 +90,7 @@ export const AVAILABLE_USERS = [
     label: "Viewer",
     username: "viewer.telemetryflow",
     email: "viewer.telemetryflow@telemetryflow.id",
-    password: DEFAULT_USER_PASSWORDS.viewer,
+    password: quickLoginPassword(DEFAULT_USER_PASSWORDS.viewer),
     tier: 4,
     description: "Read-only access to organization resources",
   },
@@ -92,7 +98,7 @@ export const AVAILABLE_USERS = [
     label: "Demo",
     username: "demo.telemetryflow",
     email: "demo.telemetryflow@telemetryflow.id",
-    password: DEFAULT_USER_PASSWORDS.demo,
+    password: quickLoginPassword(DEFAULT_USER_PASSWORDS.demo),
     tier: 5,
     isDefault: true,
     description: "Demo access with auto-cleanup",
