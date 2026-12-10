@@ -44,20 +44,35 @@ notifications.
 ## Screenshots
 
 A quick look at the running app — sign-in, the uptime dashboard, the status-page
-admin, and the public status page. See **[docs/UI_TESTING.md](docs/UI_TESTING.md)**
-for the full visual walkthrough and how these were captured.
+admin, and the public status page. Each thumbnail links to the full-page capture.
+See **[docs/UI_TESTING.md](docs/UI_TESTING.md)** for the complete walkthrough — panel
+shown **and** hidden — and how these were captured.
 
-| Login | Uptime Monitoring |
-| :---: | :---: |
-| [![Login](docs/screenshots/01-login.png)](docs/screenshots/01-login.png) | [![Uptime Monitoring](docs/screenshots/02-uptime.png)](docs/screenshots/02-uptime.png) |
-| **Sign-in** — 5-tier RBAC · MFA · SSO-ready | **Uptime** — monitors, SSL, latency & availability |
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/screenshots/panel-expanded/01-login.png"><img src="docs/screenshots/thumbs/01-login.png" width="430" alt="Login"></a>
+      <br /><sub><b>Login</b> — 5-tier RBAC · MFA · SSO-ready</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/screenshots/panel-expanded/02-uptime.png"><img src="docs/screenshots/thumbs/02-uptime.png" width="430" alt="Uptime Monitoring"></a>
+      <br /><sub><b>Uptime Monitoring</b> — monitors, SSL, latency &amp; availability</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/screenshots/panel-expanded/03-status-page.png"><img src="docs/screenshots/thumbs/03-status-page.png" width="430" alt="Status Pages"></a>
+      <br /><sub><b>Status Pages</b> — manage branded public pages</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/screenshots/panel-expanded/04-status-page-public.png"><img src="docs/screenshots/thumbs/04-status-page-public.png" width="430" alt="Public Status Page"></a>
+      <br /><sub><b>Public Status Page</b> (<code>/status/:slug</code>) — live uptime bars</sub>
+    </td>
+  </tr>
+</table>
 
-| Status Pages (admin) | Public Status Page |
-| :---: | :---: |
-| [![Status Pages](docs/screenshots/03-status-page.png)](docs/screenshots/03-status-page.png) | [![Public Status Page](docs/screenshots/04-status-page-public.png)](docs/screenshots/04-status-page-public.png) |
-| **Status Pages** — manage branded public pages | **Public page** (`/status/:slug`) — live uptime bars |
-
-> Captured with the built-in demo-data mode — representative sample data, shipping layout.
+> Thumbnails are the same size (equal height) and link to the full-page image.
+> Captured in the built-in demo-data mode — representative sample data, shipping layout.
 
 ## Features
 
@@ -92,22 +107,21 @@ for the full visual walkthrough and how these were captured.
 
 ## Architecture
 
-```
-┌─────────────┐      /api/v2       ┌──────────────────────────────────────┐
-│  Frontend   │ ─────────────────► │  Backend (NestJS, DDD/CQRS)           │
-│  Vue 3 SPA  │ ◄───────────────── │  auth · iam · tenancy · audit         │
-│  (Nginx)    │                    │  uptime · status-page · alerting      │
-└─────────────┘                    │  notification · llm (BYOLLM)          │
-                                   └───────┬───────────────┬──────────────┘
-                                           │               │
-                   ┌───────────────────────┤               ├──────────────┐
-                   ▼                        ▼               ▼              ▼
-             ┌───────────┐          ┌──────────────┐  ┌──────────┐  ┌──────────────┐
-             │PostgreSQL │          │  ClickHouse  │  │  Valkey  │  │ queue-valkey │
-             │ IAM/state │          │ uptime_checks│  │ L2 cache │  │   BullMQ     │
-             └───────────┘          │ audit_logs   │  └──────────┘  └──────────────┘
-                                    │ llm_usage    │
-                                    └──────────────┘
+```mermaid
+flowchart TB
+    FE["Frontend — Vue 3 SPA (Nginx)"] -->|"/api/v2"| BE
+
+    subgraph BE["Backend — NestJS (DDD / CQRS)"]
+        direction TB
+        M1["auth · iam · tenancy · audit"]
+        M2["uptime · status-page · alerting"]
+        M3["notification · llm (BYOLLM)"]
+    end
+
+    BE --> PG[("PostgreSQL<br/>IAM / relational state")]
+    BE --> CH[("ClickHouse<br/>uptime_checks · audit_logs · llm_usage")]
+    BE --> VK[("Valkey<br/>L2 cache")]
+    BE --> QV[("queue-valkey<br/>BullMQ (noeviction)")]
 ```
 
 The backend is a single NestJS monolith organized by DDD modules
