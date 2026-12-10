@@ -209,7 +209,7 @@ POSTGRES_HOST=localhost
 POSTGRES_PORT=5432
 POSTGRES_DB=telemetryflow_db
 POSTGRES_USERNAME=postgres
-POSTGRES_PASSWORD=telemetryflow123
+POSTGRES_PASSWORD=<your-strong-password>
 ```
 
 ## References
