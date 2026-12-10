@@ -172,7 +172,6 @@ import { UnwrapRef } from 'vue'
 declare module 'vue' {
   interface GlobalComponents {}
   interface ComponentCustomProperties {
-    readonly DEFAULT_SLO_REFERENCE: UnwrapRef<typeof import('../composables/useSloSla')['DEFAULT_SLO_REFERENCE']>
     readonly EffectScope: UnwrapRef<typeof import('vue')['EffectScope']>
     readonly LABEL_COLORS: UnwrapRef<typeof import('../composables/useQueryPanel')['LABEL_COLORS']>
     readonly QUERY_LABELS: UnwrapRef<typeof import('../composables/useQueryPanel')['QUERY_LABELS']>
@@ -182,7 +181,6 @@ declare module 'vue' {
     readonly buildBarsFromChecks: UnwrapRef<typeof import('../composables/useUptimeBars')['buildBarsFromChecks']>
     readonly buildBarsFromHourlyStats: UnwrapRef<typeof import('../composables/useUptimeBars')['buildBarsFromHourlyStats']>
     readonly buildBarsFromPercentage: UnwrapRef<typeof import('../composables/useUptimeBars')['buildBarsFromPercentage']>
-    readonly computeSloSla: UnwrapRef<typeof import('../composables/useSloSla')['computeSloSla']>
     readonly computed: UnwrapRef<typeof import('vue')['computed']>
     readonly createApp: UnwrapRef<typeof import('vue')['createApp']>
     readonly createPinia: UnwrapRef<typeof import('pinia')['createPinia']>
@@ -213,7 +211,6 @@ declare module 'vue' {
     readonly mapWritableState: UnwrapRef<typeof import('pinia')['mapWritableState']>
     readonly markRaw: UnwrapRef<typeof import('vue')['markRaw']>
     readonly mockGraphData: UnwrapRef<typeof import('../composables/useTelemetryGraph.mock')['mockGraphData']>
-    readonly mockKubernetesData: UnwrapRef<typeof import('../composables/useKubernetesData.mock')['mockKubernetesData']>
     readonly mockRowData: UnwrapRef<typeof import('../composables/useQueryPanel.mock')['mockRowData']>
     readonly mockTableResponse: UnwrapRef<typeof import('../composables/useTelemetryTable.mock')['mockTableResponse']>
     readonly mockWidgetSeries: UnwrapRef<typeof import('../composables/useWidgetQuery.mock')['mockWidgetSeries']>
@@ -242,7 +239,6 @@ declare module 'vue' {
     readonly recaptchaEnabled: UnwrapRef<typeof import('../composables/useRecaptcha')['recaptchaEnabled']>
     readonly ref: UnwrapRef<typeof import('vue')['ref']>
     readonly registerChart: UnwrapRef<typeof import('../composables/useChartGroup')['registerChart']>
-    readonly reportDetailUtils: UnwrapRef<typeof import('../composables/useReportDetail')['reportDetailUtils']>
     readonly resolveComponent: UnwrapRef<typeof import('vue')['resolveComponent']>
     readonly resolveContextFromPath: UnwrapRef<typeof import('../composables/useLLMContext')['resolveContextFromPath']>
     readonly setActivePinia: UnwrapRef<typeof import('pinia')['setActivePinia']>
@@ -259,7 +255,6 @@ declare module 'vue' {
     readonly unref: UnwrapRef<typeof import('vue')['unref']>
     readonly unregisterChart: UnwrapRef<typeof import('../composables/useChartGroup')['unregisterChart']>
     readonly useAIChatbot: UnwrapRef<typeof import('../composables/useAIChatbot')['useAIChatbot']>
-    readonly useAgentStats: UnwrapRef<typeof import('../composables/useAgentStats')['useAgentStats']>
     readonly useAlertFamilyTabs: UnwrapRef<typeof import('../composables/useAlertFamilyTabs')['useAlertFamilyTabs']>
     readonly useAlertStats: UnwrapRef<typeof import('../composables/useAlertStats')['useAlertStats']>
     readonly useApiCache: UnwrapRef<typeof import('../composables/useApiCache')['default']>
@@ -273,18 +268,13 @@ declare module 'vue' {
     readonly useCssModule: UnwrapRef<typeof import('vue')['useCssModule']>
     readonly useCssVars: UnwrapRef<typeof import('vue')['useCssVars']>
     readonly useDataTableFromRegistry: UnwrapRef<typeof import('../composables/useDataTableFromRegistry')['useDataTableFromRegistry']>
-    readonly useDbEngineInstances: UnwrapRef<typeof import('../composables/useDbEngineInstances')['useDbEngineInstances']>
-    readonly useDbGlobalTimeRange: UnwrapRef<typeof import('../composables/useDbGlobalTimeRange')['useDbGlobalTimeRange']>
     readonly useDialog: UnwrapRef<typeof import('naive-ui')['useDialog']>
-    readonly useEntitlement: UnwrapRef<typeof import('../composables/useEntitlement')['useEntitlement']>
     readonly useFailedLogins: UnwrapRef<typeof import('../composables/useAuditLogs')['useFailedLogins']>
     readonly useGraphAlert: UnwrapRef<typeof import('../composables/useGraphAlert')['useGraphAlert']>
     readonly useGraphFromRegistry: UnwrapRef<typeof import('../composables/useGraphFromRegistry')['useGraphFromRegistry']>
     readonly useGraphShare: UnwrapRef<typeof import('../composables/useGraphShare')['useGraphShare']>
     readonly useId: UnwrapRef<typeof import('vue')['useId']>
     readonly useInViewport: UnwrapRef<typeof import('../composables/useInViewport')['useInViewport']>
-    readonly useKubernetesDataMock: UnwrapRef<typeof import('../composables/useKubernetesData.mock')['default']>
-    readonly useKubernetesStats: UnwrapRef<typeof import('../composables/useKubernetesStats')['useKubernetesStats']>
     readonly useLLMContext: UnwrapRef<typeof import('../composables/useLLMContext')['useLLMContext']>
     readonly useLineNumberedEditor: UnwrapRef<typeof import('../composables/useLineNumberedEditor')['useLineNumberedEditor']>
     readonly useLink: UnwrapRef<typeof import('vue-router')['useLink']>
@@ -296,28 +286,21 @@ declare module 'vue' {
     readonly useMonitorPolling: UnwrapRef<typeof import('../composables/useMonitorPolling')['useMonitorPolling']>
     readonly useNotification: UnwrapRef<typeof import('naive-ui')['useNotification']>
     readonly useNotificationFamilyTabs: UnwrapRef<typeof import('../composables/useNotificationFamilyTabs')['useNotificationFamilyTabs']>
-    readonly useOverviewStats: UnwrapRef<typeof import('../composables/useOverviewStats')['useOverviewStats']>
     readonly usePagination: UnwrapRef<typeof import('../composables/usePagination')['usePagination']>
     readonly usePermission: UnwrapRef<typeof import('../composables/usePermission')['default']>
     readonly useQueryPanel: UnwrapRef<typeof import('../composables/useQueryPanel')['default']>
     readonly useRawJsonView: UnwrapRef<typeof import('../composables/useRawJsonView')['useRawJsonView']>
     readonly useRecaptcha: UnwrapRef<typeof import('../composables/useRecaptcha')['useRecaptcha']>
     readonly useRecentLogins: UnwrapRef<typeof import('../composables/useAuditLogs')['useRecentLogins']>
-    readonly useReportDetailChart: UnwrapRef<typeof import('../composables/useReportDetail')['useReportDetailChart']>
-    readonly useReportDetailTable: UnwrapRef<typeof import('../composables/useReportDetail')['useReportDetailTable']>
-    readonly useResourceEvents: UnwrapRef<typeof import('../composables/useResourceEvents')['useResourceEvents']>
     readonly useRoute: UnwrapRef<typeof import('vue-router')['useRoute']>
     readonly useRouter: UnwrapRef<typeof import('vue-router')['useRouter']>
     readonly useSecurityEvents: UnwrapRef<typeof import('../composables/useAuditLogs')['useSecurityEvents']>
-    readonly useServiceMapPolling: UnwrapRef<typeof import('../composables/useServiceMapPolling')['useServiceMapPolling']>
-    readonly useSloSla: UnwrapRef<typeof import('../composables/useSloSla')['useSloSla']>
     readonly useSlots: UnwrapRef<typeof import('vue')['useSlots']>
     readonly useStatPanelFromRegistry: UnwrapRef<typeof import('../composables/useStatPanelsFromRegistry')['useStatPanelFromRegistry']>
     readonly useStatPanelsFromRegistry: UnwrapRef<typeof import('../composables/useStatPanelsFromRegistry')['useStatPanelsFromRegistry']>
     readonly useTableScroll: UnwrapRef<typeof import('../composables/useTableScroll')['useTableScroll']>
     readonly useTagColors: UnwrapRef<typeof import('../composables/useTagColors')['useTagColors']>
     readonly useTelemetryGraph: UnwrapRef<typeof import('../composables/useTelemetryGraph')['useTelemetryGraph']>
-    readonly useTelemetryStats: UnwrapRef<typeof import('../composables/useTelemetryStats')['useTelemetryStats']>
     readonly useTelemetryTable: UnwrapRef<typeof import('../composables/useTelemetryTable')['useTelemetryTable']>
     readonly useTemplateRef: UnwrapRef<typeof import('vue')['useTemplateRef']>
     readonly useWidgetQuery: UnwrapRef<typeof import('../composables/useWidgetQuery')['default']>
