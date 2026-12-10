@@ -1,5 +1,5 @@
 /**
- * TFO-Viz Main Entry Point
+ * TelemetryFlow Uptime — Main Entry Point
  */
 
 import { createApp } from "vue";
@@ -23,7 +23,7 @@ import "virtual:uno.css";
 // TFO Platform v2 design system — full CSS cascade (tokens → root → base → layout → components → auth → responsive)
 import "@/platform/styles/globals.scss";
 
-// Legacy K8S / monitoring color variables (still used by old monitoring views)
+// Legacy monitoring color variables
 import "@/styles/tfo-variables.scss";
 
 // Line-numbered editor and JSON viewer (tfo-line-number.scss)
@@ -47,53 +47,17 @@ import "@/platform/styles/components/_tfo-filter-layout.scss";
 // Global section content layout (chart/stat grids inside TfoSectionCard bodies).
 import "@/platform/styles/components/_tfo-section-layout.scss";
 
-// Trace visualization styles (waterfall, flamegraph, service map, network map)
-import "@/styles/tfo-trace-visualizations.scss";
-
 // Modal design system
 import "@/styles/tfo-modal.scss";
 
-// Metrics Explorer page styles (query bar, examples, catalog table cells).
-// Self-contained, page-scoped under `.metrics-page`. This partial lives in the
-// refactor/registry tree which is not otherwise wired into the build, so the
-// metrics view's custom classes need it imported explicitly here.
-import "@/styles/refactor/registry/_metrics-index.scss";
-
 // Alert rule form modal — TFO vertical-form popup (shared by Logs + Traces alerts).
 import "@/styles/refactor/registry/alerts.scss";
-
-// Logs page styles (discover tab, stream tab, patterns tab, alerts tab, analytics,
-// fields sidebar, detail page). These partials live in the refactor/registry tree
-// and are not otherwise wired into the build.
-import "@/styles/refactor/registry/_logs-core.scss";
-import "@/styles/refactor/registry/_logs-index.scss";
-import "@/styles/refactor/registry/_logs-detail.scss";
-import "@/styles/refactor/registry/_logs-fields-sidebar.scss";
-import "@/styles/refactor/registry/_logs-discover-tab.scss";
-import "@/styles/refactor/registry/_logs-patterns-tab.scss";
-
-// Correlations page styles (correlations/index.vue, TimeBasedCorrelation, TraceBasedCorrelation).
-import "@/styles/refactor/registry/_correlations-index.scss";
-
-// Exemplars page styles (exemplars/index.vue — stat row, filter tags, datatable, drawer).
-import "@/styles/refactor/registry/_exemplars-index.scss";
-
-// Traces pages styles (tab nav, viz-page layout, RED monitor, detail page).
-// These partials live in the refactor/registry tree and are not otherwise
-// wired into the build, so they must be imported explicitly here.
-import "@/styles/refactor/registry/_traces-core.scss";
-import "@/styles/refactor/registry/_traces-index.scss";
-import "@/styles/refactor/registry/_traces-detail.scss";
-import "@/styles/refactor/registry/_traces-graphs.scss";
 
 // Chart zoom modal — full-screen expand popup (canvas + legend panel with
 // per-series MIN/MAX/AVG/LAST stats). Lives in the refactor/registry tree and
 // is not otherwise wired into the build, so the legend/stats-grid styling that
 // TfoChartZoomModal.vue depends on must be imported explicitly here.
 import "@/styles/refactor/registry/_chart-zoom-modal.scss";
-
-// Host Map region density grid — cartesian box layout grouping hosts by region.
-import "@/styles/sfc/views/monitoring/infra/host-map/RegionGroupSection.scss";
 
 // Offline icon library — registers the bundled Iconify collections (carbon eager)
 // so every <Icon>/TfoIcon resolves from local data, never the Iconify CDN.
@@ -122,7 +86,7 @@ app.config.errorHandler = (err, vm, info) => {
     const componentName =
       (vm as { $options?: { name?: string } } | null)?.$options?.name ??
       "unknown";
-    console.error("[TFO-Viz Error]", err, { component: componentName, info });
+    console.error("[TFO-Uptime Error]", err, { component: componentName, info });
   }
 };
 

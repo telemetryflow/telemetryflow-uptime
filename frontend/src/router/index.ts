@@ -1,12 +1,11 @@
 /**
- * Vue Router setup for TelemetryFlow-Viz
+ * Vue Router setup for TelemetryFlow Uptime
  */
 
 import { createRouter, createWebHistory } from 'vue-router';
 import { routes } from './routes';
 import { config } from '@/config';
 import { useAuthStore } from '@/store';
-import { useEntitlementStore } from '@/store/entitlement';
 
 const router = createRouter({
   history: createWebHistory(config.baseUrl),
@@ -68,21 +67,6 @@ router.beforeEach(async (to, _from, next) => {
   if (requiredPermissions && requiredPermissions.length > 0) {
     const hasPermission = authStore.hasAnyPermission(requiredPermissions);
     if (!hasPermission) {
-      return next({ name: 'Forbidden' });
-    }
-  }
-
-  // Check subscription entitlement if the route requires a paid feature (e.g. IRM).
-  // Client-side gate only — the backend FeatureGuard remains the source of truth.
-  const requiresEntitlement = to.matched
-    .map((record) => record.meta.requiresEntitlement as string | undefined)
-    .find((code): code is string => !!code);
-  if (requiresEntitlement) {
-    const entitlementStore = useEntitlementStore();
-    if (!entitlementStore.isLoaded) {
-      await entitlementStore.load();
-    }
-    if (!entitlementStore.hasFeature(requiresEntitlement)) {
       return next({ name: 'Forbidden' });
     }
   }

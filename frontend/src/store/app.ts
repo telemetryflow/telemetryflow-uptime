@@ -205,33 +205,17 @@ export const useAppStore = defineStore("app", () => {
     }
   }
 
-  async function checkCollectorStatus() {
+  /**
+   * Probe backend reachability via the public /health endpoint. Drives the
+   * "System Health" card on the Setup page.
+   */
+  async function checkBackendStatus() {
     // Skip real API call when mock mode is enabled
     if (config.useMock) {
-      collectorStatus.value = {
-        connected: true,
-        collectorReachable: true,
-        clickhouseAlive: true,
-        dataFlowing: true,
-        collectorVersion: "1.2.1",
-        uptime: "1d 2h 35m 10s",
-        snapshot: new Date(Date.now() - 2 * 60 * 60 * 1000 - 35 * 60 * 1000).toISOString(),
-        metrics: { received: 1000, processed: 1000, errors: 0 },
-        logs: { received: 5000, processed: 5000, errors: 0 },
-        traces: { received: 500, processed: 500, errors: 0 },
-      };
       isConnected.value = true;
       return;
     }
-
-    try {
-      const status = await collectorClient.getStatus();
-      collectorStatus.value = status;
-      isConnected.value = status.connected;
-    } catch {
-      isConnected.value = false;
-      collectorStatus.value = null;
-    }
+    isConnected.value = await collectorClient.checkHealth();
   }
 
   function initializeFromStorage() {
@@ -322,7 +306,7 @@ export const useAppStore = defineStore("app", () => {
     setTimezone,
     setRefreshInterval,
     updateCollectorConfig,
-    checkCollectorStatus,
+    checkBackendStatus,
     initializeFromStorage,
   };
 });

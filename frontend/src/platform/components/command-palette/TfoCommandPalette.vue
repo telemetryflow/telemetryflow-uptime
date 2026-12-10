@@ -26,7 +26,7 @@ interface SearchItem {
   kind: 'nav' | 'dashboard' | 'service' | 'recent'
 }
 
-// Searchable items — nav products + children + a few seeded dashboards/services
+// Searchable items — nav products + children
 const items = computed<SearchItem[]>(() => {
   const navItems: SearchItem[] = FLAT_NAV.filter((p) => p.to !== '/coming-soon').map((p) => ({
     id: `nav-${p.id}`,
@@ -59,67 +59,7 @@ const items = computed<SearchItem[]>(() => {
     }
   }
 
-  // seed dashboards/services (in production these come from stores)
-  const dashboards: SearchItem[] = [
-    {
-      id: 'd-1',
-      label: 'Production Overview',
-      sublabel: 'Dashboard',
-      icon: 'carbon:dashboard',
-      to: '/visualize/dashboard',
-      domain: 'visualization',
-      kind: 'dashboard',
-    },
-    {
-      id: 'd-2',
-      label: 'K8s Cluster Health',
-      sublabel: 'Dashboard',
-      icon: 'carbon:dashboard',
-      to: '/visualize/dashboard',
-      domain: 'visualization',
-      kind: 'dashboard',
-    },
-    {
-      id: 'd-3',
-      label: 'Database Performance',
-      sublabel: 'Dashboard',
-      icon: 'carbon:dashboard',
-      to: '/visualize/dashboard',
-      domain: 'visualization',
-      kind: 'dashboard',
-    },
-  ]
-  const services: SearchItem[] = [
-    {
-      id: 's-1',
-      label: 'api-gateway',
-      sublabel: 'Service',
-      icon: 'carbon:application',
-      to: '/apm',
-      domain: 'signals',
-      kind: 'service',
-    },
-    {
-      id: 's-2',
-      label: 'auth-service',
-      sublabel: 'Service',
-      icon: 'carbon:application',
-      to: '/apm',
-      domain: 'signals',
-      kind: 'service',
-    },
-    {
-      id: 's-3',
-      label: 'pg-primary',
-      sublabel: 'Service',
-      icon: 'carbon:database',
-      to: '/database-monitoring',
-      domain: 'data',
-      kind: 'service',
-    },
-  ]
-
-  return [...navItems, ...dashboards, ...services]
+  return navItems
 })
 
 const filtered = computed<SearchItem[]>(() => {

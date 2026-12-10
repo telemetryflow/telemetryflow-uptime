@@ -15,7 +15,6 @@ export * from "./useTagColors";
 export * from "./usePermission";
 export * from "./useAlertFamilyTabs";
 export * from "./useNotificationFamilyTabs";
-export * from "./useEntitlement";
 export * from "./useRawJsonView";
 export * from "./useLineNumberedEditor";
 
@@ -27,13 +26,9 @@ export * from "./useRecaptcha";
 // ── Module Statistics ──
 export * from "./useModuleStats";
 export * from "./useModuleDatatable";
-export * from "./useAgentStats";
-export * from "./useKubernetesStats";
 export * from "./useAlertStats";
 export * from "./useAuditStats";
 export * from "./useAuditLogs";
-export * from "./useTelemetryStats";
-export * from "./useOverviewStats";
 
 // ── Registry Composables ──
 export * from "./useGraphFromRegistry";
@@ -49,7 +44,6 @@ export * from "./useQueryPanel";
 export * from "./useWidgetQuery";
 
 // ── Kubernetes Data Types ──
-export * from "./useKubernetesData";
 
 // ── Uptime Monitoring ──
 export * from "./useUptimeBars";

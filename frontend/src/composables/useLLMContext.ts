@@ -25,10 +25,10 @@ export {
 export type { TaggableContext } from "@/constants/ai-contexts";
 
 /**
- * Extract context type from route path (defaults to "dashboard").
+ * Extract context type from route path (defaults to "uptime").
  */
 function getContextFromPath(path: string): ContextType {
-  return resolveContextFromPath(path) ?? "dashboard";
+  return resolveContextFromPath(path) ?? "uptime";
 }
 
 /**

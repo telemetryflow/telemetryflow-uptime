@@ -13,27 +13,12 @@
  * `enabled` flag lives in code next to each definition (no env vars, no config).
  */
 import type { AiContextDef } from "./types";
-import { telemetryContexts } from "./contexts-telemetry";
-import { infraContexts } from "./contexts-infra";
-import { serviceMapContexts } from "./contexts-service-map";
-import { kubernetesContexts } from "./contexts-kubernetes";
-import { networkContexts } from "./contexts-network";
-import { otContexts } from "./contexts-ot";
-import { databaseContexts } from "./contexts-database";
-import { cacheContexts } from "./contexts-cache";
-import { queueContexts } from "./contexts-queue";
-import { pubsubContexts } from "./contexts-pubsub";
-import { messagingContexts } from "./contexts-messaging";
 import { iamContexts } from "./contexts-iam";
 import { tenancyContexts } from "./contexts-tenancy";
 import { accountContexts } from "./contexts-account";
 import { aiContexts } from "./contexts-ai";
 import { operationsContexts } from "./contexts-operations";
 import { platformContexts } from "./contexts-platform";
-import { aiObsContexts } from "./contexts-ai-obs";
-import { cardinalityContexts } from "./contexts-cardinality";
-import { rumContexts } from "./contexts-rum";
-import { apmContexts } from "./contexts-apm";
 
 export type { AiContextDef } from "./types";
 export { ROUTE_CONTEXT_MAP, resolveContextFromPath } from "./routes";
@@ -44,27 +29,12 @@ export { ROUTE_CONTEXT_MAP, resolveContextFromPath } from "./routes";
  * module array is `as const`), so the union below stays a strict literal union.
  */
 export const AI_CONTEXTS = [
-  ...telemetryContexts,
-  ...infraContexts,
-  ...serviceMapContexts,
-  ...kubernetesContexts,
-  ...networkContexts,
-  ...otContexts,
-  ...databaseContexts,
-  ...cacheContexts,
-  ...queueContexts,
-  ...pubsubContexts,
-  ...messagingContexts,
   ...iamContexts,
   ...tenancyContexts,
   ...accountContexts,
   ...aiContexts,
   ...operationsContexts,
   ...platformContexts,
-  ...aiObsContexts,
-  ...cardinalityContexts,
-  ...rumContexts,
-  ...apmContexts,
 ];
 
 /** Strict literal union of every context key (enabled AND disabled). */
@@ -153,34 +123,14 @@ const CONTEXT_SYNONYM_RULES: Array<{
   test: (ct: ContextType) => boolean;
   extra: string;
 }> = [
-  { test: (ct) => ct.startsWith("kubernetes"), extra: "kubernetes k8s cluster container orchestration workload" },
-  { test: (ct) => ct.startsWith("db-monitoring"), extra: "database db sql query engine" },
-  { test: (ct) => ct.startsWith("cache-monitoring"), extra: "cache caching in-memory" },
-  {
-    test: (ct) =>
-      ct.startsWith("queueing-monitoring") ||
-      ct.startsWith("messaging-monitoring") ||
-      ct.startsWith("pubsub-monitoring"),
-    extra: "queue queueing messaging streaming broker pubsub nats",
-  },
-  {
-    test: (ct) => ct.startsWith("network") || ct === "net-inventory",
-    extra: "network networking",
-  },
-  { test: (ct) => ct.startsWith("ot-"), extra: "ot operational technology industrial scada plc rtu hmi ics purdue" },
   { test: (ct) => ct.startsWith("iam"), extra: "iam identity access management rbac permission role user" },
-  { test: (ct) => ct.startsWith("infra"), extra: "infrastructure infra host server vm compute" },
   { test: (ct) => ct.startsWith("tenancy"), extra: "tenancy tenant organization workspace multi-tenant region" },
   { test: (ct) => ct.startsWith("account"), extra: "account profile personal" },
   {
-    test: (ct) =>
-      ct.startsWith("alert") ||
-      ct === "incidents" ||
-      ct === "operations-events" ||
-      ct === "rca-reports" ||
-      ct === "postmortems",
-    extra: "alert alerting incident operations irm on-call",
+    test: (ct) => ct.startsWith("alert"),
+    extra: "alert alerting rule template notification",
   },
+  { test: (ct) => ct === "uptime" || ct === "status-page", extra: "uptime monitor availability sla status page incident synthetic" },
 ];
 
 /** Build the lower-cased searchable keyword string for one context. */

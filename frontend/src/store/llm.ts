@@ -69,7 +69,7 @@ export const useLLMStore = defineStore("llm", () => {
   // Chat state
   const chatOpen = ref(false);
   const chatMinimized = ref(false);
-  const currentContext = ref<ContextType>("dashboard");
+  const currentContext = ref<ContextType>("uptime");
   const currentContextId = ref<string | undefined>(undefined);
   // Multi-context: features the user has tagged so ONE question fans out across
   // several materialized views. Empty → single auto-detected currentContext.
@@ -888,7 +888,7 @@ export const useLLMStore = defineStore("llm", () => {
     return {
       id: "mock-convo-uptime-insight",
       title: "Uptime insight — status page",
-      contextType: "dashboard",
+      contextType: "uptime",
       messageCount: messages.length,
       totalTokensUsed: 798,
       lastMessageAt: messages[messages.length - 1].createdAt,
@@ -922,7 +922,7 @@ export const useLLMStore = defineStore("llm", () => {
     return {
       id: "mock-convo-cost-insight",
       title: "Cost insight — November",
-      contextType: "dashboard",
+      contextType: "uptime",
       messageCount: messages.length,
       totalTokensUsed: 512,
       lastMessageAt: messages[messages.length - 1].createdAt,
@@ -956,7 +956,7 @@ export const useLLMStore = defineStore("llm", () => {
     return {
       id: "mock-convo-latency-rca",
       title: "Latency RCA — checkout",
-      contextType: "dashboard",
+      contextType: "uptime",
       messageCount: messages.length,
       totalTokensUsed: 438,
       lastMessageAt: messages[messages.length - 1].createdAt,
@@ -1182,7 +1182,7 @@ export const useLLMStore = defineStore("llm", () => {
             conversationUuid: String(t.conversationUuid),
             title: String(t.title ?? "Chat"),
             conversation: (t.conversation as ConversationDetail | null) ?? null,
-            contextType: (t.contextType as ContextType) ?? "dashboard",
+            contextType: (t.contextType as ContextType) ?? "uptime",
             contextId: t.contextId as string | undefined,
             streamingMessage: "",
             isStreaming: false,
