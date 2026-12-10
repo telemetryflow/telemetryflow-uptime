@@ -29,12 +29,12 @@
 # NETWORK SETUP
 #================================================================================================
 networks:
-  telemetryflow_platform_net:
-    name: telemetryflow_platform_net
+  telemetryflow_uptime_net:
+    name: telemetryflow_uptime_net
     driver: bridge
     ipam:
       config:
-        - subnet: 172.151.0.0/16
+        - subnet: 172.152.0.0/16
 
 #================================================================================================
 # VOLUME SETUP
@@ -73,8 +73,8 @@ services:
       - ${DATA_POSTGRESQL:-${VOLUMES_BASE_PATH:-/opt/data/docker/telemetryflow-platform}/postgresql}:/var/lib/postgresql/data
       - ./config/postgresql/postgresql.conf:/etc/postgresql/postgresql.conf:ro
     networks:
-      telemetryflow_platform_net:
-        ipv4_address: ${CONTAINER_IP_POSTGRES:-172.151.151.20}
+      telemetryflow_uptime_net:
+        ipv4_address: ${CONTAINER_IP_POSTGRES:-172.152.151.20}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USERNAME:-postgres} -d ${POSTGRES_DB:-telemetryflow_db}"]
       interval: 10s
@@ -109,8 +109,8 @@ services:
       # Internal system.*_log TTL + levels + rotation (profile-independent)
       - ./config/clickhouse/config.d/logging.xml:/etc/clickhouse-server/config.d/logging.xml:ro
     networks:
-      telemetryflow_platform_net:
-        ipv4_address: ${CONTAINER_IP_CLICKHOUSE:-172.151.151.40}
+      telemetryflow_uptime_net:
+        ipv4_address: ${CONTAINER_IP_CLICKHOUSE:-172.152.151.40}
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:8123/ping"]
       interval: 10s
@@ -138,8 +138,8 @@ services:
     volumes:
       - ${DATA_REDIS:-${VOLUMES_BASE_PATH:-/opt/data/docker/telemetryflow-platform}/redis}:/data
     networks:
-      telemetryflow_platform_net:
-        ipv4_address: ${CONTAINER_IP_REDIS:-172.151.151.50}
+      telemetryflow_uptime_net:
+        ipv4_address: ${CONTAINER_IP_REDIS:-172.152.151.50}
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -167,8 +167,8 @@ services:
     volumes:
       - ${DATA_VALKEY:-${VOLUMES_BASE_PATH:-/opt/data/docker/telemetryflow-platform}/valkey}:/data
     networks:
-      telemetryflow_platform_net:
-        ipv4_address: ${CONTAINER_IP_VALKEY:-172.151.151.51}
+      telemetryflow_uptime_net:
+        ipv4_address: ${CONTAINER_IP_VALKEY:-172.152.151.51}
     healthcheck:
       test: ["CMD", "valkey-cli", "ping"]
       interval: 10s
@@ -198,8 +198,8 @@ services:
     volumes:
       - ${DATA_QUEUE_VALKEY:-${VOLUMES_BASE_PATH:-/opt/data/docker/telemetryflow-platform}/queue-valkey}:/data
     networks:
-      telemetryflow_platform_net:
-        ipv4_address: ${CONTAINER_IP_QUEUE_VALKEY:-172.151.151.52}
+      telemetryflow_uptime_net:
+        ipv4_address: ${CONTAINER_IP_QUEUE_VALKEY:-172.152.151.52}
     healthcheck:
       test: ["CMD", "valkey-cli", "ping"]
       interval: 10s
@@ -220,7 +220,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.backend
-    image: telemetryflow/telemetryflow-uptime:${VERSION:-2.6.0}
+    # image: telemetryflow/telemetryflow-uptime:${VERSION:-2.6.0}
     container_name: ${CONTAINER_BACKEND:-telemetryflow_uptime_backend}
     restart: unless-stopped
     ports:
@@ -374,8 +374,8 @@ services:
       queue-valkey:
         condition: service_healthy
     networks:
-      telemetryflow_platform_net:
-        ipv4_address: ${CONTAINER_IP_BACKEND:-172.151.151.10}
+      telemetryflow_uptime_net:
+        ipv4_address: ${CONTAINER_IP_BACKEND:-172.152.151.10}
     healthcheck:
       test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1"]
       interval: 30s
@@ -398,7 +398,7 @@ services:
         TELEMETRYFLOW_API_URL: http://localhost:${PORT_BACKEND:-3000}
         TELEMETRYFLOW_WS_URL: ws://localhost:${PORT_BACKEND:-3000}
         TELEMETRYFLOW_USE_MOCK: "false"
-    image: telemetryflow/telemetryflow-uptime-viz:${VERSION:-2.6.0}
+    # image: telemetryflow/telemetryflow-uptime-viz:${VERSION:-2.6.0}
     container_name: ${CONTAINER_FRONTEND:-telemetryflow_uptime_frontend}
     restart: unless-stopped
     # Runtime overrides (injected into runtime-config.js by docker-entrypoint-viz.sh).
@@ -415,8 +415,8 @@ services:
     ports:
       - "${PORT_FRONTEND:-8080}:80"
     networks:
-      telemetryflow_platform_net:
-        ipv4_address: ${CONTAINER_IP_FRONTEND:-172.151.151.15}
+      telemetryflow_uptime_net:
+        ipv4_address: ${CONTAINER_IP_FRONTEND:-172.152.151.15}
     depends_on:
       backend:
         condition: service_healthy
@@ -449,8 +449,8 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ${DATA_PORTAINER:-${VOLUMES_BASE_PATH:-/opt/data/docker/telemetryflow-platform}/portainer}:/data
     networks:
-      telemetryflow_platform_net:
-        ipv4_address: ${CONTAINER_IP_PORTAINER:-172.151.151.5}
+      telemetryflow_uptime_net:
+        ipv4_address: ${CONTAINER_IP_PORTAINER:-172.152.151.5}
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:9000/api/status"]
       interval: 30s

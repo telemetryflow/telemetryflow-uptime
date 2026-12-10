@@ -33,7 +33,7 @@ flowchart TB
         User["User / Browser"]
     end
 
-    subgraph DockerNet["Docker Network (172.151.0.0/16)"]
+    subgraph DockerNet["Docker Network (172.152.0.0/16)"]
         Nginx["Nginx<br/>:8080<br/>Frontend SPA"]
         Backend["NestJS API<br/>:3000"]
         PG["PostgreSQL<br/>:5432"]
@@ -54,7 +54,7 @@ flowchart TB
 ```
 
 All services run on a dedicated Docker bridge network
-(`telemetryflow_uptime_net`, subnet `172.151.0.0/16`) and are orchestrated via
+(`telemetryflow_uptime_net`, subnet `172.152.0.0/16`) and are orchestrated via
 `docker compose` with profile-based activation (`core`, `tools`).
 
 ---
@@ -641,18 +641,18 @@ sequenceDiagram
 ## 11. Docker Network Architecture
 
 All services communicate over the `telemetryflow_uptime_net` bridge network
-with static IP assignments in the `172.151.0.0/16` subnet.
+with static IP assignments in the `172.152.0.0/16` subnet.
 
 ```mermaid
 flowchart TB
-    subgraph Docker["Docker Network: telemetryflow_uptime_net (172.151.0.0/16)"]
-        FE["frontend<br/>172.151.151.15<br/>:8080 -> :80"]
-        BE["backend<br/>172.151.151.10<br/>:3000"]
-        PG["postgres<br/>172.151.151.20<br/>:5432"]
-        CH["clickhouse<br/>172.151.151.40<br/>:8123 / :9000"]
-        RD["redis<br/>172.151.151.50<br/>:6379"]
-        VK["valkey<br/>172.151.151.51<br/>:6380"]
-        QVK["queue-valkey<br/>172.151.151.52<br/>:6381"]
+    subgraph Docker["Docker Network: telemetryflow_uptime_net (172.152.0.0/16)"]
+        FE["frontend<br/>172.152.151.15<br/>:8080 -> :80"]
+        BE["backend<br/>172.152.151.10<br/>:3000"]
+        PG["postgres<br/>172.152.151.20<br/>:5432"]
+        CH["clickhouse<br/>172.152.151.40<br/>:8123 / :9000"]
+        RD["redis<br/>172.152.151.50<br/>:6379"]
+        VK["valkey<br/>172.152.151.51<br/>:6380"]
+        QVK["queue-valkey<br/>172.152.151.52<br/>:6381"]
     end
 
     FE --> BE
@@ -667,13 +667,13 @@ flowchart TB
 
 | Service          | Image                                        | Host Port  | Static IP      | Health Check      |
 | ---------------- | -------------------------------------------- | ---------- | -------------- | ----------------- |
-| **frontend**     | telemetryflow/telemetryflow-uptime-viz  | 8080       | 172.151.151.15 | HTTP `/health`    |
-| **backend**      | telemetryflow/telemetryflow-uptime           | 3000       | 172.151.151.10 | HTTP `/health`    |
-| **postgres**     | postgres:18-alpine                           | 5432       | 172.151.151.20 | `pg_isready`      |
-| **clickhouse**   | clickhouse/clickhouse-server:26.7            | 8123, 9000 | 172.151.151.40 | HTTP `/ping`      |
-| **redis**        | redis:8-alpine                               | 6379       | 172.151.151.50 | `redis-cli ping`  |
-| **valkey**       | valkey/valkey:9-alpine                       | 6380       | 172.151.151.51 | `valkey-cli ping` |
-| **queue-valkey** | valkey/valkey:9-alpine                       | 6381       | 172.151.151.52 | `valkey-cli ping` |
+| **frontend**     | telemetryflow/telemetryflow-uptime-viz  | 8080       | 172.152.151.15 | HTTP `/health`    |
+| **backend**      | telemetryflow/telemetryflow-uptime           | 3000       | 172.152.151.10 | HTTP `/health`    |
+| **postgres**     | postgres:18-alpine                           | 5432       | 172.152.151.20 | `pg_isready`      |
+| **clickhouse**   | clickhouse/clickhouse-server:26.7            | 8123, 9000 | 172.152.151.40 | HTTP `/ping`      |
+| **redis**        | redis:8-alpine                               | 6379       | 172.152.151.50 | `redis-cli ping`  |
+| **valkey**       | valkey/valkey:9-alpine                       | 6380       | 172.152.151.51 | `valkey-cli ping` |
+| **queue-valkey** | valkey/valkey:9-alpine                       | 6381       | 172.152.151.52 | `valkey-cli ping` |
 
 ### Docker Compose Profiles
 
