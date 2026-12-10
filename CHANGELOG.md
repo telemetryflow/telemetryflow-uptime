@@ -50,6 +50,9 @@ OTLP telemetry ingestion and infrastructure-monitoring surfaces.
   `POSTGRES_PASSWORD`, `CLICKHOUSE_PASSWORD`, `JWT_SECRET`, `JWT_REFRESH_SECRET`,
   `SESSION_SECRET` and `ENCRYPTION_KEY` with no weak built-in defaults.
   `SEED_DEFAULT_PASSWORD` (≥12 chars) is required to seed the bootstrap admin.
+- **Documentation wiki**: `docs/` reorganized into a navigable wiki — a `docs/README.md`
+  home index plus Getting Started, Configuration, Operations, Modules, Troubleshooting
+  and Glossary pages, with a "Documentation Home" breadcrumb on every existing guide.
 
 ### Changed
 
@@ -70,7 +73,18 @@ OTLP telemetry ingestion and infrastructure-monitoring surfaces.
 - **Secret rename**: `ITSM_ENCRYPTION_KEY` → `NOTIFICATION_ENCRYPTION_KEY` (notification
   channel credential encryption); `generate-secrets` and `.env.example` updated.
 - **`.env.example`** rewritten for the Uptime scope with placeholders only — all
-  previously embedded example secret values were removed.
+  previously embedded example secret values were removed, and it is kept in full sync
+  with every variable `docker-compose.yml` references.
+- **`docker-compose.yml`** aligned to the TelemetryFlow Platform reference and made
+  feature-complete for Uptime: an `all` profile alias, plus the backend `environment:`
+  now passes every env the app actually reads — OAuth/SSO, app identity + Swagger,
+  alerting snapshot + scheduler, BullMQ queue-worker concurrency + DLQ, status-page
+  reCAPTCHA, ClickHouse async-insert tuning, Redis cache/queue DBs and SMTP TLS. No
+  NATS/OTLP/collector/agent are added; the fail-closed `${VAR:?required}` secrets stand.
+- **Login hero copy** rewritten from the platform's observability pitch (metrics/logs/
+  traces/OTLP/16 DB engines) to the real Uptime functions — HTTP & port uptime checks,
+  branded public status pages, alert rules & multi-channel notifications, and
+  AI-Assistant (BYOLLM) · 5-Tier RBAC · multi-tenancy · audit.
 
 ### Removed
 
@@ -83,12 +97,20 @@ OTLP telemetry ingestion and infrastructure-monitoring surfaces.
 - Platform modules out of scope: AI-Observability, AI-Intelligence (anomaly/
   predictive/cost-optimization), API Keys, SSO, Cardinality, Dashboards,
   Data Masking, Flare/IRM, Operations, Reporting, Retention, RUM, Subscription.
+- `scripts/queue-cleanup.sh` — an OTLP/telemetry-ingestion-pipeline queue-drain script
+  with no counterpart in the Uptime stack.
 
 ### Security
 
 - Removed hardcoded seed passwords and weak datastore-password fallbacks
   (e.g. `telemetryflow123`); credentials are env-only and fail-closed.
 - `.env` files remain gitignored; only `.env.example` (placeholders) is committed.
+- **nginx** hardened: HSTS + `X-Content-Type-Options: nosniff` + CSP applied per-location
+  via a shared `security-headers.inc`, and the frontend entrypoint emits valid escaped
+  JSON runtime config.
+- Closed an SSRF DNS-rebinding TOCTOU in uptime probe navigation, validated
+  server-supplied URLs and image sources before use, and made MFA-secret encryption
+  fail-closed.
 
 ### Known limitations
 

@@ -15,10 +15,12 @@ every placeholder. See [Configuration → Secrets](./CONFIGURATION.md#secrets--s
 
 **`docker compose up` shows services as `unhealthy` / backend can't connect.**
 The backend waits on healthy databases. Check order and health:
+
 ```bash
 docker compose --profile core ps
 docker compose --profile core logs postgres clickhouse
 ```
+
 Verify `POSTGRES_*` / `CLICKHOUSE_*` in `.env` match the container credentials.
 
 **Port already in use.**
@@ -30,11 +32,13 @@ Default host ports: frontend `8080`, backend `3000`, postgres `5432`, clickhouse
 
 **Migrations fail or tables are missing.**
 Run migrations explicitly and check both engines:
+
 ```bash
 make db-migrate               # Postgres + ClickHouse
 make db-migrate-postgres
 make db-migrate-clickhouse
 ```
+
 For a clean slate in dev: `make db-fresh` (drops, migrates, seeds).
 
 **No users / cannot log in after seeding.**
