@@ -83,7 +83,6 @@ const {
   handlePause,
   handleResume,
   handleDelete,
-  handleViewLogs,
   handleExportCSV,
   handleExportJSON,
 } = useUptimeMonitors({
@@ -335,7 +334,6 @@ const { columns } = useUptimeColumns({
       @pause="handlePause"
       @resume="handleResume"
       @delete="handleDelete"
-      @view-logs="handleViewLogs"
     />
   </div>
 </template>

@@ -20,7 +20,6 @@ import {
   MonitorDetailUptime,
   MonitorDetailNotifications,
   MonitorDetailEvents,
-  MonitorDetailLogs,
   MonitorDetailRawJson,
 } from "./monitor-details";
 
@@ -35,7 +34,6 @@ const emit = defineEmits<{
   pause: [monitor: Monitor];
   resume: [monitor: Monitor];
   delete: [monitor: Monitor];
-  "view-logs": [];
 }>();
 
 // Bridge the parent's v-model:show with TfoDetailPanel's layout-store open state
@@ -123,9 +121,6 @@ const detail = useMonitorDetail(props);
           :get-alert-type-color="detail.getAlertTypeColor"
           :get-alert-severity-color="detail.getAlertSeverityColor"
         />
-
-        <!-- View Logs -->
-        <MonitorDetailLogs @view-logs="emit('view-logs')" />
 
         <!-- Raw JSON (mirrors Agent / Infra VM detail) -->
         <MonitorDetailRawJson :monitor="monitor" />
