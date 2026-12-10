@@ -163,26 +163,6 @@ export class UptimeCheckerScheduler implements OnModuleInit, OnModuleDestroy {
       );
     }
 
-    // Dual-write: forward uptime check result to unified logs table (non-fatal)
-    try {
-      const chTs = new Date().toISOString().replace("T", " ").replace("Z", "");
-      await this.clickhouseService.insertUptimeLogsToMainLogs([{
-        timestamp: chTs,
-        monitor_id: monitor.id,
-        monitor_name: monitor.name,
-        status: result.status,
-        status_code: result.statusCode,
-        response_time: result.responseTime,
-        message: result.message,
-        error: result.error,
-        target_url: monitor.url || "",
-        organization_id: monitor.organizationId || "",
-        workspace_id: monitor.workspaceId || "",
-        tenant_id: "",
-      }]);
-    } catch {
-      // Non-fatal — primary uptime check write already succeeded
-    }
 
     this.logger.debug(
       `[${monitor.name}] ${result.status.toUpperCase()} - ${result.responseTime}ms` +

@@ -41,25 +41,6 @@ export class UpdateIncidentHandler
 
     await this.incidentRepository.save(incident);
 
-    // Dual-write: forward incident update to unified logs table (non-fatal)
-    try {
-      const chTs = new Date().toISOString().replace("T", " ").replace("Z", "");
-      await this.clickhouseService.insertStatusPageLogsToMainLogs([{
-        timestamp: chTs,
-        incident_id: incident.id,
-        incident_title: incident.title,
-        status: incident.status,
-        impact: incident.impact,
-        message: command.message,
-        status_page_id: incident.statusPageId,
-        organization_id: command.organizationId,
-        workspace_id: "",
-        tenant_id: "",
-      }]);
-    } catch {
-      // Non-fatal
-    }
-
     return incident;
   }
 }
@@ -89,25 +70,6 @@ export class AddIncidentUpdateHandler
 
     await this.incidentRepository.save(incident);
 
-    // Dual-write: forward status update to unified logs table (non-fatal)
-    try {
-      const chTs = new Date().toISOString().replace("T", " ").replace("Z", "");
-      await this.clickhouseService.insertStatusPageLogsToMainLogs([{
-        timestamp: chTs,
-        incident_id: incident.id,
-        incident_title: incident.title,
-        status: command.status,
-        impact: incident.impact,
-        message: command.message,
-        status_page_id: incident.statusPageId,
-        organization_id: command.organizationId,
-        workspace_id: "",
-        tenant_id: "",
-      }]);
-    } catch {
-      // Non-fatal
-    }
-
     return incident;
   }
 }
@@ -136,25 +98,6 @@ export class ResolveIncidentHandler
     incident.resolve(command.message);
 
     await this.incidentRepository.save(incident);
-
-    // Dual-write: forward incident resolution to unified logs table (non-fatal)
-    try {
-      const chTs = new Date().toISOString().replace("T", " ").replace("Z", "");
-      await this.clickhouseService.insertStatusPageLogsToMainLogs([{
-        timestamp: chTs,
-        incident_id: incident.id,
-        incident_title: incident.title,
-        status: "resolved",
-        impact: incident.impact,
-        message: command.message,
-        status_page_id: incident.statusPageId,
-        organization_id: command.organizationId,
-        workspace_id: "",
-        tenant_id: "",
-      }]);
-    } catch {
-      // Non-fatal
-    }
 
     return incident;
   }

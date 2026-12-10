@@ -56,25 +56,6 @@ export class CreateIncidentHandler
 
     await this.incidentRepository.save(incident);
 
-    // Dual-write: forward incident creation to unified logs table (non-fatal)
-    try {
-      const chTs = new Date().toISOString().replace("T", " ").replace("Z", "");
-      await this.clickhouseService.insertStatusPageLogsToMainLogs([{
-        timestamp: chTs,
-        incident_id: incident.id,
-        incident_title: incident.title,
-        status: incident.status,
-        impact: incident.impact,
-        message: command.message,
-        status_page_id: command.statusPageId,
-        organization_id: command.organizationId,
-        workspace_id: "",
-        tenant_id: "",
-      }]);
-    } catch {
-      // Non-fatal
-    }
-
     return incident;
   }
 }
