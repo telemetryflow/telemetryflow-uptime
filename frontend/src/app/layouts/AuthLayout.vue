@@ -53,20 +53,20 @@ const logoMark = computed(() =>
 
         <ul class="auth__features">
           <li>
-            <TfoIcon icon="carbon:analytics" :size="22" />
-            <span>Unified metrics, logs, traces, exemplars — 100% OTLP</span>
+            <TfoIcon icon="carbon:meter" :size="22" />
+            <span>HTTP &amp; port uptime checks — latency, history &amp; incidents</span>
           </li>
           <li>
             <TfoIcon icon="carbon:dashboard" :size="22" />
-            <span>Capability-domain navigation · 16 DB engines</span>
+            <span>Branded public status pages &amp; subscriber updates</span>
           </li>
           <li>
-            <TfoIcon icon="carbon:machine-learning-model" :size="22" />
-            <span>AI Insights · Anomaly · Corrective · Cost</span>
+            <TfoIcon icon="carbon:notification" :size="22" />
+            <span>Alert rules &amp; templates · multi-channel notifications</span>
           </li>
           <li>
             <TfoIcon icon="carbon:user-profile" :size="22" />
-            <span>5-Tier RBAC · Multi-tenancy · Audit trail</span>
+            <span>AI-Assistant (BYOLLM) · 5-Tier RBAC · Multi-tenancy · Audit</span>
           </li>
         </ul>
 
