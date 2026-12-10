@@ -8,7 +8,7 @@ import {
 } from "../../../infrastructure/providers/IEmailProvider";
 import { DomainError } from "@/shared/errors";
 import {
-  AlertNotificationVariables, EmailTemplateType, PostmortemDraftVariables, RcaCompletedVariables, TemplateVariables,
+  AlertNotificationVariables, EmailTemplateType, TemplateVariables,
 } from "./email-template.types";
 
 /**
@@ -54,30 +54,14 @@ export class EmailRendererService implements OnModuleInit {
       "alert-notification",
       "uptime-down",
       "uptime-up",
-      "report-summary",
-      "subscription-activated",
-      "subscription-expiring",
-      "subscription-expired",
-      "report-daily",
-      "report-weekly",
-      "report-monthly",
       "uptime-report",
-      "postmortem-draft",
-      "rca-completed",
       "login-notification",
       "mfa-confirmation",
       "account-lockout",
       "password-reminder",
       "administrator-deactivation",
       "login-anomaly",
-      "metrics-alert",
-      "logs-alert",
-      "traces-alert",
       "user-invitation",
-      "api-key-expiring",
-      "payment-receipt",
-      "payment-failed",
-      "trial-ending",
     ];
 
     for (const templateName of templateFiles) {
@@ -338,121 +322,6 @@ export class EmailRendererService implements OnModuleInit {
   }
 
   /**
-   * Render the postmortem-draft.hbs template and return { html, subject }.
-   * Used by the IRM PostmortemNotificationService when an auto-draft is created.
-   * The review link is composed from the app URL (config), never user input.
-   */
-  renderPostmortemDraftHtml(data: {
-    postmortemId: string;
-    postmortemTitle: string;
-    incidentTitle: string;
-    severity: string;
-    summary?: string;
-    detection?: string;
-    response?: string;
-    firedAt?: Date;
-    timeline?: { ts: string; event: string }[];
-  }): { html: string; subject: string } {
-    const severityMap: Record<string, { color: string; cssClass: string }> = {
-      critical: { color: "#dc2626", cssClass: "critical" },
-      warning: { color: "#d97706", cssClass: "warning" },
-      info: { color: "#0d9488", cssClass: "info" },
-    };
-    const sev =
-      severityMap[data.severity.toLowerCase()] || severityMap.info;
-    const timeline = (data.timeline ?? []).map((t) => ({
-      ts: t.ts,
-      event: t.event,
-    }));
-
-    const variables: PostmortemDraftVariables = {
-      postmortemTitle: data.postmortemTitle,
-      incidentTitle: data.incidentTitle,
-      severity: data.severity.toUpperCase(),
-      severityColor: sev.color,
-      severityClass: sev.cssClass,
-      statusLabel: "DRAFT",
-      summary: data.summary,
-      detection: data.detection,
-      response: data.response,
-      firedAt: data.firedAt
-        ? data.firedAt.toLocaleString("en-US", {
-            dateStyle: "medium",
-            timeStyle: "short",
-          })
-        : undefined,
-      hasTimeline: timeline.length > 0,
-      timeline,
-      reviewLink: `${this.appUrl}/postmortems/${data.postmortemId}`,
-      appName: this.appName,
-      logoUrl: `${this.appUrl}/tfo-logo.png`,
-    };
-
-    const subject = `📝 [${this.appName}] Postmortem draft ready — ${data.incidentTitle}`;
-    const html = this.renderTemplate(
-      EmailTemplateType.POSTMORTEM_DRAFT,
-      variables,
-    );
-    return { html, subject };
-  }
-
-  /**
-   * Render the RCA-completed email (TFO theme, mirrors postmortem-draft).
-   * All timestamps are absolute — no relative "minutes ago" phrasing.
-   */
-  renderRcaCompletedHtml(data: {
-    incidentId: string;
-    incidentTitle: string;
-    severity: string;
-    analysisType: string;
-    model: string;
-    content: string;
-    firedAt?: Date;
-    evidence: { label: string; value: string }[];
-  }): { html: string; subject: string } {
-    const severityMap: Record<string, { color: string; cssClass: string }> = {
-      critical: { color: "#dc2626", cssClass: "critical" },
-      warning: { color: "#d97706", cssClass: "warning" },
-      info: { color: "#0d9488", cssClass: "info" },
-    };
-    const sev = severityMap[data.severity.toLowerCase()] || severityMap.info;
-
-    // Excerpt: first ~600 chars of the analysis body, cut on a line boundary.
-    const body = data.content.replace(/\s+$/, "");
-    const cut =
-      body.length > 600
-        ? body.slice(0, 600).replace(/\n[^\n]*$/, "") + "…"
-        : body;
-
-    const variables: RcaCompletedVariables = {
-      incidentTitle: data.incidentTitle,
-      severity: data.severity.toUpperCase(),
-      severityColor: sev.color,
-      severityClass: sev.cssClass,
-      statusLabel: data.analysisType.toUpperCase(),
-      analysisType: data.analysisType,
-      model: data.model,
-      excerpt: cut,
-      firedAt: data.firedAt
-        ? data.firedAt.toLocaleString("en-US", {
-            dateStyle: "medium",
-            timeStyle: "short",
-          })
-        : undefined,
-      hasEvidence: data.evidence.length > 0,
-      evidence: data.evidence,
-      reviewLink: `${this.appUrl}/incidents/${data.incidentId}`,
-      appName: this.appName,
-      logoUrl: `${this.appUrl}/tfo-logo.png`,
-      year: new Date().getFullYear(),
-    };
-
-    const subject = `🔍 [${this.appName}] RCA completed — ${data.incidentTitle}`;
-    const html = this.renderTemplate(EmailTemplateType.RCA_COMPLETED, variables);
-    return { html, subject };
-  }
-
-  /**
    * Get subject line for a template type
    */
   getSubject(
@@ -470,30 +339,14 @@ export class EmailRendererService implements OnModuleInit {
       [EmailTemplateType.ALERT_NOTIFICATION]: `[${this.appName}] Alert Notification`,
       [EmailTemplateType.UPTIME_DOWN]: `[${this.appName}] Monitor DOWN`,
       [EmailTemplateType.UPTIME_UP]: `[${this.appName}] Monitor Recovered`,
-      [EmailTemplateType.REPORT_SUMMARY]: `[${this.appName}] Report Summary`,
-      [EmailTemplateType.SUBSCRIPTION_ACTIVATED]: `Your ${this.appName} subscription is active`,
-      [EmailTemplateType.SUBSCRIPTION_EXPIRING]: `Your ${this.appName} subscription is expiring soon`,
-      [EmailTemplateType.SUBSCRIPTION_EXPIRED]: `Your ${this.appName} subscription has expired`,
-      [EmailTemplateType.REPORT_DAILY]: `[${this.appName}] Daily Observability Report`,
-      [EmailTemplateType.REPORT_WEEKLY]: `[${this.appName}] Weekly Observability Report`,
-      [EmailTemplateType.REPORT_MONTHLY]: `[${this.appName}] Monthly Executive Report`,
       [EmailTemplateType.UPTIME_REPORT]: `[${this.appName}] Organization Uptime Report`,
-      [EmailTemplateType.POSTMORTEM_DRAFT]: `[${this.appName}] Postmortem draft ready for review`,
-      [EmailTemplateType.RCA_COMPLETED]: `[${this.appName}] Root cause analysis completed`,
       [EmailTemplateType.LOGIN_NOTIFICATION]: `New sign-in to your ${this.appName} account`,
       [EmailTemplateType.MFA_CONFIRMATION]: `Two-factor authentication updated — ${this.appName}`,
       [EmailTemplateType.ACCOUNT_LOCKOUT]: `Your ${this.appName} account has been locked`,
       [EmailTemplateType.PASSWORD_REMINDER]: `Password reminder — ${this.appName}`,
       [EmailTemplateType.ADMINISTRATOR_DEACTIVATION]: `Administrator account deactivated — ${this.appName}`,
       [EmailTemplateType.LOGIN_ANOMALY]: `Unusual sign-in detected on your ${this.appName} account`,
-      [EmailTemplateType.METRICS_ALERT]: `[${this.appName}] Metric Alert`,
-      [EmailTemplateType.LOGS_ALERT]: `[${this.appName}] Log Alert`,
-      [EmailTemplateType.TRACES_ALERT]: `[${this.appName}] Trace Alert`,
       [EmailTemplateType.USER_INVITATION]: `You've been invited to ${this.appName}`,
-      [EmailTemplateType.API_KEY_EXPIRING]: `[${this.appName}] An API key is expiring soon`,
-      [EmailTemplateType.PAYMENT_RECEIPT]: `Your ${this.appName} payment receipt`,
-      [EmailTemplateType.PAYMENT_FAILED]: `Payment failed — action required for your ${this.appName} account`,
-      [EmailTemplateType.TRIAL_ENDING]: `Your ${this.appName} trial is ending soon`,
     };
 
     return subjects[templateType] || `${this.appName} Notification`;

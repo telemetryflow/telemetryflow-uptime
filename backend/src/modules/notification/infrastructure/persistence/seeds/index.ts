@@ -15,16 +15,14 @@ import { upsertTemplateCatalog } from "./catalog/upsertCatalog";
  * the emails TelemetryFlow actually sends stay in lock-step.
  *
  * The catalog data is split per feature-module category under `./catalog/`
- * (auth, security, alert, uptime, report, billing); this file only owns the
+ * (auth, security, alert, uptime); this file only owns the
  * seeding mechanics (read .hbs body from disk → upsert by template_key).
  *
  * Coverage is NOT limited to monitoring/uptime alerts — it spans every
  * transactional email activity: verification, welcome, password reset / change /
  * reminder, email OTP, MFA, login + login-anomaly + new-login alerts, account
  * lockout, administrator deactivation, user invitation, security alerts,
- * generic + metrics/logs/traces signal alerts, incident postmortem / RCA,
- * uptime up/down + reports, daily/weekly/monthly reports, API-key expiry, and
- * subscription + payment billing lifecycle emails.
+ * generic alert notifications, and uptime up/down + organization uptime reports.
  *
  * Brand: TFO = Telemetri Data (TDID) only.
  */

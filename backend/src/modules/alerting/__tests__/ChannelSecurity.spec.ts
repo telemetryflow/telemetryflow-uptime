@@ -45,8 +45,7 @@ describe("notification channel secrets", () => {
   it("dispatches only to channels of the notification's organization", async () => {
     const { where, service } = make();
     await service.sendAlertNotification({ organizationId: "a" } as never, ["other-org-channel"]);
-    await service.sendReportNotification({ organizationId: "a" } as never, ["other-org-channel"]);
-    expect(where.filter((w) => JSON.stringify(w).includes('"organizationId":"a"'))).toHaveLength(2);
+    expect(where.filter((w) => JSON.stringify(w).includes('"organizationId":"a"'))).toHaveLength(1);
   });
 
   it("sends nothing when the organization is unknown", async () => {
