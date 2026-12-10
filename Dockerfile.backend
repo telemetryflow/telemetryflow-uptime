@@ -52,19 +52,19 @@ FROM node:24.22.3-trixie-slim
 # =============================================================================
 # Labels
 LABEL org.opencontainers.image.title="TelemetryFlow Uptime"
-LABEL org.opencontainers.image.description="TelemetryFlow Uptime Observability - AI-Powered Observability & Incident Response Management (IRM) Platform"
+LABEL org.opencontainers.image.description="TelemetryFlow Uptime - AI-Powered Uptime Monitoring & Status Page Platform (NestJS API)"
 LABEL org.opencontainers.image.version="2.6.0"
 LABEL org.opencontainers.image.vendor="TelemetryFlow"
 LABEL org.opencontainers.image.authors="TelemetryFlow <support@telemetryflow.id>"
 LABEL org.opencontainers.image.url="https://telemetryflow.id"
 LABEL org.opencontainers.image.documentation="https://docs.telemetryflow.id"
-LABEL org.opencontainers.image.source="https://github.com/telemetryflow/telemetryflow-platform"
+LABEL org.opencontainers.image.source="https://github.com/telemetryflow/telemetryflow-uptime"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 LABEL org.opencontainers.image.base.name="node:24.22.3-trixie-slim"
 # TelemetryFlow specific labels
 LABEL io.telemetryflow.product="TelemetryFlow Uptime"
-LABEL io.telemetryflow.component="telemetryflow-platform"
-LABEL io.telemetryflow.platform="CEOP"
+LABEL io.telemetryflow.component="telemetryflow-uptime-backend"
+LABEL io.telemetryflow.platform="Uptime"
 LABEL io.telemetryflow.maintainer="TelemetryFlow"
 
 WORKDIR /app
@@ -97,10 +97,9 @@ COPY --from=builder --chown=nestjs:nodejs /app/backend/dist ./backend/dist
 USER nestjs
 
 # Expose ports
-# 3000 — HTTP API + OTLP/HTTP ingest (POST /v1|/v2/{metrics,traces,logs})
-# 4317 — native OTLP/gRPC ingest (TLS by default; secure-by-default transport)
+# 3000 — REST API (IAM, Uptime, Status Page, Alerting, Notifications, AI-Assistant)
+# TelemetryFlow Uptime does not ingest OTLP telemetry — no gRPC ingest port.
 EXPOSE 3000
-EXPOSE 4317
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
