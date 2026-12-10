@@ -1407,71 +1407,76 @@ export const AI_ASSISTANT_CONVERSATION_TITLES: string[] = [
 
 export const DATA_MASKING_MOCK_DATA: MockQA[] = [
   {
-    question: "What PII fields are currently being detected and masked?",
-    answer: `## PII Detection & Masking Coverage
+    question: "What sensitive fields are currently being detected and masked?",
+    answer: `## Sensitive Data Masking Coverage
+
+Uptime masking protects secrets and PII stored inside **monitor check
+configurations**, **notification channel settings**, **status-page incident
+updates**, and **captured probe responses**.
 
 ### Active Masking Rules
 | Field Type | Pattern | Action | Coverage |
 |------------|---------|--------|----------|
-| Email | RFC 5321 regex | Partial mask (u***@domain.com) | 100% |
-| Phone | E.164 format | Full mask (***-***-****) | 100% |
+| Auth header | \`Authorization:\` / \`X-Api-Key:\` | Full redact | 100% |
+| Bearer token | \`Bearer <jwt>\` prefix | Truncate (first 6 chars) | 100% |
+| Basic-auth creds | \`user:pass@\` in check URL | Full mask | 100% |
+| Webhook secret | Query/token in notify URL | Full redact | 100% |
+| Email recipient | RFC 5321 regex | Partial mask (u***@domain.com) | 100% |
+| Cookie / session | \`Set-Cookie\` / \`Cookie\` header | Full redact | 98% |
 | Credit Card | Luhn algorithm | Partial (****-****-****-1234) | 100% |
-| SSN / TaxID | XXX-XX-XXXX | Full mask | 100% |
 | IP Address | IPv4/v6 regex | Partial (192.168.x.x) | 100% |
-| Name (ML) | NER model | Tokenize | 94% |
-| Address | NER model | Hash | 91% |
-| Passport No | Country regex | Full mask | 87% |
 
 ### Masking Coverage by Data Source
-| Source | Fields Scanned | PII Detected | Masked | Miss Rate |
-|--------|---------------|-------------|--------|-----------|
-| Application Logs | 23M/day | 1.2M | 1.2M | 0.0% |
-| API Request Bodies | 5.6M/day | 234K | 231K | 1.3% |
-| Database Queries | 890K/day | 45K | 45K | 0.0% |
-| Error Traces | 2.3M/day | 12K | 11.8K | 1.7% |
+| Source | Fields Scanned | Secrets/PII Detected | Masked | Miss Rate |
+|--------|---------------|----------------------|--------|-----------|
+| Monitor check configs | 1,240/day | 310 | 310 | 0.0% |
+| Check request headers | 46K/day | 2.1K | 2.07K | 1.3% |
+| Notification channel settings | 180/day | 95 | 95 | 0.0% |
+| Captured response bodies | 23K/day | 120 | 118 | 1.7% |
 
 ### Coverage Gaps
-- API Request Bodies: 3,000 unmasked PII/day — JSON nested paths not covered
-- Error Traces: 200 unmasked — stack traces containing user data
+- Check request bodies: ~30 unmasked secrets/day — JSON nested paths not covered
+- Captured response bodies: ~2 unmasked — assertion snippets containing user data
 
 ### Recommendations
-1. Add JSON path rule for \`body.user.email\` in API traces
-2. Enable deep stack trace scanning for error telemetry`,
+1. Add JSON path rule for \`body.auth.token\` in HTTP check request bodies
+2. Enable deep scanning of captured response snippets used in body assertions`,
   },
   {
-    question: "Are there any PII leaks in recent logs?",
-    answer: `## PII Leak Detection Report (Last 24h)
+    question: "Are there any exposed secrets in recent monitor data?",
+    answer: `## Secret Exposure Report (Last 24h)
 
-### Leak Summary
+### Exposure Summary
 | Severity | Count | Status |
 |----------|-------|--------|
-| Critical (unmasked in storage) | 3 | 🚨 Needs action |
-| High (transmitted unmasked) | 12 | ⚠️ Review |
+| Critical (secret stored unmasked) | 3 | 🚨 Needs action |
+| High (secret sent to notifier unmasked) | 12 | ⚠️ Review |
 | Medium (partially masked) | 45 | Monitoring |
 | Low (masked in transit) | 234 | ✅ OK |
 
-### Critical Leaks
+### Critical Exposures
 \`\`\`
-[14:23:45] service: checkout-svc
-Log: "Payment failed for user john.doe@example.com, card 4532-1234-5678-9012"
-Status: Stored UNMASKED in ClickHouse logs table
+[14:23:45] monitor: api-telemetryflow-id
+Config: HTTP check header "Authorization: Bearer eyJhbGciOi...secret..."
+Status: Stored UNMASKED in monitor_checks table
 Action: Quarantine record + retro-mask + review rule
 \`\`\`
 
 \`\`\`
-[09:15:22] service: user-registration
-Log: "New user registered: Jane Smith, DOB: 1990-04-15, SSN: 123-45-6789"
-Status: Stored UNMASKED in error logs
+[09:15:22] monitor: billing-health-check
+Captured body assertion: "{ apiKey: 'sk_live_4532...', email: 'jane@example.com' }"
+Status: Stored UNMASKED in captured response snippet
 Action: Immediate deletion + rule update
 \`\`\`
 
 ### Root Cause
-Both leaks come from \`logger.error(JSON.stringify(request.body))\` without sanitization.
+Both exposures come from storing the full check header set / captured response
+body without applying the redaction rule before persistence.
 
 ### Immediate Actions
-1. Quarantine 3 affected log entries
-2. Add input sanitizer to checkout-svc and user-registration
-3. Update masking rule to catch \`DOB\` patterns`,
+1. Quarantine the 3 affected check records
+2. Apply header redaction to the api-telemetryflow-id and billing monitors
+3. Update masking rule to catch \`apiKey\` body fields`,
   },
   {
     question: "Show data masking rules configuration",
@@ -1480,32 +1485,32 @@ Both leaks come from \`logger.error(JSON.stringify(request.body))\` without sani
 ### Rule Library (24 Active Rules)
 | Rule ID | Type | Trigger | Action | Scope |
 |---------|------|---------|--------|-------|
-| DM-001 | Email | Regex | Partial | Logs, Traces |
-| DM-002 | Phone | E.164 | Partial | Logs, Metrics labels |
-| DM-003 | Credit Card | Luhn | Last-4 | Logs, Traces |
-| DM-004 | SSN | Regex | Hash | Logs |
-| DM-005 | IP Address | Regex | Partial | Logs, Metrics |
-| DM-006 | JWT Token | Prefix | Truncate | Logs |
-| DM-007 | API Key | Pattern | Hint-only | Logs, Traces |
-| DM-008 | Password | Field name | Redact | Logs, Traces |
-| DM-009 | Auth Header | HTTP header | Redact | Traces |
-| DM-010 | Name (NER) | ML model | Tokenize | Logs |
+| DM-001 | Email | Regex | Partial | Notification recipients, Incident text |
+| DM-002 | Phone | E.164 | Partial | Notification recipients |
+| DM-003 | Credit Card | Luhn | Last-4 | Captured response bodies |
+| DM-004 | Basic-auth creds | \`user:pass@\` | Hash | Check URLs |
+| DM-005 | IP Address | Regex | Partial | Check configs, Audit log |
+| DM-006 | JWT / Bearer token | Prefix | Truncate | Check headers |
+| DM-007 | API Key | Pattern | Hint-only | Check headers, Webhook URLs |
+| DM-008 | Password | Field name | Redact | Check bodies, Channel settings |
+| DM-009 | Auth Header | HTTP header | Redact | Check headers |
+| DM-010 | Webhook secret | URL token param | Redact | Notification channel settings |
 
 ### Rule Performance
 | Rule | Matches/day | False Positive Rate | Latency Impact |
 |------|-------------|--------------------|-----------------|
-| DM-001 (Email) | 1,234,567 | 0.01% | +0.2ms |
-| DM-003 (CC) | 234,567 | 0.00% | +0.1ms |
-| DM-010 (Name NER) | 89,234 | 6.2% | +2.1ms |
+| DM-001 (Email) | 12,345 | 0.01% | +0.2ms |
+| DM-003 (CC) | 2,345 | 0.00% | +0.1ms |
+| DM-009 (Auth Header) | 46,210 | 0.3% | +0.4ms |
 
-### DM-010 False Positive Examples
-- "timeout" → matched as name token (common word collision)
-- "python-requests" → matched as name
+### DM-009 False Positive Examples
+- \`Authorization: none\` → redacted unnecessarily (literal "none" value)
+- \`X-Request-Id\` → matched as an auth-style header by prefix
 
 ### Recommendations
-1. Tune NER model threshold from 0.7 to 0.85 to reduce false positives
-2. Add whitelist for common technical terms
-3. Split DM-010 into separate rules for first/last names`,
+1. Whitelist non-secret \`Authorization\` literals (none / anonymous)
+2. Narrow DM-009 to known auth header names rather than prefix match
+3. Split DM-010 into separate rules per notifier provider`,
   },
   {
     question: "What is the compliance status for GDPR and PCI-DSS?",
@@ -1515,7 +1520,7 @@ Both leaks come from \`logger.error(JSON.stringify(request.body))\` without sani
 | Requirement | Status | Evidence | Next Review |
 |-------------|--------|---------|-------------|
 | Right to erasure | ✅ Implemented | Deletion API, audit trail | 2026-06-01 |
-| Data minimization | ⚠️ Partial | 3 logs sources log excess fields | 2026-04-01 |
+| Data minimization | ⚠️ Partial | 3 monitors capture excess response fields | 2026-04-01 |
 | Masking in transit | ✅ Passing | TLS + field-level masking | 2026-06-01 |
 | Masking at rest | ✅ Passing | AES-256, column encryption | 2026-06-01 |
 | Consent logging | ✅ Implemented | Audit trail for consent events | 2026-06-01 |
@@ -1532,38 +1537,41 @@ Both leaks come from \`logger.error(JSON.stringify(request.body))\` without sani
 ### Open Action Items
 1. Configure staging data anonymizer for PCI-DSS Req 6.4 (due: 2026-03-31)
 2. Sign DPA with Azure (due: 2026-03-31)
-3. Reduce excess logging in 3 log sources`,
+3. Reduce excess response-body capture on 3 monitors`,
   },
   {
-    question: "How does PII masking impact query performance?",
-    answer: `## PII Masking Performance Impact
+    question: "How does masking impact monitor performance?",
+    answer: `## Masking Performance Impact
 
-### Latency Overhead by Pipeline Stage
+Masking runs at three points: when a check config is **saved**, when a probe
+**result is persisted**, and when a **notification is dispatched**.
+
+### Latency Overhead by Stage
 | Stage | Without Masking | With Masking | Overhead |
 |-------|-----------------|--------------|----------|
-| Log ingestion | 2.3ms/event | 2.8ms/event | +22% |
-| API trace ingestion | 4.1ms/span | 5.2ms/span | +27% |
-| Query (masked field) | 12ms | 18ms | +50% |
+| Check config save | 2.3ms | 2.8ms | +22% |
+| Probe result persist | 4.1ms/result | 5.2ms/result | +27% |
+| Detail view (masked field) | 12ms | 18ms | +50% |
 | Export/report | 234ms | 287ms | +23% |
 
-### NER Model Impact
-The ML-based name detection (DM-010) is the most expensive:
-- CPU: +0.8 cores at peak (23,000 events/s)
-- Latency: +2.1ms per event
-- Can be batched: Yes (batch size 500 → 0.4ms/event)
+### Regex Compilation Impact
+The webhook-secret rule (DM-010) is the most expensive at dispatch time:
+- CPU: +0.8 cores at peak (per 10,000 notifications/min)
+- Latency: +2.1ms per notification
+- Can be batched: Yes (compile once per channel → 0.4ms/notification)
 
 ### Throughput Under Masking Load
-| Events/s | CPU Used | Latency p99 | Status |
-|----------|----------|-------------|--------|
+| Checks/min | CPU Used | Latency p99 | Status |
+|------------|----------|-------------|--------|
 | 10,000 | 2.1 cores | 5.2ms | ✅ OK |
 | 23,000 | 4.8 cores | 5.2ms | ✅ OK |
 | 50,000 | 9.6 cores | 8.9ms | ⚠️ Near limit |
 | 100,000 | 18+ cores | 15ms | 🚨 Scale needed |
 
 ### Recommendations
-1. Enable batch NER processing (reduce overhead by 80%)
-2. Pre-compile regex patterns (current: compiled per event)
-3. Add masking worker scaling rule at 45,000 events/s`,
+1. Compile each channel's redaction pattern once (reduce overhead by 80%)
+2. Pre-compile header-redaction regexes (current: compiled per result)
+3. Add masking worker scaling rule at 45,000 checks/min`,
   },
   {
     question: "Show data masking audit trail for the last 7 days",
@@ -1586,14 +1594,14 @@ The ML-based name detection (DM-010) is the most expensive:
 | 2026-03-13 | DM-010 | Modified threshold 0.7→0.85 | admin@tf.id | Reduce false positives |
 | 2026-03-12 | DM-024 | Created (Passport regex) | admin@tf.id | GDPR expansion |
 | 2026-03-11 | DM-015 | Disabled | ops@tf.id | Conflicting with DM-010 |
-| 2026-03-10 | DM-003 | Modified scope | admin@tf.id | Add metrics labels scope |
+| 2026-03-10 | DM-003 | Modified scope | admin@tf.id | Add captured-body scope |
 
 ### Un-mask Requests
 | Date | Requestor | Justification | Approved By | Record |
 |------|-----------|---------------|------------|--------|
 | 2026-03-13 | legal@tf.id | Legal hold investigation | ciso@tf.id | conv-abc123 |
 | 2026-03-11 | support@tf.id | Customer complaint resolution | ciso@tf.id | log-def456 |
-| 2026-03-09 | legal@tf.id | Court order compliance | ciso@tf.id | trace-ghi789 |
+| 2026-03-09 | legal@tf.id | Court order compliance | ciso@tf.id | check-ghi789 |
 
 ### Recommendations
 1. Implement 4-eyes approval for un-mask requests
@@ -1603,104 +1611,105 @@ The ML-based name detection (DM-010) is the most expensive:
     question: "What data fields should be masked but aren't?",
     answer: `## Masking Gap Analysis
 
-### Unprotected PII Fields Detected
+### Unprotected Sensitive Fields Detected
 | Field | Source | Exposure Risk | Volume/day | Priority |
 |-------|--------|---------------|-----------|----------|
-| \`body.shipping.address\` | API traces | High | 45,000 | P1 |
-| \`user.birthdate\` | User service logs | High | 12,000 | P1 |
-| \`metadata.customer_id\` | Metrics labels | Medium | 890,000 | P2 |
-| \`event.agent_ip\` | Browser events | Low | 234,000 | P3 |
-| \`device.fingerprint\` | Auth logs | Medium | 67,000 | P2 |
+| \`headers.X-Internal-Token\` | HTTP check headers | High | 4,500 | P1 |
+| \`body.auth.password\` | HTTP check request bodies | High | 1,200 | P1 |
+| \`settings.webhook_url\` (token param) | Notification channels | Medium | 180 | P2 |
+| \`captured.body.email\` | Captured response snippets | Low | 2,300 | P3 |
+| \`assertion.expected\` (basic-auth) | Check assertions | Medium | 670 | P2 |
 
 ### Detection Method
-- Static analysis: JSON path scanning across 7-day log sample
-- ML scan: NER model detected potential PII patterns
+- Static analysis: JSON path scanning across a 7-day sample of check configs
+- Heuristic scan: secret-pattern detectors over stored check + channel fields
 
 ### Quick Wins (Low Effort, High Impact)
-1. **P1: shipping.address** — add DM-025 JSON path rule (1hr effort)
-2. **P1: user.birthdate** — add DOB regex rule (30min effort)
-3. **P2: customer_id** — add metric label masking rule (2hr effort)
+1. **P1: X-Internal-Token** — add DM-025 header-redaction rule (1hr effort)
+2. **P1: body.auth.password** — extend DM-008 to this JSON path (30min effort)
+3. **P2: webhook_url token** — add channel-setting masking rule (2hr effort)
 
 ### Estimated Risk Reduction
-Implementing P1 rules reduces unmasked PII by **64%** immediately.
+Implementing P1 rules reduces unmasked secrets by **64%** immediately.
 
 ### Compliance Note
-Unmasked \`shipping.address\` violates GDPR Article 25 (Data by Design & Default).
-Recommend immediate action before next GDPR audit.`,
+An unmasked \`X-Internal-Token\` in a stored check violates GDPR Article 25
+(Data Protection by Design & Default). Recommend immediate action before the
+next audit.`,
   },
   {
-    question: "How is masking applied to Kubernetes pod logs?",
-    answer: `## Kubernetes Pod Log Masking
+    question: "How is masking applied to HTTP check configurations?",
+    answer: `## HTTP Check Config Masking
 
-### Masking Pipeline for Pod Logs
+### Masking Pipeline for Check Configs
 \`\`\`
-[Pod stdout/stderr]
+[User saves monitor config]
     ↓
-[Fluent Bit sidecar] — collects log lines
+[Validation layer] — parses headers, body, auth, assertions
     ↓
-[Masking Processor] — applies DM rules at collection time
+[Masking Processor] — applies DM rules before persistence
     ↓
-[OTLP exporter] → TelemetryFlow collector
+[Encrypted store] — only redacted/encrypted values stored
     ↓
-[ClickHouse storage] — only masked data stored
+[Detail view / audit log] — shows masked values only
 \`\`\`
 
-### Coverage by Namespace
-| Namespace | Masking Enabled | Rules Applied | Last Audit |
-|-----------|----------------|--------------|-----------|
+### Coverage by Monitor Group
+| Group | Masking Enabled | Rules Applied | Last Audit |
+|-------|-----------------|--------------|-----------|
 | production | ✅ Yes | 24 rules | Today |
 | staging | ✅ Yes | 24 rules | Today |
-| monitoring | ✅ Yes | 15 rules | Today |
-| kube-system | ⚠️ Partial | 8 rules | 7 days ago |
-| testing | ❌ No | None | Never |
+| partner APIs | ✅ Yes | 15 rules | Today |
+| internal tools | ⚠️ Partial | 8 rules | 7 days ago |
+| sandbox | ❌ No | None | Never |
 
 ### Issues
-- **testing namespace**: No masking — OK if no real PII, but risky
-- **kube-system**: Missing PAN and SSN rules — low risk but incomplete
+- **sandbox group**: No masking — OK if no real secrets, but risky
+- **internal tools**: Missing cookie + webhook-secret rules — low risk but incomplete
 
 ### Recommendations
-1. Apply full rule set to kube-system namespace
-2. Add policy to block real PII from reaching testing namespace
-3. Audit testing pods for any real-data usage`,
+1. Apply the full rule set to the internal-tools group
+2. Add policy to block real secrets in sandbox monitors
+3. Audit sandbox checks for any production credentials`,
   },
   {
-    question: "Explain data masking for metrics labels",
-    answer: `## Metrics Label Masking
+    question: "Explain data masking for notification channel settings",
+    answer: `## Notification Channel Masking
 
-### Why Metrics Labels Need Masking
-Prometheus/OTEL metrics can embed PII in labels:
+### Why Channel Settings Need Masking
+Notification channels store provider secrets that must never render in plain text:
 \`\`\`
-http_requests_total{
-  method="POST",
-  path="/api/orders",
-  user_email="john@example.com",  ← PII leak!
-  customer_id="CUST-12345",       ← Identifier
-  status="200"
+{
+  "type": "slack",
+  "webhook_url": "https://hooks.slack.com/services/T000/B000/xoxb-SECRET", ← secret!
+  "pagerduty_key": "R0ABCD1234...",   ← integration key
+  "smtp_password": "app-pass-9f2c...", ← SMTP credential
+  "recipients": ["oncall@example.com"] ← PII
 }
 \`\`\`
 
-### Current Label Masking Rules
-| Label | Rule | Action | Applied To |
+### Current Channel Masking Rules
+| Field | Rule | Action | Applied To |
 |-------|------|--------|-----------|
-| user_email | DM-001 | Remove label | All metrics |
-| customer_id | DM-023 | Hash(SHA-256) | All metrics |
-| user_id | DM-022 | Hash(SHA-256) | All metrics |
-| ip_address | DM-005 | Partial mask | All metrics |
+| webhook_url (token) | DM-010 | Redact token segment | All channels |
+| pagerduty_key | DM-007 | Hint-only (last 4) | PagerDuty channels |
+| smtp_password | DM-008 | Redact | Email channels |
+| recipients | DM-001 | Partial mask | All channels |
 
-### High-Cardinality PII Labels Blocked
-These labels are stripped entirely (they would cause cardinality explosion anyway):
-- \`request.body\` — stripped
-- \`user.name\` — stripped
-- \`order.details\` — stripped
+### Secrets Never Returned to the UI
+These are write-only — stored encrypted, never echoed back on read:
+- \`webhook_url\` token segment — write-only
+- \`smtp_password\` — write-only
+- \`api_token\` — write-only
 
 ### Current Status
-- 23 metric families scanned
-- 4 PII label types found and masked
-- Cardinality impact: -67% (removing high-cardinality user labels)
+- 23 channel configs scanned
+- 4 secret field types found and masked
+- UI exposure impact: -100% (no secret ever rendered after save)
 
 ### Recommendations
-1. Add \`account_number\` to masking rules (found in payment metrics)
-2. Audit custom application metrics for new label names quarterly`,
+1. Add \`twilio_auth_token\` to masking rules (found in SMS channels)
+2. Audit custom webhook channels for new secret field names quarterly`,
   },
   {
     question: "What happens when a masking rule fails?",
@@ -1711,9 +1720,9 @@ These labels are stripped entirely (they would cause cardinality explosion anywa
 |--------------|----------------|----------------|------|
 | Rule timeout (>5ms) | Log & continue | Skip masking | High |
 | Regex compile error | Alert + skip | Skip masking | Medium |
-| NER model unavailable | Fallback to regex | Use DM-010b | Low |
+| Encryption key unavailable | Block save | Reject config | Low |
 | Rule conflict | Last-write-wins | Logged | Medium |
-| Upstream error | Retry 3x | Drop if max | High |
+| Persist error | Retry 3x | Drop if max | High |
 
 ### Failure Policy Options
 \`\`\`yaml
@@ -1724,30 +1733,30 @@ masking:
   fallback: "regex-only"
 \`\`\`
 
-**Current setting: \`skip\`** — PII may pass through unmasked on failure.
+**Current setting: \`skip\`** — a secret may persist unmasked on failure.
 
 ### Recent Failures (Last 7d)
-| Date | Rule | Failure | Events Unmasked |
-|------|------|---------|-----------------|
-| 2026-03-12 | DM-010 | NER model timeout | 234 |
+| Date | Rule | Failure | Records Unmasked |
+|------|------|---------|------------------|
+| 2026-03-12 | DM-010 | Webhook-pattern timeout | 234 |
 | 2026-03-10 | DM-001 | Regex backtrack | 12 |
 
 ### Recommendations
-1. **Change failure policy to \`quarantine\`** — hold events until retried
-2. Set masking timeout to 20ms (NER model takes up to 15ms)
+1. **Change failure policy to \`quarantine\`** — hold records until retried
+2. Set masking timeout to 20ms (webhook-pattern match takes up to 15ms)
 3. Alert when masking failures >10/minute`,
   },
 ];
 
 export const DATA_MASKING_CONVERSATION_TITLES: string[] = [
-  "PII field detection and masking",
-  "PII leak detection report",
+  "Sensitive field detection and masking",
+  "Secret exposure report",
   "Masking rules configuration",
   "GDPR and PCI-DSS compliance",
   "Masking performance impact",
   "Data masking audit trail",
   "Masking gap analysis",
-  "Kubernetes pod log masking",
-  "Metrics label masking",
+  "HTTP check config masking",
+  "Notification channel masking",
   "Masking rule failure handling",
 ];

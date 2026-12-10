@@ -548,8 +548,8 @@ If you lose your MFA device, contact your **Org Admin** or use a backup code.`,
 |-----|------|----------|--------|
 | TelemetryFlow Browser | Active session | 5m ago | Full |
 | TelemetryFlow Mobile | Active session | 8h ago | Full |
-| Grafana Integration | API key | 2h ago | metrics:read |
-| CI Pipeline | API key | 30m ago | logs:write |
+| Status Page Embed | API key | 2h ago | monitors:read |
+| CI Pipeline | API key | 30m ago | incidents:write |
 
 > 💡 **Recommendation**: Enable **login notifications by email** so you're alerted immediately when a new device logs in.`,
   },
@@ -1515,13 +1515,13 @@ The landing page is the first view shown after a successful login. By default it
 ### Available Landing Pages
 | Page | Path | Description |
 |------|------|-------------|
-| Home Dashboard | /dashboard | Overview with stat panels and charts |
-| Metrics | /metrics | Metrics explorer |
-| Traces | /traces | Distributed tracing view |
-| Logs | /logs | Log explorer |
+| Overview | /overview | Fleet overview with stat panels and charts |
+| Uptime Monitors | /synthetic/uptime | Monitor list, availability and response time |
+| Status Pages | /synthetic/status-page | Status page management |
+| Incidents | /synthetic/incidents | Open and past incidents |
 | Alerts | /alerts | Active alerts and rules |
+| Notifications | /notifications | Notification channels and history |
 | Reports | /reports | Generated reports |
-| Uptime | /uptime | Uptime monitoring |
 | Custom Dashboard | /dashboard/:id | Any saved dashboard by ID |
 
 ### Set Landing Page
@@ -1535,7 +1535,7 @@ The landing page is the first view shown after a successful login. By default it
 \`\`\`bash
 curl -X PATCH https://api.telemetryflow.id/api/v2/account/preferences \\
   -H "Authorization: Bearer $TOKEN" \\
-  -d '{ "defaultLandingPage": "/metrics" }'
+  -d '{ "defaultLandingPage": "/synthetic/uptime" }'
 \`\`\`
 
 ### Custom Dashboard as Landing Page
@@ -1553,9 +1553,9 @@ curl -X PATCH https://api.telemetryflow.id/api/v2/account/preferences \\
 
 ### What This Controls
 This setting applies to all paginated data tables across the platform:
+- Monitor list
+- Incident history
 - Alert rules list
-- Log explorer results
-- Traces list
 - Reports list
 - User management tables
 - Audit log table
@@ -1587,7 +1587,7 @@ curl -X PATCH https://api.telemetryflow.id/api/v2/account/preferences \\
 Some tables allow a local rows-per-page selector in the table footer. This overrides your global preference for that session only.
 
 ### Performance Tip
-Setting rows per page to **100** may increase page load time for complex queries. For log and trace explorers, **25–50 rows** is recommended.`,
+Setting rows per page to **100** may increase page load time on large fleets. For the monitor list and incident history, **25–50 rows** is recommended.`,
   },
   {
     question: "How do I set the default chart type?",
@@ -1599,9 +1599,9 @@ When creating new graph panels or viewing auto-generated charts in dashboards, t
 ### Available Chart Types
 | Chart Type | Best For |
 |-----------|---------|
-| Line | Time-series trends, metrics over time |
+| Line | Response-time trends, availability over time |
 | Bar | Comparisons, categorized data |
-| Area | Volume metrics, stacked data |
+| Area | Volume of checks, stacked data |
 | Pie / Donut | Proportional data, distributions |
 | Stat | Single value, KPI display |
 | Gauge | Utilization percentage |
@@ -1649,10 +1649,10 @@ Each dashboard panel has its own chart type selector. The default is only used w
 ### Navigation Shortcuts
 | Shortcut | Destination |
 |----------|-------------|
-| \`G H\` | Go to Home Dashboard |
-| \`G M\` | Go to Metrics |
-| \`G T\` | Go to Traces |
-| \`G L\` | Go to Logs |
+| \`G H\` | Go to Overview |
+| \`G U\` | Go to Uptime Monitors |
+| \`G P\` | Go to Status Pages |
+| \`G I\` | Go to Incidents |
 | \`G A\` | Go to Alerts |
 | \`G R\` | Go to Reports |
 | \`G S\` | Go to Settings |
@@ -1795,9 +1795,9 @@ export const ACCOUNT_ORGANIZATION_MOCK_DATA: MockQA[] = [
 | Li Wei | liwei@telemetryflow.id | Today | ✅ |
 | Maya Sari | maya@telemetryflow.id | 3h ago | ✅ |
 
-### Activity Metrics (30d)
-| Metric | Value |
-|--------|-------|
+### Activity Summary (30d)
+| Stat | Value |
+|------|-------|
 | Active Users | 42 / 48 |
 | Inactive (>30d) | 6 |
 | Pending Invitations | 3 |
@@ -1857,9 +1857,9 @@ export const ACCOUNT_ORGANIZATION_MOCK_DATA: MockQA[] = [
 |---------|-------|------|--------|
 | Users | 100 | 48 | ✅ 48% |
 | Workspaces | 10 | 4 | ✅ 40% |
-| Data ingestion | 500 GB/day | 234 GB/day | ✅ 47% |
-| Metrics retention | 90 days | 90 days | ✅ |
-| Log retention | 30 days | 30 days | ✅ |
+| Monitors | 1,000 | 468 | ✅ 47% |
+| Status Pages | 20 | 6 | ✅ 30% |
+| Check-result retention | 90 days | 90 days | ✅ |
 | API calls | 10M/month | 4.5M | ✅ 45% |
 
 ### Billing Summary
@@ -1874,13 +1874,13 @@ export const ACCOUNT_ORGANIZATION_MOCK_DATA: MockQA[] = [
 - Contract Start: 2025-01-15
 - Contract End: 2027-01-15
 - Annual Commitment: $28,000
-- Overage Rate: $0.12/GB after 500 GB/day
+- Overage Rate: $0.90/monitor/month beyond 1,000 monitors
 
 ### Usage Trend
-Data ingestion growing at ~8%/month. At current rate, will reach plan limit in ~7 months.
+Monitor count growing at ~8%/month. At current rate, will reach the plan limit in ~7 months.
 
 ### Recommendation
-Consider upgrading to Enterprise Plus if growth continues, or enable retention rules to reduce ingestion volume.`,
+Consider upgrading to Enterprise Plus if growth continues, or consolidate redundant monitors to stay within the limit.`,
   },
   {
     question: "How do I manage workspace assignments for my team?",
@@ -2030,9 +2030,9 @@ Enforce SSO for all Org Admins — currently 1/5 uses password auth only.`,
 ### Current Configuration
 | Data Type | Primary Region | Backup Region | Status |
 |-----------|---------------|---------------|--------|
-| Metrics | ap-southeast-3 | ap-southeast-3 | ✅ |
-| Logs | ap-southeast-3 | ap-southeast-3 | ✅ |
-| Traces | ap-southeast-3 | None | ⚠️ No backup |
+| Check results | ap-southeast-3 | ap-southeast-3 | ✅ |
+| Incident history | ap-southeast-3 | ap-southeast-3 | ✅ |
+| Status page content | ap-southeast-3 | None | ⚠️ No backup |
 | Configuration (PG) | ap-southeast-3 | ap-southeast-3 | ✅ |
 | Cache (Redis) | ap-southeast-3 | None | ⚠️ No backup |
 
@@ -2053,7 +2053,7 @@ Enforce SSO for all Org Admins — currently 1/5 uses password auth only.`,
 
 ### Recommendations
 1. Add ap-southeast-3 (Jakarta) as primary region for lower latency to Indonesia users
-2. Enable trace replication to backup region
+2. Enable status-page content replication to the backup region
 3. Configure Redis cross-region replication for cache HA`,
   },
   {

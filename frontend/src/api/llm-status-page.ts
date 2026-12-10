@@ -218,7 +218,7 @@ Subscribers
 | MW-456 | Database Migration | Jan 18 | 02:00-04:00 | 2h | High |
 | MW-457 | API Gateway Update | Jan 19 | 03:00-03:30 | 30m | Medium |
 | MW-458 | CDN Certificate Rotation | Jan 20 | 00:00-00:15 | 15m | Low |
-| MW-459 | K8s Cluster Upgrade | Jan 21 | 01:00-05:00 | 4h | High |
+| MW-459 | Infrastructure Maintenance | Jan 21 | 01:00-05:00 | 4h | High |
 
 ### Detailed Schedule
 
@@ -237,16 +237,16 @@ Unaffected Services:
   - Status page
 \`\`\`
 
-#### MW-459: K8s Cluster Upgrade
+#### MW-459: Infrastructure Maintenance
 \`\`\`yaml
 Date: Sunday, January 21, 2024
 Time: 01:00 - 05:00 UTC
-Expected Downtime: Rolling (2-5 min per service)
-Affected Services:
-  - All services (rolling restarts)
+Expected Downtime: Rolling (2-5 min per component)
+Affected Components:
+  - All components (rolling restarts)
 Mitigation:
   - Blue-green deployment
-  - Traffic shift to DR cluster
+  - Traffic shift to standby region
 \`\`\`
 
 ### Notification Status
@@ -779,7 +779,7 @@ status_page:
   # Hidden components (internal only)
   hidden_components:
     - database
-    - kubernetes
+    - internal-api
     - internal-services
 
   # Incident filtering
@@ -1033,9 +1033,9 @@ curl -X PUT /v2/status-page/components/api/group \\
 | Source | Detection Method | Auto-Create |
 |--------|------------------|-------------|
 | Uptime Monitors | HTTP/TCP checks | ✅ Yes |
-| APM Alerts | Error rate threshold | ✅ Yes |
-| Metrics Alerts | Custom thresholds | ⚠️ Optional |
-| Log Patterns | Error pattern match | ⚠️ Optional |
+| SSL Monitors | Certificate expiry/validity | ✅ Yes |
+| Keyword Monitors | Content match on response | ⚠️ Optional |
+| Ping/DNS Monitors | Reachability + resolution | ⚠️ Optional |
 | External Monitors | Third-party alerts | ✅ Yes |
 
 ### Uptime Monitor Auto-Incident
@@ -1060,29 +1060,28 @@ uptime_integration:
 
   # Component mapping
   component_mapping:
-    "api-health": "api"
-    "web-health": "web"
-    "auth-health": "auth"
+    "api.telemetryflow.id": "api"
+    "telemetryflow.id": "web"
+    "demo.telemetryflow.id": "auth"
 \`\`\`
 
-### APM Integration
+### SSL & Keyword Monitor Integration
 \`\`\`yaml
-apm_integration:
+ssl_keyword_integration:
   enabled: true
-  provider: datadog  # or newrelic, dynatrace
 
   rules:
-    - name: "High Error Rate"
-      condition: "error_rate > 5%"
-      duration: "5m"
+    - name: "Certificate Expiring"
+      condition: "ssl_days_remaining < 14"
+      duration: "1 check"
       severity: major
       component: api
 
-    - name: "Slow Response"
-      condition: "p99_latency > 5s"
-      duration: "10m"
+    - name: "Keyword Missing"
+      condition: "keyword_present == 0"
+      duration: "3 checks"
       severity: minor
-      component: api
+      component: web
 \`\`\`
 
 ### Alert Routing Rules
@@ -1988,12 +1987,12 @@ automation:
       down_threshold: 3  # checks
       degraded_threshold: "response_time > 1000ms"
 
-  # Based on error rates
-  error_rate_integration:
+  # Based on failed-check rate
+  failed_check_integration:
     component: api
-    degraded: "error_rate > 1%"
-    partial_outage: "error_rate > 5%"
-    major_outage: "error_rate > 50%"
+    degraded: "failed_check_rate > 1%"
+    partial_outage: "failed_check_rate > 5%"
+    major_outage: "failed_check_rate > 50%"
 \`\`\``,
   },
   {
@@ -2088,16 +2087,16 @@ severity_levels:
 auto_severity:
   enabled: true
   rules:
-    - condition: "error_rate > 50%"
+    - condition: "failed_check_rate > 50%"
       severity: critical
 
-    - condition: "error_rate > 10%"
+    - condition: "failed_check_rate > 10%"
       severity: major
 
     - condition: "response_time_p99 > 5000ms"
       severity: major
 
-    - condition: "error_rate > 1%"
+    - condition: "failed_check_rate > 1%"
       severity: minor
 \`\`\`
 

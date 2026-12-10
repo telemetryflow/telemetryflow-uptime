@@ -27,13 +27,13 @@ export const AUDIT_MOCK_DATA: MockQA[] = [
 ### Top 10 Recent Events
 | Time | Actor | Action | Resource | Result |
 |------|-------|--------|----------|--------|
-| 2m ago | john.admin | dashboard.update | Dashboard "SRE Overview" | ✅ Success |
-| 5m ago | api-key:prod | metrics.query | PromQL range query | ✅ Success |
+| 2m ago | john.admin | monitor.update | Monitor "telemetryflow.id" (HTTPS) | ✅ Success |
+| 5m ago | api-key:prod | monitor.pause | Monitor "demo.telemetryflow.id" | ✅ Success |
 | 12m ago | sarah.devops | alert.acknowledge | Alert #ALR-2024-089 | ✅ Success |
-| 18m ago | system | retention.cleanup | Metrics older than 90d | ✅ Success |
-| 23m ago | mike.dev | dashboard.create | Dashboard "API Latency" | ✅ Success |
+| 18m ago | system | retention.cleanup | Uptime checks older than 90d | ✅ Success |
+| 23m ago | mike.dev | status-page.create | Status page "TelemetryFlow Platform" | ✅ Success |
 | 34m ago | unknown | auth.login.failed | User admin@ | ❌ Failed |
-| 45m ago | ci-cd-bot | deployment.create | api-service v2.5.1 | ✅ Success |
+| 45m ago | sarah.devops | alert-rule.update | Rule "SSL Expiring Soon" | ✅ Success |
 | 1h ago | jane.admin | user.role.update | User mike.dev → Developer | ✅ Success |
 | 1h ago | system | backup.create | PostgreSQL full backup | ✅ Success |
 | 2h ago | john.admin | sso.config.update | SAML IdP settings | ✅ Success |
@@ -43,7 +43,7 @@ export const AUDIT_MOCK_DATA: MockQA[] = [
 |------|-------|--------|--------|
 | 34m ago | unknown | auth.login (8x) | Invalid credentials |
 | 3h ago | mike.dev | admin.settings.update | Insufficient permissions |
-| 6h ago | api-key:staging | prod.metrics.query | Wrong environment scope |`,
+| 6h ago | api-key:staging | monitor.export (prod) | Wrong environment scope |`,
   },
   {
     question: "Who made configuration changes this week?",
@@ -53,22 +53,22 @@ export const AUDIT_MOCK_DATA: MockQA[] = [
 | Actor | Changes | Category | Risk Level |
 |-------|---------|----------|------------|
 | john.admin@company.com | 12 | SSO, Retention, Alerts | ⚠️ High |
-| sarah.devops@company.com | 8 | Alerts, Dashboards | ℹ️ Medium |
+| sarah.devops@company.com | 8 | Alerts, Status Pages | ℹ️ Medium |
 | jane.admin@company.com | 5 | Users, Roles | ⚠️ High |
-| ci-cd-bot | 15 | Deployments | ℹ️ Medium |
-| system | 23 | Auto-scaling, TTL cleanup | ℹ️ Low |
+| scheduler-bot | 15 | Scheduled checks | ℹ️ Medium |
+| system | 23 | Check scheduler, TTL cleanup | ℹ️ Low |
 
 ### Detailed Change Log
 | Date | Actor | Change | Before | After |
 |------|-------|--------|--------|-------|
-| Today | john.admin | Retention: metrics | 60d | 90d |
+| Today | john.admin | Retention: uptime checks | 60d | 90d |
 | Today | john.admin | SSO: SAML IdP URL | old-okta.com | new-okta.com |
 | Yesterday | jane.admin | Role: mike.dev | Viewer | Developer |
-| Yesterday | sarah.devops | Alert: CPU threshold | 80% | 90% |
+| Yesterday | sarah.devops | Alert: SSL expiry threshold | 30d | 14d |
 | 2d ago | john.admin | Notification: Slack | #old-channel | #new-alerts |
-| 3d ago | ci-cd-bot | Deploy: api-service | v2.5.0 | v2.5.1 |
-| 3d ago | ci-cd-bot | Deploy: worker-svc | v1.8.2 | v1.8.3 |
-| 4d ago | sarah.devops | Dashboard: SRE Overview | Added 3 panels | — |
+| 3d ago | scheduler-bot | Monitor: check interval | 60s | 30s |
+| 3d ago | scheduler-bot | Status page: telemetryflow | Draft | Published |
+| 4d ago | sarah.devops | Status page: components | Added 3 monitors | — |
 | 5d ago | jane.admin | User: contractor1@ | Active | Disabled |
 | 6d ago | john.admin | API Key: rotate prod | sk-old...xyz | sk-new...abc |
 
@@ -136,17 +136,17 @@ Implement a **change approval workflow** for high-risk configuration changes (SS
 ### Query Audit Log (Last 6 Hours)
 | Time | User | Query Type | Data Source | Rows Accessed | Duration |
 |------|------|-----------|-------------|---------------|----------|
-| 5m ago | sarah.devops | PromQL | Metrics | 45,678 | 1.2s |
-| 12m ago | api-key:grafana | PromQL | Metrics | 12,345 | 0.8s |
-| 18m ago | john.admin | SQL | ClickHouse | 234,567 | 3.4s |
-| 25m ago | mike.dev | Log search | Logs | 8,901 | 1.5s |
-| 34m ago | api-key:prod | Trace query | Traces | 456 | 0.3s |
+| 5m ago | sarah.devops | Check history | Uptime checks | 45,678 | 1.2s |
+| 12m ago | api-key:statuspage | Public status | Status pages | 12,345 | 0.8s |
+| 18m ago | john.admin | Check query | ClickHouse | 234,567 | 3.4s |
+| 25m ago | mike.dev | Incident search | Incidents | 8,901 | 1.5s |
+| 34m ago | api-key:prod | Audit search | Audit logs | 456 | 0.3s |
 | 45m ago | system | Aggregation | All | 1,234,567 | 12.3s |
 
 ### Sensitive Data Access
 | Time | User | Data Category | Resource | Reason |
 |------|------|--------------|----------|--------|
-| 1h ago | john.admin | PII (user emails) | IAM user list | Admin dashboard |
+| 1h ago | john.admin | PII (user emails) | IAM user list | Admin console |
 | 3h ago | jane.admin | Billing data | Subscription details | Invoice review |
 | 6h ago | john.admin | API keys (masked) | Key management | Key rotation |
 
@@ -156,7 +156,7 @@ Implement a **change approval workflow** for high-risk configuration changes (SS
 | sarah.devops | 145 | 2.3 GB | 10:00-11:00 | None |
 | john.admin | 89 | 5.6 GB | 09:00-10:00 | None |
 | mike.dev | 234 | 1.2 GB | 14:00-16:00 | ⚠️ High volume |
-| api-key:grafana | 1,440 | 890 MB | Even distribution | None |
+| api-key:statuspage | 1,440 | 890 MB | Even distribution | None |
 | api-key:prod | 12,456 | 89 GB | Business hours | None |
 
 ### mike.dev Anomaly Details
@@ -180,11 +180,11 @@ Implement a **change approval workflow** for high-risk configuration changes (SS
 | Event Type | Count | % | Trend |
 |-----------|-------|---|-------|
 | auth.login.success | 8,456 | 24.1% | → Stable |
-| metrics.query | 6,789 | 19.4% | ↗ +8% |
+| monitor.check | 6,789 | 19.4% | ↗ +8% |
 | api.request | 5,678 | 16.2% | ↗ +12% |
-| logs.search | 3,456 | 9.9% | → Stable |
-| dashboard.view | 2,345 | 6.7% | ↗ +5% |
-| traces.query | 1,890 | 5.4% | → Stable |
+| status-page.view | 3,456 | 9.9% | → Stable |
+| monitor.view | 2,345 | 6.7% | ↗ +5% |
+| alert-rule.view | 1,890 | 5.4% | → Stable |
 | alert.fired | 1,234 | 3.5% | ↘ -15% |
 | alert.acknowledge | 987 | 2.8% | ↘ -12% |
 | auth.login.failed | 567 | 1.6% | ↗ +35% ⚠️ |
@@ -256,7 +256,7 @@ curl "https://api.telemetryflow.id/api/v2/audit/search" \\
 |-------|------|---------|
 | actor | string/array | \`"john@company.com"\` |
 | action | string/array | \`["config.change", "user.create"]\` |
-| resourceType | string | \`"dashboard"\`, \`"alert_rule"\` |
+| resourceType | string | \`"monitor"\`, \`"alert_rule"\` |
 | result | string | \`"success"\`, \`"failure"\` |
 | severity | string | \`"critical"\`, \`"warning"\` |
 | ipAddress | string | \`"192.168.1.0/24"\` |
