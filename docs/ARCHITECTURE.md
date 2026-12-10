@@ -54,7 +54,7 @@ flowchart TB
 ```
 
 All services run on a dedicated Docker bridge network
-(`telemetryflow_platform_net`, subnet `172.151.0.0/16`) and are orchestrated via
+(`telemetryflow_uptime_net`, subnet `172.151.0.0/16`) and are orchestrated via
 `docker compose` with profile-based activation (`core`, `tools`).
 
 ---
@@ -640,12 +640,12 @@ sequenceDiagram
 
 ## 11. Docker Network Architecture
 
-All services communicate over the `telemetryflow_platform_net` bridge network
+All services communicate over the `telemetryflow_uptime_net` bridge network
 with static IP assignments in the `172.151.0.0/16` subnet.
 
 ```mermaid
 flowchart TB
-    subgraph Docker["Docker Network: telemetryflow_platform_net (172.151.0.0/16)"]
+    subgraph Docker["Docker Network: telemetryflow_uptime_net (172.151.0.0/16)"]
         FE["frontend<br/>172.151.151.15<br/>:8080 -> :80"]
         BE["backend<br/>172.151.151.10<br/>:3000"]
         PG["postgres<br/>172.151.151.20<br/>:5432"]

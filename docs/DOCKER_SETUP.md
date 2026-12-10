@@ -220,7 +220,7 @@ ensure all data stores are ready before starting.
 
 All services run on a dedicated bridge network:
 
-- **Network name:** `telemetryflow_platform_net`
+- **Network name:** `telemetryflow_uptime_net`
 - **Subnet:** `172.151.0.0/16`
 - **Driver:** bridge
 

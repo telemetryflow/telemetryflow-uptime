@@ -24,8 +24,8 @@ env_val() {
 }
 
 CACHE_PROVIDER="$(env_val CACHE_L2_PROVIDER valkey)"
-CONTAINER_REDIS="$(env_val CONTAINER_REDIS telemetryflow_platform_redis)"
-CONTAINER_VALKEY="$(env_val CONTAINER_VALKEY telemetryflow_platform_valkey)"
+CONTAINER_REDIS="$(env_val CONTAINER_REDIS telemetryflow_uptime_redis)"
+CONTAINER_VALKEY="$(env_val CONTAINER_VALKEY telemetryflow_uptime_valkey)"
 # BullMQ queue backend: dedicated Valkey instance when BULLMQ_VALKEY_HOST is set,
 # else Redis. (Queues need noeviction — never merged onto the allkeys-lru cache.)
 if [ -n "$(env_val BULLMQ_VALKEY_HOST "")" ]; then
@@ -51,7 +51,7 @@ fi
 # The superuser/db are parameterized everywhere else as ${POSTGRES_USERNAME:-postgres}
 # / ${POSTGRES_DB:-telemetryflow_db}; honor the same .env values here instead of
 # hardcoding `postgres`, or cleanup fails with "role postgres does not exist".
-PG_CONTAINER="$(env_val CONTAINER_POSTGRES telemetryflow_platform_postgres)"
+PG_CONTAINER="$(env_val CONTAINER_POSTGRES telemetryflow_uptime_postgres)"
 PG_USER="$(env_val POSTGRES_USERNAME postgres)"
 PG_DB="$(env_val POSTGRES_DB telemetryflow_db)"
 
@@ -115,27 +115,27 @@ echo "🗑️  [3/3] Cleaning ClickHouse..."
 
 # Remove corrupted table metadata (if any)
 echo "  Removing corrupted metadata..."
-docker exec telemetryflow_platform_clickhouse bash -c '
+docker exec telemetryflow_uptime_clickhouse bash -c '
   rm -rf /var/lib/clickhouse/metadata/telemetryflow_db/audit_logs.sql 2>/dev/null || true
   rm -rf /var/lib/clickhouse/store/f92/f92b0577-6f35-4147-a37c-e4bf675b3084/ 2>/dev/null || true
 ' 2>/dev/null || true
 
 # Restart ClickHouse to clear loaded tables
 echo "  Restarting ClickHouse..."
-docker stop telemetryflow_platform_clickhouse >/dev/null 2>&1
-docker start telemetryflow_platform_clickhouse >/dev/null 2>&1
+docker stop telemetryflow_uptime_clickhouse >/dev/null 2>&1
+docker start telemetryflow_uptime_clickhouse >/dev/null 2>&1
 
 # Wait for ClickHouse to be ready
 echo "  Waiting for ClickHouse to start..."
 for i in {1..30}; do
-  if docker exec telemetryflow_platform_clickhouse clickhouse-client --query "SELECT 1" >/dev/null 2>&1; then
+  if docker exec telemetryflow_uptime_clickhouse clickhouse-client --query "SELECT 1" >/dev/null 2>&1; then
     echo "  ✓ ClickHouse ready"
     break
   fi
   sleep 1
 done
 
-docker exec -i telemetryflow_platform_clickhouse clickhouse-client --multiquery << 'CHEOF'
+docker exec -i telemetryflow_uptime_clickhouse clickhouse-client --multiquery << 'CHEOF'
 
 -- ═══════════════════════════════════════════════════════════════
 -- AUDIT: Interval Views (1709000000002)
@@ -211,7 +211,7 @@ CH_LOG_TABLES=(
 )
 
 for t in "${CH_LOG_TABLES[@]}"; do
-  if docker exec telemetryflow_platform_clickhouse clickhouse-client --query "TRUNCATE TABLE IF EXISTS system.$t" >/dev/null 2>&1; then
+  if docker exec telemetryflow_uptime_clickhouse clickhouse-client --query "TRUNCATE TABLE IF EXISTS system.$t" >/dev/null 2>&1; then
     echo "    ✓ system.$t truncated"
   else
     echo "    ⊘ system.$t skipped (read-only — relies on TTL config)"
@@ -219,7 +219,7 @@ for t in "${CH_LOG_TABLES[@]}"; do
 done
 
 # Apply short TTL on the high-volume tables (metadata op — works on read-only).
-docker exec telemetryflow_platform_clickhouse clickhouse-client --multiquery <<'TTLEOF' 2>/dev/null || true
+docker exec telemetryflow_uptime_clickhouse clickhouse-client --multiquery <<'TTLEOF' 2>/dev/null || true
 ALTER TABLE system.text_log                MODIFY TTL event_date + INTERVAL 1 DAY;
 ALTER TABLE system.trace_log               MODIFY TTL event_date + INTERVAL 1 DAY;
 ALTER TABLE system.query_log               MODIFY TTL event_date + INTERVAL 1 DAY;
@@ -230,7 +230,7 @@ ALTER TABLE system.asynchronous_metric_log MODIFY TTL event_date + INTERVAL 2 DA
 TTLEOF
 
 # Cap /var/log/clickhouse-server — truncate active logs, drop rotated archives.
-docker exec telemetryflow_platform_clickhouse bash -c '
+docker exec telemetryflow_uptime_clickhouse bash -c '
   rm -f /var/log/clickhouse-server/*.gz 2>/dev/null || true
   : > /var/log/clickhouse-server/clickhouse-server.log 2>/dev/null || true
   : > /var/log/clickhouse-server/clickhouse-server.err.log 2>/dev/null || true
