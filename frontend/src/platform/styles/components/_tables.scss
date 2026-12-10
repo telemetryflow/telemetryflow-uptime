@@ -1,0 +1,104 @@
+// Severity coloring + data tables + status banner.
+// Severity row coloring for log/event tables
+.severity {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+
+  &.debug {
+    color: var(--text-tertiary);
+    background: var(--tfo-default-bg);
+  }
+  &.info {
+    color: var(--tfo-info);
+    background: var(--tfo-info-bg);
+  }
+  &.warn,
+  &.warning {
+    color: var(--tfo-warning);
+    background: var(--tfo-warning-bg);
+  }
+  &.error {
+    color: var(--tfo-error);
+    background: var(--tfo-error-bg);
+  }
+  &.fatal {
+    color: #fff;
+    background: var(--tfo-error);
+  }
+}
+
+// Data tables
+.tfo-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+
+  th,
+  td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  th {
+    color: var(--text-tertiary);
+    font-weight: 600;
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: var(--bg-table-head);
+  }
+
+  tbody tr:hover {
+    background: var(--bg-tertiary);
+  }
+
+  td.is-num,
+  th.is-num {
+    text-align: right;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+}
+
+// Status banner (auth error etc.)
+.status-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  // Global TFO detail-panel status-banner height standard (47px). `min-height`
+  // (not a fixed `height`) + `border-box` so single-line detail-panel banners
+  // render at exactly 47px, while multi-line messages (e.g. auth form banners
+  // that share this global rule) can still grow instead of being clipped.
+  min-height: 47px;
+  box-sizing: border-box;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+
+  &.is-error {
+    background: var(--tfo-error-bg);
+    color: var(--tfo-error);
+    border: 1px solid var(--tfo-error-bd);
+  }
+
+  &.is-success {
+    background: var(--tfo-success-bg);
+    color: var(--tfo-success);
+    border: 1px solid var(--tfo-success-bd);
+  }
+
+  &.is-info {
+    background: var(--tfo-info-bg);
+    color: var(--tfo-info);
+    border: 1px solid var(--tfo-info-bd);
+  }
+}
+

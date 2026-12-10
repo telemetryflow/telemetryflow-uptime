@@ -1,0 +1,108 @@
+// =============================================================================
+// TFO Responsive — breakpoints 1024 / 768 / 480 (matches rebuild-demo)
+// =============================================================================
+
+// Large desktop → tablet
+@media (max-width: 1024px) {
+  :root {
+    --tfo-content-pad: 16px;
+  }
+
+  .grid--4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+// Tablet → mobile: collapse sidebar into off-canvas drawer
+@media (max-width: 992px) {
+  .app-shell {
+    .sidebar {
+      transform: translateX(-100%);
+      transition: transform var(--tfo-t-slow);
+      box-shadow: var(--shadow-xl);
+    }
+
+    &.is-mobile-open .sidebar {
+      transform: translateX(0);
+    }
+
+    .main {
+      margin-left: 0;
+    }
+  }
+
+  .grid--3,
+  .grid--2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+// Phone
+@media (max-width: 768px) {
+  :root {
+    --tfo-detail-min-w: 100vw;
+  }
+
+  .topbar {
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .cmd-trigger {
+    min-width: 0;
+    padding: 0 10px;
+
+    .label {
+      display: none;
+    }
+  }
+
+  .page-header {
+    flex-direction: column;
+
+    &__actions {
+      margin-left: 0;
+      width: 100%;
+    }
+  }
+
+  .detail-panel {
+    min-width: 100vw;
+    width: 100vw;
+  }
+
+  .tfo-facet {
+    width: 100%;
+  }
+
+  .grid--stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+// Small phone
+@media (max-width: 480px) {
+  .topbar__title {
+    font-size: 0.9rem;
+    max-width: 140px;
+  }
+}
+
+// Responsive visibility helpers
+.mobile-only {
+  display: none !important;
+}
+
+.desktop-only {
+  display: inline-flex;
+}
+
+@media (max-width: 992px) {
+  .mobile-only {
+    display: inline-flex !important;
+  }
+
+  .desktop-only {
+    display: none !important;
+  }
+}

@@ -1,0 +1,43 @@
+/* =============================================================================
+   TfoLogo — TelemetryFlow brand mark (file/inline variants).
+   Loaded via <style scoped src="..."> in TfoLogo.vue.
+   ============================================================================= */
+
+.tfo-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-text {
+  font-family: var(--font-brand);
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+/* Mirrors the login .auth__brand-badge — colorful orange version pill. */
+.brand-version {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: #f59e0b;
+  background: color-mix(in srgb, #f59e0b 14%, transparent);
+  border: 1px solid color-mix(in srgb, #f59e0b 32%, transparent);
+  flex-shrink: 0;
+}
+
+.brand-mark {
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.brand-mark--img {
+  object-fit: contain;
+}

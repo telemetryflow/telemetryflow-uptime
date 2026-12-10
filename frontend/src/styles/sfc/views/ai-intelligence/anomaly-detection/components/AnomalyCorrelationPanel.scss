@@ -1,0 +1,61 @@
+.correlation-panel {
+  background: var(--n-card-color, #fff);
+  border-radius: 8px;
+  border: 1px solid var(--n-border-color, #eee);
+  padding: 16px;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.header-icon {
+  font-size: 18px;
+  color: #8b5cf6;
+}
+
+.correlated-count {
+  background: #8b5cf6;
+  color: #fff;
+  border-radius: 10px;
+  padding: 1px 8px;
+  font-size: 12px;
+  margin-left: auto;
+}
+
+.correlated-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.correlated-item {
+  padding: 10px 12px;
+  background: var(--n-hover-color, #f9f9f9);
+  border-radius: 6px;
+  border-left: 3px solid #8b5cf6;
+}
+
+.correlated-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.correlated-metric {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.correlated-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--n-text-color-3, #888);
+}

@@ -1,0 +1,201 @@
+// TfoFacetSidebar — GLOBAL facet/filter sidebar. Design matches the Logs
+// Patterns facet rail: uppercase group headers with a teal count pill + a
+// right-aligned expand chevron, value rows of `[checkbox] label … count` with
+// dashed separators. Sticky ("flies" with the scroll). Theme-aware.
+// Consumed via `<style scoped src>` on TfoFacetSidebar.vue.
+
+.tfo-facet-sidebar {
+  width: 260px;
+  min-width: 260px;
+  background: var(--n-card-color);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  transition: width 0.2s, min-width 0.2s;
+  // Fly with the scroll: sticky with a small top offset so the sidebar's FULL
+  // height stays visible (never cut off). No internal scroll, no max-height
+  // clipping — matches the approved Facet Metrics reference.
+  position: sticky;
+  top: 16px;
+  align-self: flex-start;
+
+  &.is-collapsed { width: 48px; min-width: 48px; }
+
+  .tfo-facet-sidebar__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--n-color-popover);
+  }
+
+  .tfo-facet-sidebar__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 0.875rem;
+    .title-icon { font-size: 16px; color: var(--n-primary-color); }
+  }
+  &.is-collapsed .tfo-facet-sidebar__title span { display: none; }
+
+  .tfo-facet-sidebar__search { padding: 12px; border-bottom: 1px solid var(--border); }
+  .tfo-facet-sidebar__clear {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    .n-button { width: 100%; font-size: 0.75rem; }
+  }
+
+  .tfo-facet-sidebar__scroll { flex: 1; }
+
+  // Wildcard-prefix category header (e.g. "DB*", "HTTP*") clustering facets.
+  .tfo-facet-category {
+    padding: 7px 12px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--n-primary-color);
+    background: var(--n-color-popover);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    .tfo-facet-category__glob { opacity: 0.55; margin-left: 1px; }
+  }
+
+  .tfo-facet-group {
+    border-bottom: 1px solid var(--border);
+    &:last-child { border-bottom: none; }
+  }
+
+  // Group header — uppercase, distinct background band + borders (logs style).
+  .tfo-facet-group__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #374151;
+    background: #f1f5f9;
+    border-top: 1px solid var(--border);
+    border-bottom: 2px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s;
+    &:hover { background: #e2e8f0; }
+    .tfo-facet-group__icon {
+      font-size: 14px;
+      color: var(--n-primary-color);
+      flex-shrink: 0;
+      min-width: 14px;
+    }
+    // Long label keys (e.g. DB.CLIENT.CONNECTION.POOL.NAME) truncate with an
+    // ellipsis instead of overflowing the sidebar; count + chevron stay fixed.
+    .tfo-facet-group__name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .tfo-facet-group__count {
+      flex-shrink: 0;
+      font-size: 0.625rem;
+      font-weight: 600;
+      padding: 0 6px;
+      height: 18px;
+      line-height: 18px;
+      margin-left: 6px;
+      --n-color: rgba(20, 184, 166, 0.12) !important;
+      --n-text-color: #0f766e !important;
+      --n-border: 1px solid rgba(20, 184, 166, 0.3) !important;
+    }
+    .tfo-facet-group__chevron {
+      font-size: 14px;
+      color: #64748b;
+      flex-shrink: 0;
+    }
+  }
+
+  .tfo-facet-group__values {
+    max-height: 240px;
+    overflow-y: auto;
+    &::-webkit-scrollbar { width: 6px; }
+    &::-webkit-scrollbar-track { background: transparent; }
+    &::-webkit-scrollbar-thumb {
+      background: rgba(128, 128, 128, 0.3);
+      border-radius: 3px;
+      &:hover { background: rgba(128, 128, 128, 0.5); }
+    }
+  }
+
+  .tfo-facet-value {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px 6px 20px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border-bottom: 1px dashed var(--border);
+    &:last-child { border-bottom: none; }
+    &:hover { background: var(--n-color-hover); }
+    &.is-selected { background: rgba(59, 130, 246, 0.08); }
+  }
+
+  .tfo-facet-value__label {
+    flex: 1;
+    font-size: 0.8125rem;
+    color: var(--n-text-color);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tfo-facet-value__count {
+    font-size: 0.75rem;
+    color: var(--n-text-color-3);
+    font-weight: 500;
+  }
+
+  .tfo-facet-sidebar__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    text-align: center;
+    .empty-icon {
+      font-size: 28px;
+      color: var(--n-text-color-3);
+      opacity: 0.5;
+      margin-bottom: 8px;
+    }
+    p { margin: 0; font-size: 0.8125rem; color: var(--n-text-color-3); }
+  }
+}
+
+// Dark theme — group header band + count pill.
+html[data-tfo-theme='dark'] .tfo-facet-sidebar .tfo-facet-group__head {
+  background: rgba(30, 41, 59, 0.6);
+  color: rgba(255, 255, 255, 0.9);
+  border-top-color: var(--border);
+  border-bottom-color: var(--border);
+  &:hover { background: rgba(30, 41, 59, 0.8); }
+  .tfo-facet-group__chevron { color: rgba(255, 255, 255, 0.7); }
+  .tfo-facet-group__count {
+    --n-color: rgba(20, 184, 166, 0.18) !important;
+    --n-text-color: #5eead4 !important;
+    --n-border: 1px solid rgba(20, 184, 166, 0.35) !important;
+  }
+}
+
+@media (max-width: 1024px) {
+  .tfo-facet-sidebar {
+    width: 100%;
+    min-width: 0;
+    position: static;
+    max-height: 260px;
+  }
+}

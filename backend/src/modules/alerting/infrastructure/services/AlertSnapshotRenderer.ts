@@ -1,0 +1,560 @@
+/**
+ * Dependency-free alert snapshot renderer.
+ *
+ * Produces a self-contained SVG image (string) visualizing a single alert: a
+ * severity-colored header, the alert title and caption, the current value
+ * against the threshold, an optional trend series with the threshold drawn as a
+ * dashed reference line, severity/priority badges, AND labeled axes — the
+ * x-axis shows time ticks (so the window is readable) and the y-axis shows the
+ * value unit (e.g. req/s, %, ms) plus a few value ticks.
+ *
+ * The output is intentionally pure SVG (no external assets, no DOM/canvas) so
+ * it can be stored on disk, served via HTTP, inlined into email bodies, and
+ * referenced by URL from chat-channel webhook payloads. Rendering is fully
+ * deterministic: the same input (including ISO firedAt + windowMs) reproduces a
+ * byte-identical SVG, which is what lets snapshots be recreated from stored JSON
+ * metadata after the SVG file is cleaned up.
+ */
+
+export interface AlertSnapshotInput {
+  /** Alert title (already formatted for display, e.g. "[CRITICAL] High CPU"). */
+  title: string;
+  /** Severity: critical | warning | info. Drives the accent color. */
+  severity: string;
+  /** Response priority badge (P1-P5). Optional. */
+  priority?: string;
+  /** Short human caption. Optional. */
+  caption?: string;
+  /** Current metric value at fire time. Optional. */
+  currentValue?: number;
+  /** Threshold the alert breached. Optional. */
+  threshold?: number;
+  /** Unit suffix for value/threshold AND the y-axis label (e.g. "%", "ms", "req/s"). Optional. */
+  unit?: string;
+  /** Label for the metric being plotted. Optional. */
+  metricLabel?: string;
+  /**
+   * Historical series values (oldest -> newest) used to draw the trend line.
+   * Optional; when omitted, a flat illustrative line is drawn.
+   */
+  series?: number[];
+  /** When the alert fired (newest series point). Optional; used in the footer
+   * timestamp AND to label the x-axis time range. Accepts Date or ISO string. */
+  firedAt?: Date | string;
+  /**
+   * Duration (ms) the series spans, ending at firedAt. Used to label the x-axis
+   * time ticks. Optional; defaults to 1 hour when the series has data.
+   */
+  windowMs?: number;
+  /** Originating rule name. Optional; shown in the footer. */
+  ruleName?: string;
+  /** Instance lifecycle status (firing | resolved | acknowledged | …). Optional;
+   * shown as a badge in the header. */
+  status?: string;
+  /** Alert labels (service, instance, namespace, environment, host, pod, …).
+   * Optional; the most identifying ones render as context chips. */
+  labels?: Record<string, string>;
+  /** Free-form tags. Optional; render as context chips. */
+  tags?: string[];
+  /** Impacted resources. Optional; render as context chips. */
+  impactedResources?: string[];
+  /** How long the alert has been active (ms). Optional; shown in the footer. */
+  durationMs?: number;
+}
+
+const SEVERITY_COLORS: Record<string, string> = {
+  critical: "#E5484D",
+  warning: "#F5A623",
+  info: "#3B82F6",
+};
+
+const STATUS_COLORS: Record<string, string> = {
+  firing: "#E5484D",
+  resolved: "#22A06B",
+  acknowledged: "#F5A623",
+  silenced: "#64748B",
+  pending: "#8B5CF6",
+};
+
+// Label keys that most identify WHERE an alert fired — surfaced as context chips
+// (first match wins per concept), in priority order.
+const IDENTIFYING_LABEL_KEYS = [
+  "service",
+  "service_name",
+  "app",
+  "instance",
+  "host",
+  "hostname",
+  "pod",
+  "pod_name",
+  "namespace",
+  "cluster",
+  "environment",
+  "env",
+  "region",
+];
+
+const CANVAS_WIDTH = 640;
+const BASE_HEIGHT = 280;
+const PADDING = 24;
+const CHART_LEFT = 60; // room for y-axis value labels
+const CHART_RIGHT = CANVAS_WIDTH - PADDING;
+const BASE_CHART_TOP = 96;
+const BASE_HEADER_HEIGHT = 80;
+/** Per-render height (canvas + chart geometry shift with header lines). */
+const GEO = {
+  height: BASE_HEIGHT,
+  headerHeight: BASE_HEADER_HEIGHT,
+  chartTop: BASE_CHART_TOP,
+  chartBottom: BASE_HEIGHT - 56,
+};
+
+interface ChartScale {
+  min: number;
+  max: number;
+  span: number;
+  yFor: (value: number) => number;
+}
+
+/**
+ * Compute the shared y-scale from the series + threshold, with a small headroom
+ * so points don't sit exactly on the axis edges. Falls back to a 0..1 scale when
+ * there is no data.
+ */
+function computeScale(series: number[], threshold?: number): ChartScale {
+  const values = series.length > 0 ? series : [threshold ?? 0, threshold ?? 1];
+  const max = Math.max(...values, threshold ?? -Infinity);
+  const min = Math.min(...values, threshold ?? Infinity);
+  const span = max - min || 1;
+  // Add ~8% headroom top/bottom so the line/threshold don't touch the edges.
+  const padded = span * 0.08;
+  const lo = min - padded;
+  const hi = max + padded;
+  const spanP = hi - lo || 1;
+  return {
+    min: lo,
+    max: hi,
+    span: spanP,
+    yFor: (value: number) =>
+      GEO.chartBottom - ((value - lo) / spanP) * (GEO.chartBottom - GEO.chartTop),
+  };
+}
+
+/**
+ * Render an alert snapshot SVG string.
+ */
+export function renderAlertSnapshotSvg(input: AlertSnapshotInput): string {
+  const severity = (input.severity || "warning").toLowerCase();
+  const accent = SEVERITY_COLORS[severity] || SEVERITY_COLORS.warning;
+  const title = escapeXml(input.title || "Alert");
+  // Wrap BEFORE escaping — wrapping an already-escaped string splits XML
+  // entities mid-sequence (&am|p;) and skews the width budget (the visible
+  // 'overlaps/clipped' captions).
+  const captionRaw = input.caption ?? "";
+  const caption = captionRaw ? escapeXml(captionRaw) : "";
+  const priority = input.priority ? escapeXml(input.priority) : "";
+  const metricLabel = input.metricLabel ? escapeXml(input.metricLabel) : "";
+  const ruleName = input.ruleName ? escapeXml(input.ruleName) : "";
+  const unit = input.unit ? escapeXml(input.unit) : "";
+  const firedAtMs = toEpochMs(input.firedAt);
+  const firedAtText = firedAtMs ? escapeXml(formatTime(firedAtMs)) : "";
+
+  const series = Array.isArray(input.series) ? input.series : [];
+  const currentValue = input.currentValue;
+  const threshold = input.threshold;
+  const scale = computeScale(series, threshold);
+
+  // Context chips (WHERE the alert fired): identifying labels + impacted
+  // resources + tags. This is the biggest informativeness win — never fabricated,
+  // only real values, de-duplicated and capped so the row stays one line.
+  const chipLabels = buildContextChips(
+    severity,
+    input.labels,
+    input.impactedResources,
+    input.tags,
+  );
+
+  // Dynamic geometry: stack the header rows explicitly — title → caption →
+  // value — so a caption never overlaps the big value (each row gets its own
+  // band), and long titles/captions push everything below down.
+  const titleLines = wrapText(input.title ?? "Alert", 58, 2).map(escapeXml);
+  const captionLines = wrapText(captionRaw, 76, 3).map(escapeXml);
+  const captionLineCount = captionLines.length;
+  const TITLE_LINE_H = 20;
+  const CAPTION_LINE_H = 16;
+  const titleLastBaseline = PADDING + 18 + (titleLines.length - 1) * TITLE_LINE_H;
+  const captionTop = titleLastBaseline + 18; // first caption baseline
+  const captionLastBaseline =
+    captionLineCount > 0
+      ? captionTop + (captionLineCount - 1) * CAPTION_LINE_H
+      : titleLastBaseline;
+  const valueBaselineY = captionLastBaseline + 30; // big value sits below caption
+  // Reserve a band under the header for the context-chip row when present.
+  const chipsBandHeight = chipLabels.length > 0 ? 30 : 0;
+  GEO.headerHeight = valueBaselineY + 14;
+  GEO.chartTop =
+    BASE_CHART_TOP + (GEO.headerHeight - BASE_HEADER_HEIGHT) + chipsBandHeight;
+  GEO.height =
+    BASE_HEIGHT + (GEO.headerHeight - BASE_HEADER_HEIGHT) + chipsBandHeight;
+  GEO.chartBottom = GEO.height - 56;
+
+  const valueText =
+    currentValue !== undefined && Number.isFinite(currentValue)
+      ? `${formatNumber(currentValue)}${unit}`
+      : "—";
+
+  const thresholdText =
+    threshold !== undefined && Number.isFinite(threshold)
+      ? `${formatNumber(threshold)}${unit}`
+      : null;
+
+  // Caption with wordwrap: long captions previously rendered as ONE <text>
+  // line and were clipped at the canvas edge. Wrap at ~76 chars into up to 2
+  // lines (each escaped), laid out under the title.
+  const captionBlock = captionLines
+    .map(
+      (line, i) =>
+        `<text x="${PADDING}" y="${captionTop + i * CAPTION_LINE_H}" font-family="Inter, sans-serif" font-size="13" fill="#64748B">${line}</text>`,
+    )
+    .join("");
+
+  // Breach delta — how far the current value is past the threshold. Always
+  // correct (computed from the two real numbers), so it's shown even without a
+  // unit: "▲ 15.5% over threshold" / "▼ 8% under threshold".
+  const breachText = buildBreachText(currentValue, threshold);
+  // Value colored by severity when it breached the threshold (over for a
+  // high-threshold breach); neutral otherwise.
+  const valueColor =
+    breachText && currentValue !== undefined && threshold !== undefined && currentValue > threshold
+      ? accent
+      : "#0F172A";
+
+  const valueBlock = `<text x="${PADDING}" y="${valueBaselineY}" font-family="Inter, sans-serif" font-size="26" font-weight="700" fill="${valueColor}">${valueText}</text>${
+    thresholdText
+      ? `<text x="${PADDING + 160}" y="${valueBaselineY - 12}" font-family="Inter, sans-serif" font-size="13" fill="#64748B">threshold ${thresholdText}</text>`
+      : ""
+  }${
+    breachText
+      ? `<text x="${PADDING + 160}" y="${valueBaselineY + 5}" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="${accent}">${escapeXml(breachText)}</text>`
+      : ""
+  }`;
+
+  // Status + priority badges, right-aligned in the header.
+  const statusRaw = (input.status || "").toLowerCase();
+  const statusColor = STATUS_COLORS[statusRaw] || SEVERITY_COLORS[severity] || "#64748B";
+  const statusLabel = statusRaw ? escapeXml(statusRaw.toUpperCase()) : "";
+  const statusW = 84;
+  const priBadgeX = CANVAS_WIDTH - PADDING - 48;
+  const statusBadge = statusLabel
+    ? `<g><rect x="${priBadgeX - statusW - 6}" y="${PADDING}" width="${statusW}" height="22" rx="11" fill="${statusColor}" opacity="0.15"/><text x="${priBadgeX - 6 - statusW / 2}" y="${PADDING + 15}" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="${statusColor}" text-anchor="middle">${statusLabel}</text></g>`
+    : "";
+
+  const priorityBadge = priority
+    ? `<g><rect x="${priBadgeX}" y="${PADDING}" width="48" height="22" rx="11" fill="${accent}" opacity="0.15"/><text x="${CANVAS_WIDTH - PADDING - 24}" y="${PADDING + 15}" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="${accent}" text-anchor="middle">${priority}</text></g>`
+    : "";
+
+  // Context-chip row (WHERE it fired) drawn in the reserved band under the header.
+  const chipsRowBlock = buildChipsRow(chipLabels, GEO.headerHeight + 8);
+
+  const metricLabelBlock = metricLabel
+    ? `<text x="${CHART_LEFT}" y="${GEO.chartTop - 8}" font-family="Inter, sans-serif" font-size="11" fill="#94A3B8">${metricLabel}</text>`
+    : "";
+
+  const yAxisBlock = buildYAxis(scale, unit);
+  const xAxisBlock = buildXAxis(firedAtMs, input.windowMs, series.length > 0);
+  const trendPath = buildTrendPolyline(series, scale);
+  const thresholdLine = thresholdText
+    ? buildThresholdLine(threshold, scale)
+    : "";
+
+  const footerParts: string[] = [];
+  if (ruleName) footerParts.push(`rule: ${ruleName}`);
+  if (firedAtText) footerParts.push(`fired: ${firedAtText}`);
+  if (input.durationMs !== undefined && input.durationMs > 0)
+    footerParts.push(`for: ${escapeXml(formatDuration(input.durationMs))}`);
+  const footer = footerParts.length
+    ? `<text x="${PADDING}" y="${GEO.height - 12}" font-family="Inter, sans-serif" font-size="10" fill="#94A3B8">${footerParts.join("  •  ")}</text>`
+    : "";
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${CANVAS_WIDTH}" height="${GEO.height}" viewBox="0 0 ${CANVAS_WIDTH} ${GEO.height}" font-family="Inter, sans-serif">
+  <rect x="0" y="0" width="${CANVAS_WIDTH}" height="${GEO.height}" fill="#FFFFFF"/>
+  <rect x="0" y="0" width="6" height="${GEO.height}" fill="${accent}"/>
+  <rect x="0" y="0" width="${CANVAS_WIDTH}" height="${GEO.headerHeight}" fill="#F8FAFC"/>
+  ${titleLines
+    .map(
+      (line, i) =>
+        `<text x="${PADDING}" y="${PADDING + 18 + i * 20}" font-family="Inter, sans-serif" font-size="16" font-weight="700" fill="#0F172A">${line}</text>`,
+    )
+    .join("\n  ")}
+  ${captionBlock}
+  ${valueBlock}
+  ${statusBadge}
+  ${priorityBadge}
+  ${chipsRowBlock}
+  ${yAxisBlock}
+  <line x1="${CHART_LEFT}" y1="${GEO.chartTop}" x2="${CHART_RIGHT}" y2="${GEO.chartTop}" stroke="#E2E8F0" stroke-width="1"/>
+  <line x1="${CHART_LEFT}" y1="${GEO.chartBottom}" x2="${CHART_RIGHT}" y2="${GEO.chartBottom}" stroke="#CBD5E1" stroke-width="1"/>
+  ${metricLabelBlock}
+  ${thresholdLine}
+  ${trendPath}
+  ${xAxisBlock}
+  ${footer}
+</svg>`;
+}
+
+/**
+ * Y-axis: the value unit (rotated, left edge) + 3 value ticks (max/mid/min).
+ */
+function buildYAxis(scale: ChartScale, unit: string): string {
+  const labelX = 14;
+  // The y-axis is ALWAYS labeled — callers rarely carry a unit on the rule,
+  // so fall back to "value" rather than leaving the axis unlabeled.
+  const unitLabel = unit || "value";
+  const unitBlock = `<text x="${labelX}" y="${(GEO.chartTop + GEO.chartBottom) / 2}" font-family="Inter, sans-serif" font-size="11" fill="#94A3B8" text-anchor="middle" transform="rotate(-90 ${labelX} ${(GEO.chartTop + GEO.chartBottom) / 2})">${escapeXml(unitLabel)}</text>`;
+  const ticks = [scale.max, (scale.max + scale.min) / 2, scale.min];
+  const tickBlock = ticks
+    .map((v) => {
+      const y = scale.yFor(v);
+      return `<text x="${CHART_LEFT - 6}" y="${round(y + 3)}" font-family="Inter, sans-serif" font-size="10" fill="#94A3B8" text-anchor="end">${formatNumber(v)}</text>`;
+    })
+    .join("");
+  return `${unitBlock}${tickBlock}`;
+}
+
+/**
+ * X-axis: 3 time ticks (start / mid / end). The end is firedAt; the start is
+ * firedAt - windowMs (default 1h). Only rendered when we can resolve a time.
+ */
+function buildXAxis(
+  firedAtMs: number | null,
+  windowMs: number | undefined,
+  hasSeries: boolean,
+): string {
+  if (!firedAtMs) return "";
+  const window = windowMs && windowMs > 0 ? windowMs : 3_600_000; // default 1h
+  const startMs = firedAtMs - window;
+  const labelY = GEO.chartBottom + 14;
+  const xFor = (ms: number) => {
+    const ratio = (ms - startMs) / window;
+    return CHART_LEFT + ratio * (CHART_RIGHT - CHART_LEFT);
+  };
+  // If there's no series, the x-axis is illustrative — still label the range.
+  void hasSeries;
+  const ticks = [startMs, startMs + window / 2, firedAtMs];
+  return ticks
+    .map((ms, i) => {
+      const x = xFor(ms);
+      const anchor = i === 0 ? "start" : i === ticks.length - 1 ? "end" : "middle";
+      return `<text x="${round(x)}" y="${labelY}" font-family="Inter, sans-serif" font-size="10" fill="#94A3B8" text-anchor="${anchor}">${formatTime(ms)}</text>`;
+    })
+    .join("");
+}
+
+function buildTrendPolyline(series: number[], scale: ChartScale): string {
+  if (series.length === 0) {
+    // Flat illustrative baseline when no history is available.
+    const y = scale.yFor(scale.min + scale.span / 2);
+    return `<polyline points="${CHART_LEFT},${round(y)} ${CHART_RIGHT},${round(y)}" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="4 4"/>`;
+  }
+
+  if (series.length === 1) {
+    // Single sample: a one-point polyline draws NOTHING (zero length).
+    // Draw a short solid segment through the point so the trend, the dot and
+    // the threshold line stay visually meaningful from the first evaluation.
+    const y = scale.yFor(series[0]);
+    const cx = (CHART_LEFT + CHART_RIGHT) / 2;
+    const half = 36;
+    const line = `<line x1="${round(cx - half)}" y1="${round(y)}" x2="${round(cx + half)}" y2="${round(y)}" stroke="#0F172A" stroke-width="2"/>`;
+    const dot = `<circle cx="${round(cx)}" cy="${round(y)}" r="3" fill="#0F172A"/>`;
+    return `${line}${dot}`;
+  }
+
+  const stepX = (CHART_RIGHT - CHART_LEFT) / Math.max(series.length - 1, 1);
+
+  const points = series
+    .map((value, i) => {
+      const x = CHART_LEFT + i * stepX;
+      const y = scale.yFor(value);
+      return `${round(x)},${round(y)}`;
+    })
+    .join(" ");
+
+  const dots = series
+    .map((value, i) => {
+      const x = CHART_LEFT + i * stepX;
+      const y = scale.yFor(value);
+      return `<circle cx="${round(x)}" cy="${round(y)}" r="2.5" fill="#0F172A"/>`;
+    })
+    .join("");
+
+  return `<polyline points="${points}" fill="none" stroke="#0F172A" stroke-width="2"/>${dots}`;
+}
+
+function buildThresholdLine(threshold: number, scale: ChartScale): string {
+  const y = scale.yFor(threshold);
+  return `<line x1="${CHART_LEFT}" y1="${round(y)}" x2="${CHART_RIGHT}" y2="${round(y)}" stroke="#E5484D" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${CHART_RIGHT}" y="${round(y - 4)}" font-family="Inter, sans-serif" font-size="10" fill="#E5484D" text-anchor="end">threshold</text>`;
+}
+
+function formatNumber(value: number): string {
+  if (Number.isInteger(value)) return value.toString();
+  return value.toFixed(2);
+}
+
+function round(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+/** Parse firedAt (Date | ISO string) to epoch ms, or null if absent/invalid. */
+function toEpochMs(firedAt: Date | string | undefined): number | null {
+  if (firedAt === undefined || firedAt === null) return null;
+  if (firedAt instanceof Date) return Number.isNaN(firedAt.getTime()) ? null : firedAt.getTime();
+  const ms = Date.parse(firedAt);
+  return Number.isNaN(ms) ? null : ms;
+}
+
+/**
+ * Format epoch ms as a full stable datetime for axis/footer labels:
+ * `Mon DD YYYY, h:mm AM/PM` (UTC). The old HH:mm-only labels couldn't be
+ * correlated to an incident window across days/timezones.
+ */
+function formatTime(ms: number): string {
+  const d = new Date(ms);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const year = d.getUTCFullYear();
+  const month = monthNames[d.getUTCMonth()];
+  const day = d.getUTCDate();
+  const hours24 = d.getUTCHours();
+  const ampm = hours24 < 12 ? "AM" : "PM";
+  const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+  return `${month} ${day} ${year}, ${hours12}:${pad(d.getUTCMinutes())} ${ampm}`;
+}
+
+/**
+ * Wordwrap a (already XML-escaped) string into at most `maxLines` lines of
+ * ~`maxChars` characters, breaking on spaces. Truncates with an ellipsis
+ * when the text still overflows the budget.
+ */
+function wrapText(text: string, maxChars: number, maxLines: number): string[] {
+  if (!text) return [];
+  const words = text.split(" ");
+  const lines: string[] = [];
+  let current = "";
+  for (const word of words) {
+    if (current.length === 0) {
+      current = word;
+    } else if (current.length + 1 + word.length <= maxChars) {
+      current += ` ${word}`;
+    } else {
+      lines.push(current);
+      current = word;
+      if (lines.length === maxLines) break;
+    }
+  }
+  if (lines.length < maxLines && current) lines.push(current);
+  // Truncation guard: when the budget cut content, end the last line with …
+  const consumed = lines.join(" ").length;
+  if (consumed < text.length - 3) {
+    lines[lines.length - 1] = `${lines[lines.length - 1].slice(0, maxChars - 1)}…`;
+  }
+  return lines;
+}
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+/**
+ * Build the context-chip labels (WHERE the alert fired) from real data only:
+ * identifying labels (first match per concept), impacted resources, then tags.
+ * De-duplicated by rendered text and capped so the row stays a single line.
+ */
+function buildContextChips(
+  severity: string,
+  labels: Record<string, string> | undefined,
+  impactedResources: string[] | undefined,
+  tags: string[] | undefined,
+): string[] {
+  const chips: string[] = [];
+  const seen = new Set<string>();
+  const push = (text: string) => {
+    const t = text.trim();
+    if (!t) return;
+    const key = t.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    chips.push(t.length > 34 ? `${t.slice(0, 33)}…` : t);
+  };
+
+  void severity; // severity already shown in the title/accent; not repeated as a chip
+  if (labels) {
+    for (const k of IDENTIFYING_LABEL_KEYS) {
+      const v = labels[k];
+      if (v) push(`${k.replace(/_/g, " ")}: ${v}`);
+    }
+  }
+  for (const r of impactedResources ?? []) push(r);
+  for (const t of tags ?? []) push(t);
+  return chips.slice(0, 6);
+}
+
+/** Render the context chips as a single horizontal row of rounded pills. */
+function buildChipsRow(chips: string[], y: number): string {
+  if (chips.length === 0) return "";
+  let x = PADDING;
+  const parts: string[] = [];
+  for (const label of chips) {
+    const w = Math.round(label.length * 5.9 + 18);
+    if (x + w > CHART_RIGHT) break; // keep to one line
+    const esc = escapeXml(label);
+    parts.push(
+      `<g><rect x="${x}" y="${y}" width="${w}" height="20" rx="10" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1"/><text x="${x + w / 2}" y="${y + 14}" font-family="Inter, sans-serif" font-size="10" fill="#475569" text-anchor="middle">${esc}</text></g>`,
+    );
+    x += w + 6;
+  }
+  return parts.join("");
+}
+
+/**
+ * Human breach summary comparing the current value to the threshold. Always
+ * exact (derived from the two numbers), so it is shown even without a unit.
+ */
+function buildBreachText(
+  currentValue: number | undefined,
+  threshold: number | undefined,
+): string {
+  if (
+    currentValue === undefined ||
+    threshold === undefined ||
+    !Number.isFinite(currentValue) ||
+    !Number.isFinite(threshold)
+  ) {
+    return "";
+  }
+  const delta = currentValue - threshold;
+  if (delta === 0) return "at threshold";
+  const dir = delta > 0 ? "over" : "under";
+  const arrow = delta > 0 ? "▲" : "▼";
+  if (threshold !== 0) {
+    const pct = Math.abs((delta / threshold) * 100);
+    return `${arrow} ${formatNumber(pct)}% ${dir} threshold`;
+  }
+  return `${arrow} ${formatNumber(Math.abs(delta))} ${dir} threshold`;
+}
+
+/** Compact duration: "3d 4h" / "2h 15m" / "45m" / "30s". */
+function formatDuration(ms: number): string {
+  const s = Math.floor(ms / 1000);
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ${m % 60}m`;
+  const d = Math.floor(h / 24);
+  return `${d}d ${h % 24}h`;
+}

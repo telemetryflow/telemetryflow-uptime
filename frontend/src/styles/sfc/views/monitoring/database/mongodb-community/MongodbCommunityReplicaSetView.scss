@@ -1,0 +1,11 @@
+/* Force pagination right spacing */
+.table-content :deep(.n-data-table .n-data-table-pagination) {
+  padding-right: 25px !important;
+}
+
+.mongodb-community-replica-set {
+  padding: 16px;
+}
+.selected {
+  border: 2px solid #18a058;
+}

@@ -1,0 +1,96 @@
+// TfoFacetSidebar + TfoEmptyState + TfoLoader — global styles.
+// TfoFacetSidebar — left facet panel
+.tfo-facet {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: var(--tfo-facet-w);
+  flex-shrink: 0;
+}
+
+.tfo-facet__group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tfo-facet__head {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-tertiary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tfo-facet__opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+
+  &:hover {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+  }
+
+  .count {
+    margin-left: auto;
+    font-size: 0.7rem;
+    color: var(--text-tertiary);
+  }
+}
+
+// TfoEmptyState
+.tfo-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--text-tertiary);
+  gap: 12px;
+
+  .iconify {
+    font-size: 36px;
+    opacity: 0.6;
+  }
+
+  .title {
+    font-size: 1rem;
+    color: var(--text-secondary);
+    font-weight: 600;
+  }
+}
+
+// TfoLoader — full-screen spinner overlay
+.tfo-loader {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-primary);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  .spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--border);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: tfo-spin 0.9s linear infinite;
+  }
+}
+

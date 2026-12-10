@@ -1,0 +1,21 @@
+// Shared filter-row control sizing for the Operations sub-pages (deployments
+// Environments/Timeline, error-tracking Performance). Page root uses the layout
+// `.content` padding; no root padding here.
+// Vertical rhythm so the stat row / filter / chart / datatable never overlap
+// (mirrors the global `.page` layout; `.content` already supplies outer padding).
+.ops-subpage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0;
+}
+.ops-filter__search {
+  flex: 1 1 260px;
+  min-width: 200px;
+  max-width: 360px;
+}
+.ops-filter__select {
+  flex: 1 1 200px;
+  min-width: 180px;
+  max-width: 320px;
+}

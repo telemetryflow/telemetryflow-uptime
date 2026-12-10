@@ -1,0 +1,41 @@
+// TfoBadge / TfoStatusBadge — global styles.
+.tfo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: var(--tfo-default-bg);
+  color: var(--tfo-default);
+  border: 1px solid var(--tfo-default-bd);
+  white-space: nowrap;
+
+  &.is-success {
+    background: var(--tfo-success-bg);
+    color: var(--tfo-success);
+    border-color: var(--tfo-success-bd);
+  }
+  &.is-warning {
+    background: var(--tfo-warning-bg);
+    color: var(--tfo-warning);
+    border-color: var(--tfo-warning-bd);
+  }
+  &.is-error {
+    background: var(--tfo-error-bg);
+    color: var(--tfo-error);
+    border-color: var(--tfo-error-bd);
+  }
+  &.is-info {
+    background: var(--tfo-info-bg);
+    color: var(--tfo-info);
+    border-color: var(--tfo-info-bd);
+  }
+  &.is-new {
+    background: var(--secondary);
+    color: #fff;
+    border-color: var(--secondary);
+  }
+}
+

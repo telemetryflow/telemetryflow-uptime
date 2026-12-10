@@ -1,0 +1,80 @@
+// TfoServiceNodeGraph — reuses the shared node-graph chrome (wrapper, toolbar,
+// container, zoom controls, status legend, modal) and adds the node-size /
+// edge-width encoding legend specific to the circular service graph.
+@import '@/styles/tfo-node-graph-styles.scss';
+
+.tfo-service-node-graph {
+  .node-graph-canvas,
+  .modal-graph-canvas {
+    cursor: grab;
+    &:active { cursor: grabbing; }
+  }
+
+  // Node-size + edge-width legend, bottom-right (mirrors the reference).
+  .svc-encoding-legend {
+    position: absolute;
+    right: 24px;
+    bottom: 24px;
+    top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border, #e2e8f0);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    font-size: 11px;
+    color: var(--text-secondary, #64748b);
+    z-index: 5;
+
+    &.modal-legend { right: 24px; bottom: 24px; top: auto; }
+  }
+
+  .svc-enc-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .svc-enc-label {
+    font-weight: 600;
+    color: var(--text-primary, #334155);
+    min-width: 62px;
+  }
+
+  .svc-enc-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .svc-dot {
+    display: inline-block;
+    border-radius: 999px;
+    border: 2px solid var(--primary, #22c55e);
+    background: transparent;
+    &--sm { width: 8px; height: 8px; }
+    &--lg { width: 20px; height: 20px; }
+  }
+
+  .svc-enc-minmax {
+    font-variant-numeric: tabular-nums;
+    color: var(--text-tertiary, #94a3b8);
+  }
+
+  .svc-enc-bars {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .svc-bar {
+    display: inline-block;
+    width: 22px;
+    border-radius: 999px;
+    background: var(--border-strong, #94a3b8);
+    &--sm { height: 2px; }
+    &--lg { height: 7px; }
+  }
+}

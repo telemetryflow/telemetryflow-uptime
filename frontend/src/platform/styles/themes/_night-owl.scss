@@ -1,0 +1,48 @@
+// =============================================================================
+// Color Theme: NIGHT OWL / LIGHT OWL  (palette = "night-owl")
+// -----------------------------------------------------------------------------
+// Sarah Drasner's "Night Owl" — deep navy #011627 surfaces, #d6deeb foreground,
+// tuned for low-light. Light = "Light Owl". Brand teal accent kept.
+// =============================================================================
+
+[data-tfo-palette='night-owl'][data-tfo-theme='dark'] {
+  --bg-primary: #011627;
+  --bg-secondary: #0b2942;
+  --bg-card: #0e2a40;
+  --bg-section: #0e2a40;
+  --bg-section-head: #122d42;
+  --bg-tertiary: #1d3b53;
+  --bg-input: #01111d;
+  --bg-table-label: #122d42;
+  --bg-table-head: #16334a;
+  --text-primary: #d6deeb;
+  --text-secondary: #8badc1;
+  --text-tertiary: #637777;
+  --border: #122d42;
+  --border-subtle: #0e2740;
+  --border-hover: #1d3b53;
+  --scrollbar-track: #011627;
+  --scrollbar-thumb: #1d3b53;
+  color-scheme: dark;
+}
+
+[data-tfo-palette='night-owl'][data-tfo-theme='light'] {
+  --bg-primary: #fbfbfb;
+  --bg-secondary: #f0f0f0;
+  --bg-card: #ffffff;
+  --bg-section: #f4f4f4;
+  --bg-section-head: #ececec;
+  --bg-tertiary: #e4e4e6;
+  --bg-input: #ffffff;
+  --bg-table-label: #f0f0f0;
+  --bg-table-head: #ececec;
+  --text-primary: #403f53;
+  --text-secondary: #5c6773;
+  --text-tertiary: #989fb1;
+  --border: #e0e0e0;
+  --border-subtle: #ebebeb;
+  --border-hover: #d0d0d4;
+  --scrollbar-track: #f0f0f0;
+  --scrollbar-thumb: #d0d0d4;
+  color-scheme: light;
+}

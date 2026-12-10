@@ -1,0 +1,99 @@
+// TfoFilterSection — global "filters" panel.
+// The header bar is intentionally a different shade from the body so the filter
+// controls read as a distinct region; both shades come from theme-mapped tokens
+// (var(--bg-*)), so the contrast holds and inverts correctly in light vs dark.
+
+.tfo-filter-section {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  overflow: hidden;
+}
+
+.tfo-filter-section__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  // Distinct, theme-aware header background (differs from the body below and
+  // adapts between light/dark).
+  background: var(--bg-tertiary);
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+
+  &.is-clickable {
+    cursor: pointer;
+
+    &:hover {
+      background: var(--bg-secondary);
+    }
+  }
+}
+
+.tfo-filter-section__chevron {
+  color: var(--text-tertiary);
+  transition: transform var(--duration-fast, 150ms) ease;
+
+  &.is-collapsed {
+    transform: rotate(-90deg);
+  }
+}
+
+.tfo-filter-section__icon {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.tfo-filter-section__title {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+// Push the actions slot to the right edge of the header.
+.tfo-filter-section__actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tfo-filter-section__body {
+  padding: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+// ── Width safety-net (global filter standard, requirement #4) ───────────────
+// A control dropped DIRECTLY into the flex body (not inside a `.filter-row`
+// grid, and without an explicit width class) must not stretch to its content
+// and never collapse its multi-select tags into the "+N" counter. Cap every
+// bare direct-child control to a sane filter-item width so:
+//   • it never grows past the standard track width (max-width), and
+//   • `max-tag-count="responsive"` has a bounded box to collapse against (+N).
+// Scoped to DIRECT children only (`> `) so it cannot touch grid/`.filter-row`
+// layouts (whose direct child is the grid container, not the select), and
+// excluded for controls that already declare their own width class
+// (`filter-select*`, `tfo-control-w-*`) so those remain authoritative.
+.tfo-filter-section__body
+  > .tfo-select:not([class*="filter-select"]):not([class*="tfo-control-w"]),
+.tfo-filter-section__body
+  > .n-input:not([class*="filter-select"]):not([class*="tfo-control-w"]) {
+  min-width: 180px;
+  max-width: 260px;
+  flex: 0 1 260px;
+}
+
+// Mobile: filter controls stack full-width for touch.
+@media (max-width: 640px) {
+  .tfo-filter-section__body {
+    gap: 10px;
+  }
+
+  .tfo-filter-section__body > * {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+}

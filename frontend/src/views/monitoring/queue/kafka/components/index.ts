@@ -1,0 +1,10 @@
+export { default as KafkaStatPanels } from "./KafkaStatPanels.vue";
+export { default as KafkaCharts } from "./KafkaCharts.vue";
+export { default as KafkaTopLists } from "./KafkaTopLists.vue";
+export { default as KafkaTables } from "./KafkaTables.vue";
+export { default as KafkaDetailMeta } from "./KafkaDetailMeta.vue";
+export { default as KafkaDetailStatRow } from "./KafkaDetailStatRow.vue";
+export { default as KafkaDetailCharts } from "./KafkaDetailCharts.vue";
+export { default as KafkaDetailTables } from "./KafkaDetailTables.vue";
+export { default as KafkaDetailEvents } from "./KafkaDetailEvents.vue";
+export { default as KafkaInstanceDetailPanel } from "./KafkaInstanceDetailPanel.vue";

@@ -1,0 +1,578 @@
+openapi: 3.0.3
+info:
+  title: TelemetryFlow Monitoring API
+  description: Infrastructure Monitoring module API (Agent, VM, Kubernetes)
+  version: 1.0.0
+
+servers:
+  - url: /api/v2
+
+tags:
+  - name: Agents
+    description: Monitoring agent management
+  - name: VMs
+    description: Virtual machine monitoring
+  - name: Kubernetes
+    description: Kubernetes cluster monitoring
+
+paths:
+  # Agents
+  /agents:
+    get:
+      tags: [Agents]
+      summary: List agents
+      operationId: listAgents
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, inactive, error]
+        - name: type
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Agent list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MonitoringAgent'
+
+  /agents/register:
+    post:
+      tags: [Agents]
+      summary: Register agent
+      operationId: registerAgent
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterAgentRequest'
+      responses:
+        '201':
+          description: Agent registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MonitoringAgent'
+
+  /agents/{id}:
+    get:
+      tags: [Agents]
+      summary: Get agent
+      operationId: getAgent
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Agent details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MonitoringAgent'
+    delete:
+      tags: [Agents]
+      summary: Unregister agent
+      operationId: unregisterAgent
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Agent unregistered
+
+  /agents/{id}/heartbeat:
+    post:
+      tags: [Agents]
+      summary: Agent heartbeat
+      operationId: agentHeartbeat
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeartbeatRequest'
+      responses:
+        '200':
+          description: Heartbeat received
+
+  # VMs
+  /vms:
+    get:
+      tags: [VMs]
+      summary: List VMs
+      operationId: listVMs
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: VM list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VM'
+
+  /vms/{id}:
+    get:
+      tags: [VMs]
+      summary: Get VM details
+      operationId: getVM
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: VM details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VMDetails'
+
+  /vms/{id}/cpu:
+    get:
+      tags: [VMs]
+      summary: Get VM CPU metrics
+      operationId: getVMCPU
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: start
+          in: query
+          schema:
+            type: string
+        - name: end
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: CPU metrics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CPUMetrics'
+
+  /vms/{id}/memory:
+    get:
+      tags: [VMs]
+      summary: Get VM memory metrics
+      operationId: getVMMemory
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Memory metrics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryMetrics'
+
+  # Kubernetes
+  /kubernetes/clusters:
+    post:
+      tags: [Kubernetes]
+      summary: Register cluster
+      operationId: registerCluster
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterClusterRequest'
+      responses:
+        '201':
+          description: Cluster registered
+    get:
+      tags: [Kubernetes]
+      summary: List clusters
+      operationId: listClusters
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Cluster list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/KubernetesCluster'
+
+  /kubernetes/clusters/{id}:
+    get:
+      tags: [Kubernetes]
+      summary: Get cluster details
+      operationId: getCluster
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Cluster details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KubernetesClusterDetails'
+
+  /kubernetes/clusters/{id}/nodes:
+    get:
+      tags: [Kubernetes]
+      summary: Get cluster nodes
+      operationId: getClusterNodes
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Node list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/KubernetesNode'
+
+  /kubernetes/clusters/{id}/pods:
+    get:
+      tags: [Kubernetes]
+      summary: Get cluster pods
+      operationId: getClusterPods
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: namespace
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Pod list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/KubernetesPod'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    MonitoringAgent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          type: string
+          enum: [node_exporter, windows_exporter, otel_collector, telegraf]
+        hostname:
+          type: string
+        ipAddress:
+          type: string
+        version:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive, error]
+        lastHeartbeat:
+          type: string
+          format: date-time
+        labels:
+          type: object
+        createdAt:
+          type: string
+          format: date-time
+
+    RegisterAgentRequest:
+      type: object
+      required: [name, type, hostname]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        hostname:
+          type: string
+        ipAddress:
+          type: string
+        version:
+          type: string
+        labels:
+          type: object
+
+    HeartbeatRequest:
+      type: object
+      properties:
+        status:
+          type: string
+        version:
+          type: string
+        metrics:
+          type: object
+
+    VM:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        hostname:
+          type: string
+        ipAddress:
+          type: string
+        status:
+          type: string
+        agentId:
+          type: string
+          format: uuid
+
+    VMDetails:
+      allOf:
+        - $ref: '#/components/schemas/VM'
+        - type: object
+          properties:
+            cpu:
+              $ref: '#/components/schemas/CPUMetrics'
+            memory:
+              $ref: '#/components/schemas/MemoryMetrics'
+            disk:
+              type: array
+              items:
+                $ref: '#/components/schemas/DiskMetrics'
+            network:
+              $ref: '#/components/schemas/NetworkMetrics'
+
+    CPUMetrics:
+      type: object
+      properties:
+        usage:
+          type: number
+        cores:
+          type: integer
+        load1m:
+          type: number
+        load5m:
+          type: number
+        load15m:
+          type: number
+
+    MemoryMetrics:
+      type: object
+      properties:
+        total:
+          type: integer
+        used:
+          type: integer
+        free:
+          type: integer
+        usagePercent:
+          type: number
+
+    DiskMetrics:
+      type: object
+      properties:
+        mountPoint:
+          type: string
+        total:
+          type: integer
+        used:
+          type: integer
+        free:
+          type: integer
+        usagePercent:
+          type: number
+
+    NetworkMetrics:
+      type: object
+      properties:
+        rxBytes:
+          type: integer
+        txBytes:
+          type: integer
+        rxPackets:
+          type: integer
+        txPackets:
+          type: integer
+
+    KubernetesCluster:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        apiEndpoint:
+          type: string
+        status:
+          type: string
+          enum: [connected, disconnected, error]
+        version:
+          type: string
+        nodeCount:
+          type: integer
+        podCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    RegisterClusterRequest:
+      type: object
+      required: [name, apiEndpoint]
+      properties:
+        name:
+          type: string
+        apiEndpoint:
+          type: string
+        authMethod:
+          type: string
+          enum: [kubeconfig, token, service_account]
+        config:
+          type: object
+
+    KubernetesClusterDetails:
+      allOf:
+        - $ref: '#/components/schemas/KubernetesCluster'
+        - type: object
+          properties:
+            nodes:
+              type: array
+              items:
+                $ref: '#/components/schemas/KubernetesNode'
+            namespaces:
+              type: array
+              items:
+                type: string
+
+    KubernetesNode:
+      type: object
+      properties:
+        name:
+          type: string
+        status:
+          type: string
+          enum: [Ready, NotReady, Unknown]
+        role:
+          type: string
+        capacity:
+          type: object
+          properties:
+            cpu:
+              type: string
+            memory:
+              type: string
+            pods:
+              type: integer
+        allocatable:
+          type: object
+        conditions:
+          type: array
+          items:
+            type: object
+
+    KubernetesPod:
+      type: object
+      properties:
+        name:
+          type: string
+        namespace:
+          type: string
+        phase:
+          type: string
+          enum: [Pending, Running, Succeeded, Failed, Unknown]
+        nodeName:
+          type: string
+        containers:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              image:
+                type: string
+              ready:
+                type: boolean
+        labels:
+          type: object
+        startedAt:
+          type: string
+          format: date-time

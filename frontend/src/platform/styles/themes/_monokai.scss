@@ -1,0 +1,49 @@
+// =============================================================================
+// Color Theme: MONOKAI DARK / MONOKAI LIGHT  (palette = "monokai")
+// -----------------------------------------------------------------------------
+// Dark  = classic Sublime "Monokai" — warm olive-brown surfaces (#272822),
+//         comment-brown tertiary (#75715e), bright #f8f8f2 foreground.
+// Light = Monokai Pro "Sun" — warm cream paper. Brand teal accent kept.
+// =============================================================================
+
+[data-tfo-palette='monokai'][data-tfo-theme='dark'] {
+  --bg-primary: #1e1f1c;
+  --bg-secondary: #272822;
+  --bg-card: #2d2e28;
+  --bg-section: #2d2e28;
+  --bg-section-head: #33342d;
+  --bg-tertiary: #3e3d32;
+  --bg-input: #1a1b17;
+  --bg-table-label: #33342d;
+  --bg-table-head: #3a3b31;
+  --text-primary: #f8f8f2;
+  --text-secondary: #c0c1b5;
+  --text-tertiary: #75715e;
+  --border: #3b3c35;
+  --border-subtle: #33342d;
+  --border-hover: #49483e;
+  --scrollbar-track: #1e1f1c;
+  --scrollbar-thumb: #49483e;
+  color-scheme: dark;
+}
+
+[data-tfo-palette='monokai'][data-tfo-theme='light'] {
+  --bg-primary: #faf4ec;
+  --bg-secondary: #f3ecde;
+  --bg-card: #fffdf9;
+  --bg-section: #f6efe3;
+  --bg-section-head: #efe7d6;
+  --bg-tertiary: #e8dfc9;
+  --bg-input: #fffdf9;
+  --bg-table-label: #efe7d6;
+  --bg-table-head: #e8dfc9;
+  --text-primary: #2c232e;
+  --text-secondary: #72696a;
+  --text-tertiary: #a59f9a;
+  --border: #e3d9c4;
+  --border-subtle: #ece3d2;
+  --border-hover: #d4c8ad;
+  --scrollbar-track: #f3ecde;
+  --scrollbar-thumb: #d4c8ad;
+  color-scheme: light;
+}

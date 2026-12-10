@@ -1,0 +1,9 @@
+/* =============================================================================
+   TfoLoader — full-screen boot loader; only the leave transition is scoped.
+   Loaded via <style scoped src="..."> in TfoLoader.vue.
+   ============================================================================= */
+
+.tfo-fade-leave-to {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}

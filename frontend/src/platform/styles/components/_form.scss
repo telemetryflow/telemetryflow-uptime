@@ -1,0 +1,195 @@
+// TfoInput / TfoSelect / TfoTextarea / TfoField — global form styles.
+
+// ── Middle-vertical form rows (GLOBAL) ───────────────────────────────────────
+// For left-placed form labels next to a single-line control, keep the label
+// text, the control cell and the placeholder all vertically centred so nothing
+// sits high/low relative to a 38–43px control. Native TFO inputs already centre
+// their placeholder; these two rules centre the LABEL and the control cell.
+// Top-placed labels are block-above, so centering within their own height is a
+// no-op for them.
+.n-form-item-label {
+  display: flex;
+  align-items: center;
+}
+.n-form-item-blank {
+  align-items: center;
+}
+
+// Input wrapper with optional leading/trailing icon positioning.
+// Mirrors styles in TfoInput.vue <style scoped> so bare .tfo-input-wrap usage
+// works in views/modals that don't use the TfoInput component directly.
+.tfo-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  &.has-icon-left .tfo-input { padding-left: 34px; }
+  &.has-icon-right .tfo-input { padding-right: 34px; }
+
+  .leading-icon,
+  .trailing-icon {
+    position: absolute;
+    color: var(--text-tertiary);
+    pointer-events: none;
+  }
+
+  .leading-icon { left: 10px; }
+  .trailing-icon { right: 10px; }
+}
+
+// TfoInput / TfoTextarea — NATIVE <input>/<textarea> elements. These own their
+// full box (height, padding, border, background). NOT for TfoSelect — see below.
+.tfo-input,
+.tfo-textarea {
+  display: block;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  font-family: var(--font-body);
+  transition: border-color var(--tfo-t-fast);
+
+  &::placeholder {
+    color: var(--text-tertiary);
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary, #0d9488) 18%, transparent);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+// TfoSelect — the Naive `NSelect` ROOT (`.n-select`). Naive renders its own inner
+// `.n-base-selection` box (border, height, padding, background), so the wrapper
+// must NOT redeclare those — doing so caused a double border, clipped height and
+// collapsed width (bare/multiple selects shrank to content width). The wrapper
+// only owns layout width; `min-width` stops it collapsing when it isn't inside a
+// fixed-width filter cell. Per-view classes (e.g. `.resource-filter`) may still
+// override `width`.
+.tfo-select {
+  display: block;
+  width: 100%;
+  min-width: 180px;
+}
+
+// TfoDatePicker — fill its container like the other TFO controls.
+.tfo-date-picker {
+  display: block;
+  width: 100%;
+}
+
+// TfoSwitch / NSwitch — 26px rail. Switches sit alongside 38px controls
+// (inputs/dropdowns) in settings rows: vertical-centre them inside the row
+// via align-self: center so their smaller height never looks offset.
+// Rail + button scale together via Naive's CSS vars so the handle stays
+// centred (setting `.n-switch__rail { height }` alone mis-positions the
+// absolutely-placed button). Applies globally to every switch.
+.n-switch {
+  // Button diameter = rail-height − 4 (22 − 4 = 18) to keep the circle
+  // centred; width follows Naive's native ratio (22/18/40 → 22/18/40).
+  --n-rail-height: 22px;
+  --n-rail-width: 40px;
+  --n-button-height: 18px;
+  --n-button-width: 18px;
+  --n-button-width-pressed: 24px;
+
+  // Middle-vertical when sharing a row with taller TFO controls (inputs,
+  // selects — 38px). Flex rows centre it; inline-block rows need this.
+  vertical-align: middle;
+  align-self: center;
+
+  // NOTE: sizing is driven ENTIRELY by the --n-* vars above. Do NOT also
+  // hard-set `.n-switch__rail { height }` / `.n-switch__button { height/width }`
+  // — those fight Naive's var-based geometry and clip the absolutely-placed
+  // handle by a few px in the active state.
+}
+
+.tfo-textarea {
+  height: auto;
+  padding: 10px 12px;
+  min-height: 80px;
+  line-height: 1.5;
+  resize: vertical;
+
+  &.tfo-textarea--code {
+    font-family: 'Menlo', 'Monaco', 'Consolas', monospace;
+    font-size: 0.82rem;
+    min-height: 120px;
+  }
+}
+
+.tfo-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+
+  label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .help {
+    font-size: 0.72rem;
+    color: var(--text-tertiary);
+  }
+
+  // Error state — border highlight + error message color
+  &.has-error {
+    .tfo-input,
+    .tfo-select,
+    .tfo-textarea,
+    .tfo-input-wrap input {
+      border-color: var(--error, #ef4444);
+
+      &:focus {
+        box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18);
+      }
+    }
+  }
+}
+
+// Required asterisk shown via .tfo-field-required span
+.tfo-field-required {
+  color: var(--error, #ef4444);
+  margin-left: 2px;
+}
+
+// Error feedback text below a field
+.tfo-field-error {
+  font-size: 0.72rem;
+  color: var(--error, #ef4444);
+}
+
+// Checkbox + label inline row (e.g. "Use default channels")
+.tfo-toggle-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  margin-bottom: 12px;
+
+  &__check {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--primary);
+    cursor: pointer;
+  }
+
+  &__label {
+    font-size: 0.86rem;
+    color: var(--text-primary);
+  }
+}
+

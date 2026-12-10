@@ -1,0 +1,1236 @@
+/* =============================================================================
+   TFO Chart Toolbar — styles for the chart toolbar family:
+     - TfoChartTypeToggle  (.tfo-ct-toggle)
+     - TfoChartToolbar     (.tfo-ct-toolbar)
+     - TfoChartZoomModal   (.tfo-ct-modal)
+     - TfoQueryEditor      (.tfo-qe-panel + .toggle-bar + .sq-bar)
+
+   Loaded globally via app.scss; no <style> blocks in the SFCs.
+   Uses TFO brand tokens (CSS custom properties) for full theme support.
+   ============================================================================= */
+
+/* -----------------------------------------------------------------------------
+   Shared button primitive — 28x22 icon button used by toggle + toolbar.
+   -------------------------------------------------------------------------- */
+.tfo-ct-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition: background var(--tfo-t-fast), color var(--tfo-t-fast);
+  outline: none;
+
+  &:hover {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+  }
+
+  &:focus-visible {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary, #0d9488) 40%, transparent);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &.is-active {
+    color: var(--primary);
+    background: color-mix(in srgb, var(--primary, #0d9488) 12%, transparent);
+  }
+
+  &.is-alert-on {
+    color: var(--tfo-error);
+    background: var(--tfo-error-bg);
+  }
+
+  &.is-share-on {
+    color: var(--tfo-accent);
+    background: var(--tfo-info-bg);
+  }
+}
+
+/* -----------------------------------------------------------------------------
+   TfoChartTypeToggle — segmented control with line/area/bar mini SVGs.
+   -------------------------------------------------------------------------- */
+.tfo-ct-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+
+  .tfo-ct-btn {
+    width: 28px;
+    height: 22px;
+    padding: 2px;
+  }
+
+  .tfo-ct-btn.is-active {
+    color: var(--primary);
+    background: color-mix(in srgb, var(--primary, #0d9488) 16%, transparent);
+  }
+}
+
+.tfo-ct-mini {
+  width: 20px;
+  height: 14px;
+  display: block;
+}
+
+/* -----------------------------------------------------------------------------
+   TfoChartToolbar — header bar above each chart.
+   -------------------------------------------------------------------------- */
+.tfo-ct-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tfo-ct-toolbar__left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tfo-ct-toolbar__icon {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.tfo-ct-toolbar__title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.tfo-ct-toolbar__title {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tfo-ct-toolbar__subtitle {
+  font-size: 0.72rem;
+  color: var(--text-tertiary);
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  line-height: 1.3;
+}
+
+.tfo-ct-toolbar__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+/* -----------------------------------------------------------------------------
+   Actions dropdown (gear) menu — NDropdown teleports to <body>, so these target
+   the menu via the `.tfo-ct-menu-dropdown` class set on the NDropdown. This sheet
+   is already global (loaded via app.scss), so no :global() wrapper is needed.
+   -------------------------------------------------------------------------- */
+.tfo-ct-menu-dropdown {
+  // Dashed group separators (mirrors the design: dashed lines between groups).
+  .n-dropdown-divider {
+    background: transparent !important;
+    border-top: 1px dashed var(--border, rgba(148, 163, 184, 0.4));
+    height: 0;
+    margin: 4px 0;
+  }
+
+  // Each item renders label (left) + optional ON badge / hint (right).
+  .tfo-ct-menu__row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    width: 100%;
+    min-width: 168px;
+  }
+
+  .tfo-ct-menu__label {
+    white-space: nowrap;
+  }
+
+  // Active-toggle badge (Alert / Share / Synch Hover when ON).
+  .tfo-ct-menu__on {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    padding: 2px 6px;
+    border-radius: 999px;
+    color: var(--primary, #0d9488);
+    background: color-mix(in srgb, var(--primary, #0d9488) 14%, transparent);
+  }
+
+  // Short Cut hint (the shortcut name, e.g. "infra-overview"), muted + mono.
+  .tfo-ct-menu__hint {
+    font-size: 0.72rem;
+    font-family: var(--font-mono, monospace);
+    color: var(--text-tertiary);
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+// Active toggle item — tint the label so an enabled state reads in the menu too.
+.tfo-ct-menu-item--on .tfo-ct-menu__label {
+  color: var(--primary, #0d9488);
+  font-weight: 600;
+}
+
+/* Button groups — separated by dividers in v1 */
+.tfo-ct-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.tfo-ct-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--border);
+  margin: 0 4px;
+  flex-shrink: 0;
+}
+
+/* Status dot indicators (v1 pattern) */
+.tfo-ct-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--bg-secondary);
+}
+
+.tfo-ct-dot--alert {
+  background: var(--tfo-error);
+}
+
+.tfo-ct-dot--share {
+  background: var(--tfo-accent);
+}
+
+.tfo-ct-dot--sync {
+  background: var(--primary);
+}
+
+/* -----------------------------------------------------------------------------
+   TfoChartZoomModal — full-screen ECharts viewer.
+   -------------------------------------------------------------------------- */
+.tfo-ct-modal {
+  /* Stretch the Naive UI card to the configured size */
+  :deep(.n-card-header) {
+    padding: 12px 16px !important;
+  }
+
+  :deep(.n-card-header__main) {
+    font-weight: 700 !important;
+    width: 100% !important;
+  }
+
+  :deep(.n-card__content) {
+    padding: 0 !important;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+}
+
+.tfo-ct-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 12px;
+}
+
+.tfo-ct-modal-title-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tfo-ct-modal-title-icon {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.tfo-ct-modal-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Caption mirroring the panel toolbar's subtitle (e.g. window aggregates)
+.tfo-ct-modal-subtitle {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  padding-left: 2px;
+  border-left: 1px solid var(--border-subtle, rgba(128, 140, 170, 0.35));
+}
+
+.tfo-ct-time-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: var(--tfo-info-bg);
+  color: var(--tfo-info);
+  border: 1px solid var(--tfo-info-bd);
+  white-space: nowrap;
+}
+
+.tfo-ct-modal-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.tfo-ct-modal-action-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+  margin: 0 2px;
+  flex-shrink: 0;
+}
+
+.tfo-ct-modal-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--tfo-t-fast), color var(--tfo-t-fast), border-color var(--tfo-t-fast);
+
+  &:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+  &.is-active {
+    background: rgba(13,148,136,0.12);
+    color: var(--primary);
+    border-color: rgba(13,148,136,0.4);
+  }
+}
+
+.tfo-ct-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--text-tertiary);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--tfo-t-fast), color var(--tfo-t-fast);
+
+  &:hover {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+  }
+}
+
+/* Zoom modal body — chart + legend side by side (per v1.x) */
+.tfo-ct-zoom-content {
+  display: flex;
+  flex-direction: row;
+  gap: 0;
+  min-height: 0;
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+  }
+}
+
+.tfo-ct-zoom-chart {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+
+  :deep(.tfo-chart),
+  :deep(.echarts),
+  :deep(div[_echarts_instance_]) {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 400px;
+    flex: 1;
+  }
+
+  :deep(.tfo-chart) {
+    padding: 0 !important;
+  }
+}
+
+/* Zoom timeframe badge — bottom-right of canvas with padding */
+.zoom-timeframe-badge {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  background: var(--tfo-info-bg);
+  color: var(--tfo-info);
+  border: 1px solid var(--tfo-info-bd);
+  white-space: nowrap;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.tfo-ct-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-secondary);
+  font-size: 0.78rem;
+  color: var(--text-tertiary);
+}
+
+.tfo-ct-modal-footer__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* -----------------------------------------------------------------------------
+   TfoQueryEditor — collapsible bar below the chart.
+   -------------------------------------------------------------------------- */
+.tfo-qe-panel {
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-tertiary);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  overflow: hidden;
+}
+
+.toggle-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  cursor: pointer;
+  user-select: none;
+  min-height: 36px;
+  transition: background var(--tfo-t-fast);
+
+  &:hover {
+    background: rgba(128, 128, 128, 0.06);
+  }
+}
+
+.toggle-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.toggle-icon {
+  color: var(--text-tertiary);
+  transition: transform var(--tfo-t-normal);
+}
+
+.toggle-label {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  letter-spacing: 0.3px;
+}
+
+.toggle-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-content {
+  padding: 8px 12px 12px;
+}
+
+.rows-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+/* Series query row */
+.sq-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sq-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--bg-card);
+  border: 1.5px solid;
+  border-radius: var(--radius-sm);
+  transition: opacity var(--tfo-t-fast), border-color var(--tfo-t-fast);
+
+  &.is-disabled {
+    opacity: 0.5;
+  }
+}
+
+.sq-series-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  flex-shrink: 0;
+  cursor: pointer;
+  user-select: none;
+
+  .sq-color-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1);
+  }
+}
+
+code.sq-expr {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sq-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.sq-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition: background var(--tfo-t-fast), color var(--tfo-t-fast);
+
+  &:hover {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+  }
+
+  &.is-run:hover {
+    color: var(--tfo-success);
+  }
+
+  &.is-duplicate:hover {
+    color: var(--tfo-info);
+  }
+
+  &.is-remove:hover {
+    color: var(--tfo-error);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+/* Add-query dashed button */
+.sq-add-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color var(--tfo-t-fast), color var(--tfo-t-fast),
+    background var(--tfo-t-fast);
+
+  &:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: var(--tfo-info-bg);
+  }
+}
+
+/* Slide collapse transition (scoped name to avoid collisions) */
+.tfo-qe-slide-enter-active,
+.tfo-qe-slide-leave-active {
+  transition: max-height var(--tfo-t-slow), opacity var(--tfo-t-slow);
+  overflow: hidden;
+}
+
+.tfo-qe-slide-enter-from,
+.tfo-qe-slide-leave-to {
+  max-height: 0;
+  opacity: 0;
+}
+
+.tfo-qe-slide-enter-to,
+.tfo-qe-slide-leave-from {
+  max-height: 800px;
+  opacity: 1;
+}
+
+/* -----------------------------------------------------------------------------
+   query-editor-panel — replaces tfo-qe-panel as the canonical class name.
+   -------------------------------------------------------------------------- */
+.query-editor-panel {
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-tertiary);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  overflow: hidden;
+}
+
+/* sq-color-chip — standalone colored button in sq-row (replaces sq-color-dot) */
+.sq-color-chip {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
+  transition: transform var(--tfo-t-fast), box-shadow var(--tfo-t-fast);
+
+  &:hover {
+    transform: scale(1.2);
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.25);
+  }
+}
+
+/* sq-list — semantic name for the query rows container */
+.sq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+/* -----------------------------------------------------------------------------
+   widget-properties — metadata panel toggled by button 7 (settings).
+   -------------------------------------------------------------------------- */
+.widget-properties {
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-secondary);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.widget-properties__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.widget-properties__icon {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.widget-properties__heading {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-tertiary);
+}
+
+.widget-properties__grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  align-items: baseline;
+}
+
+.widget-properties__label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.widget-properties__value {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.widget-properties__desc {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 8px;
+}
+
+.widget-properties__name {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  padding-top: 2px;
+}
+
+/* =============================================================================
+   TfoQueryEditor v2 — 3-section panel: Series Queries + Widget Properties + Queries
+   ============================================================================= */
+
+/* Root wrapper */
+.query-editor-panel {
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+
+/* ── Section bars (common header for all 3 sections) ── */
+.sq-section-bar,
+.wp-header,
+.qe-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  cursor: pointer;
+  user-select: none;
+  border-top: 1px solid var(--border-subtle);
+  min-height: 36px;
+  transition: background var(--tfo-t-fast);
+
+  &:first-child { border-top: none; }
+  &:hover { background: var(--bg-tertiary); }
+}
+
+/* qe-header is the only one with right-side content (Run All button) */
+.qe-header { justify-content: space-between; }
+
+.sq-section-label,
+.qe-label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+/* Chevron and section icon shared style */
+.sq-chevron { color: var(--text-tertiary); flex-shrink: 0; }
+.sq-section-icon { color: var(--text-tertiary); flex-shrink: 0; }
+
+/* ── Section 1: Series Queries ── */
+.sq-list {
+  padding: 4px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--bg-section);
+}
+
+.sq-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  transition: opacity var(--tfo-t-fast);
+
+  &.is-disabled { opacity: 0.45; }
+  &:hover { background: var(--bg-tertiary); }
+}
+
+.sq-color-chip {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.15);
+  transition: transform var(--tfo-t-fast);
+  &:hover { transform: scale(1.2); }
+}
+
+.sq-series-name {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  min-width: 72px;
+  flex-shrink: 0;
+}
+
+code.sq-expr {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
+}
+
+/* ── Section 2: Widget Properties ── */
+.wp-section {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.wp-icon { color: var(--text-tertiary); flex-shrink: 0; }
+
+.wp-title {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.wp-body {
+  padding: 10px 14px 14px;
+  background: var(--bg-section);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wp-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+// ── Split badge: [KEY darker bg bold text] [VALUE light tint accent text]
+.wp-badge {
+  display: inline-flex;
+  align-items: stretch;
+  border-radius: 5px;
+  border: 1px solid;
+  overflow: hidden;
+  font-size: 0.72rem;
+
+  .wp-badge-lbl {
+    display: flex;
+    align-items: center;
+    padding: 3px 7px;
+    font-weight: 700;
+    font-size: 0.63rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-right: 1px solid transparent; // colored per variant
+  }
+
+  .wp-badge-val {
+    display: flex;
+    align-items: center;
+    padding: 3px 9px;
+    font-weight: 600;
+    font-size: 0.72rem;
+  }
+
+  // ── Light mode: key bg = pastel, key text = dark/black, value bg = very light tint
+  &.badge-id {
+    border-color: rgba(59, 130, 246, 0.4);
+    .wp-badge-lbl { background: #dbeafe; color: #1e40af; border-right-color: rgba(59,130,246,0.3); }
+    .wp-badge-val { background: rgba(59, 130, 246, 0.07); color: #2563eb; }
+  }
+  &.badge-signal {
+    border-color: rgba(34, 197, 94, 0.4);
+    .wp-badge-lbl { background: #dcfce7; color: #15803d; border-right-color: rgba(34,197,94,0.3); }
+    .wp-badge-val { background: rgba(34, 197, 94, 0.07); color: #16a34a; }
+  }
+  &.badge-type {
+    border-color: rgba(99, 102, 241, 0.4);
+    .wp-badge-lbl { background: #e0e7ff; color: #3730a3; border-right-color: rgba(99,102,241,0.3); }
+    .wp-badge-val { background: rgba(99, 102, 241, 0.07); color: #4f46e5; }
+  }
+  &.badge-unit {
+    border-color: rgba(249, 115, 22, 0.4);
+    .wp-badge-lbl { background: #ffedd5; color: #c2410c; border-right-color: rgba(249,115,22,0.3); }
+    .wp-badge-val { background: rgba(249, 115, 22, 0.07); color: #ea580c; }
+  }
+
+  // Percentile variants (metrics distribution): colored label + tinted value,
+  // theme-neutral so avg/p50/p75/p90/p95/p99 read clearly in light and dark.
+  @each $name, $c in ("avg": #14b8a6, "p50": #22c55e, "p75": #06b6d4, "p90": #3b82f6, "p95": #f59e0b, "p99": #ef4444) {
+    &.badge-#{$name} {
+      border-color: rgba($c, 0.4);
+      .wp-badge-lbl { background: $c; color: #fff; border-right-color: rgba(255,255,255,0.2); }
+      .wp-badge-val { background: rgba($c, 0.1); color: $c; }
+    }
+  }
+}
+
+// ── Dark mode overrides: key bg = solid accent (visible on dark card), key text = white
+[data-tfo-theme='dark'] {
+  .wp-badge.badge-id {
+    border-color: rgba(59, 130, 246, 0.45);
+    .wp-badge-lbl { background: #3b82f6; color: #fff; border-right-color: rgba(255,255,255,0.2); }
+    .wp-badge-val { background: rgba(59, 130, 246, 0.12); color: #93c5fd; }
+  }
+  .wp-badge.badge-signal {
+    border-color: rgba(34, 197, 94, 0.45);
+    .wp-badge-lbl { background: #22c55e; color: #0f172a; border-right-color: rgba(0,0,0,0.15); }
+    .wp-badge-val { background: rgba(34, 197, 94, 0.12); color: #86efac; }
+  }
+  .wp-badge.badge-type {
+    border-color: rgba(99, 102, 241, 0.45);
+    .wp-badge-lbl { background: #6366f1; color: #fff; border-right-color: rgba(255,255,255,0.2); }
+    .wp-badge-val { background: rgba(99, 102, 241, 0.12); color: #a5b4fc; }
+  }
+  .wp-badge.badge-unit {
+    border-color: rgba(249, 115, 22, 0.45);
+    .wp-badge-lbl { background: #f97316; color: #0f172a; border-right-color: rgba(0,0,0,0.15); }
+    .wp-badge-val { background: rgba(249, 115, 22, 0.12); color: #fdba74; }
+  }
+}
+
+.wp-desc {
+  font-size: 0.76rem;
+  color: var(--text-tertiary);
+  line-height: 1.55;
+  margin: 0;
+}
+
+.wp-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wp-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.wp-chip-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.1);
+}
+
+.wp-chip-name {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+/* ── Section 3: Queries ── */
+.qe-section {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.qe-header-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qe-header-right {
+  display: flex;
+  align-items: center;
+}
+
+.qe-run-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color var(--tfo-t-fast), color var(--tfo-t-fast);
+
+  &:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+
+.qe-body {
+  padding: 8px 14px 14px;
+  background: var(--bg-section);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qe-row-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  transition: opacity var(--tfo-t-fast), border-color var(--tfo-t-fast);
+
+  &.is-disabled { opacity: 0.45; }
+  &:focus-within { border-color: rgba(13,148,136,0.4); }
+}
+
+.qe-topbar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.qe-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.74rem;
+  flex-shrink: 0;
+}
+
+.qe-ds-select {
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-family: var(--font-body, inherit);
+  cursor: pointer;
+  flex-shrink: 0;
+  outline: none;
+
+  &:focus { border-color: var(--primary); }
+}
+
+.qe-tabs {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.qe-tab {
+  padding: 2px 7px;
+  border: none;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: 0.7rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--tfo-t-fast), color var(--tfo-t-fast);
+  border-right: 1px solid var(--border);
+
+  &:last-child { border-right: none; }
+
+  &:hover:not(.is-active) {
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+  }
+
+  &.is-active {
+    background: var(--primary);
+    color: #fff;
+  }
+}
+
+.qe-act-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background var(--tfo-t-fast), color var(--tfo-t-fast);
+
+  &:hover:not(:disabled) { background: var(--bg-tertiary); color: var(--text-secondary); }
+  &.is-danger:hover { background: rgba(239,68,68,0.1); color: #ef4444; }
+  &:disabled { opacity: 0.4; cursor: not-allowed; }
+}
+
+.qe-textarea {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-input, var(--bg-tertiary));
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.6;
+  resize: vertical;
+  min-height: 50px;
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color var(--tfo-t-fast);
+
+  &:focus { border-color: rgba(13,148,136,0.5); }
+}
+
+.qe-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.qe-legend-lbl {
+  font-size: 0.72rem;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.qe-legend-input {
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-input, var(--bg-tertiary));
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  min-width: 100px;
+  flex: 1;
+  max-width: 180px;
+  outline: none;
+
+  &:focus { border-color: rgba(13,148,136,0.5); }
+}
+
+.qe-legend-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-tertiary);
+  color: var(--text-tertiary);
+  font-size: 0.7rem;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.qe-legend-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-tertiary);
+  color: var(--text-tertiary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color var(--tfo-t-fast);
+
+  &:hover { border-color: var(--border-hover); color: var(--text-secondary); }
+}
+
+/* sq-add-btn already defined above — override margin when inside qe-body */
+.qe-body > .sq-add-btn {
+  margin-top: 2px;
+}

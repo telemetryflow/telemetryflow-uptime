@@ -1,0 +1,189 @@
+@import '@/styles/tfo-variables.scss';
+@import '@/styles/tfo-table-styles.scss';
+
+.uptime-view {
+  padding: 0;
+}
+
+// Consistent vertical rhythm between top-level blocks (stat cards, overview,
+// graphs, filter, table) — fixes the filter/table "mepet" overlap. Applied as
+// sibling margins, NOT flex: `.uptime-view` is the scroll pane (flex:1 +
+// overflow:auto in a fixed-height `.uptime-page` below); making it a flex column
+// clipped the trailing filter + table out of the scroll area.
+.uptime-view > * + * {
+  margin-top: 24px;
+}
+
+// Section layout — matches status-page design
+.section {
+  border: 1px solid var(--k8s-border-color);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--n-card-color);
+
+  & + .section {
+    margin-top: 16px;
+  }
+}
+
+[data-tfo-theme="dark"] .section {
+  background: rgba(30, 41, 59, 0.3);
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  font-weight: 500;
+  font-size: 0.875rem;
+  background: var(--n-card-color);
+  border-bottom: 1px solid var(--k8s-border-color);
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+[data-tfo-theme="dark"] .section-header {
+  background: rgba(30, 41, 59, 0.4);
+}
+
+.filters-header {
+  padding: 10px 16px;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.section-icon {
+  font-size: 18px;
+  color: var(--n-text-color-3);
+}
+
+.table-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.search-input {
+  width: 200px;
+}
+
+.section-content {
+  padding: 16px;
+}
+
+.monitor-name-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.table-summary {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--k8s-border-color);
+  font-size: 13px;
+  color: var(--n-text-color-3);
+}
+
+/* ==================== Tree View Specific Styling ==================== */
+
+.uptime-tree-table {
+
+  /* Parent row (group header) - distinct background color */
+  :deep(.n-data-table-tr--expanded > .n-data-table-td) {
+    background: rgba(99, 102, 241, 0.12) !important; // Purple-blue tint for group headers
+    font-weight: 600 !important;
+  }
+
+  /* Parent row collapsed - also use group header background */
+  :deep(.n-data-table-tr:has(.n-data-table-expand-trigger) > .n-data-table-td) {
+    background: rgba(99, 102, 241, 0.12) !important;
+    font-weight: 600 !important;
+  }
+
+  /* Child rows - default background */
+  :deep(.n-data-table-tr:not(:has(.n-data-table-expand-trigger)) > .n-data-table-td) {
+    background: transparent;
+  }
+
+  /* Row hover effect - different for parent vs child */
+  :deep(.n-data-table-tr:has(.n-data-table-expand-trigger):hover > .n-data-table-td) {
+    background: rgba(99, 102, 241, 0.18) !important; // Darker purple for parent hover
+  }
+
+  :deep(.n-data-table-tr:not(:has(.n-data-table-expand-trigger)):hover > .n-data-table-td) {
+    background: rgba(99, 102, 241, 0.06) !important; // Light purple for child hover
+  }
+}
+
+/* Dark mode tree lines */
+[data-tfo-theme="dark"] .uptime-tree-table {
+
+  /* Parent row (group header) - enhanced background in dark mode */
+  :deep(.n-data-table-tr--expanded > .n-data-table-td) {
+    background: rgba(99, 102, 241, 0.18) !important;
+  }
+
+  :deep(.n-data-table-tr:has(.n-data-table-expand-trigger) > .n-data-table-td) {
+    background: rgba(99, 102, 241, 0.18) !important;
+  }
+
+  /* Parent hover in dark mode */
+  :deep(.n-data-table-tr:has(.n-data-table-expand-trigger):hover > .n-data-table-td) {
+    background: rgba(99, 102, 241, 0.24) !important;
+  }
+}
+
+/* Action cell styling */
+.action-cell {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ==================== Split Layout (Table + Detail Panel) ==================== */
+
+// Global page design (same as the Agent Monitoring page's `.page` root in
+// platform/styles/_layout.scss): a plain flex column that flows and lets the
+// global `.content` wrapper (flex:1; min-height:0; overflow-y:auto) own the
+// vertical scroll. No local height/overflow here — a nested scroll pane would
+// double-scroll against `.content`. The detail panel (MonitorDetailPanel) is a
+// TfoDetailPanel overlay, so it needs no flex-row/width reservation.
+.uptime-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.uptime-view {
+  min-width: 0;
+}
+
+/* ==================== Responsive ==================== */
+
+@media (max-width: 768px) {
+  .uptime-view {
+    padding: 16px 12px;
+  }
+
+  .stat-cards-container :deep(.n-grid) {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  .filters-card :deep(.n-space) {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+
+  .filters-card :deep(.n-input),
+  .filters-card :deep(.n-select) {
+    width: 100% !important;
+  }
+}

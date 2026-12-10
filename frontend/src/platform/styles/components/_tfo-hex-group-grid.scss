@@ -1,0 +1,97 @@
+// TfoHexGroupGrid — generic cartesian density grid of grouping boxes used above
+// a honeycomb host/pod map (region / cluster / namespace drill). Generalised from
+// the Infra Host Map RegionGroupSection. Each box width scales with its count so
+// dense groups stand out; an optional health bar sits at the bottom.
+
+.hex-group-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hex-group-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 12px 14px 14px;
+  min-height: 80px;
+  border-radius: 8px;
+  border: 1.5px solid var(--n-border-color, rgba(148, 163, 184, 0.2));
+  background: var(--n-card-color, rgba(30, 41, 59, 0.4));
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    transform 0.1s,
+    background 0.15s;
+  overflow: hidden;
+  user-select: none;
+
+  &:hover {
+    border-color: var(--n-primary-color, #3b82f6);
+    transform: translateY(-1px);
+  }
+
+  // Display-only boxes (scope levels that are not click-filterable).
+  &--static {
+    cursor: default;
+
+    &:hover {
+      border-color: var(--n-border-color, rgba(148, 163, 184, 0.2));
+      transform: none;
+    }
+  }
+
+  &--active {
+    border-color: var(--n-primary-color, #3b82f6);
+    background: rgba(59, 130, 246, 0.1);
+    border-width: 2px;
+  }
+
+  &__bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    width: var(--health-pct, 0%);
+    background: var(--health-color, #22c55e);
+    border-radius: 0 2px 2px 0;
+    transition: width 0.3s;
+  }
+
+  &__initials {
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--n-text-color, #e2e8f0);
+    letter-spacing: 1px;
+  }
+
+  &__name {
+    font-size: 10px;
+    line-height: 1.2;
+    color: var(--n-text-color-3, #94a3b8);
+    text-align: center;
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__count {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--n-text-color, #e2e8f0);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+}
+
+.hex-group-empty {
+  padding: 18px;
+  font-size: 13px;
+  color: var(--n-text-color-3, #94a3b8);
+}

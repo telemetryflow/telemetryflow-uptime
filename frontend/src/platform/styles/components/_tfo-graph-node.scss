@@ -1,0 +1,159 @@
+// TfoGraphNode — CANONICAL TFO node-graph (APM-TRACES standard). Scoped inline
+// surface: tab rails + canvas + top-right zoom + bottom-left legend. The expand
+// popup shell + its .modal-* overlays live UNSCOPED in _tfo-graph-node-modal.scss.
+
+.tfo-graph-node {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg-card);
+}
+
+// ── Tab rails: Layered / Force / Grid + Expand ───────────────────────────────
+.tfo-graph-node__rail {
+  display: flex;
+  align-items: center;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-section-head, rgba(30, 41, 59, 0.5));
+}
+
+.tfo-graph-node__tabs {
+  width: 100%;
+}
+
+.tfo-graph-node__tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.tfo-graph-node__expand {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  margin-left: 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  &:hover {
+    color: var(--text-primary);
+    border-color: var(--border-hover, var(--border));
+  }
+}
+
+// ── Canvas wrapper (shared class name with the modal; scoped here) ────────────
+.node-graph-wrapper {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+}
+
+.tfo-graph-node__state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  color: var(--text-tertiary);
+  pointer-events: none;
+}
+
+.tfo-graph-node__count {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  font-size: 0.68rem;
+  color: var(--text-tertiary);
+  background: color-mix(in srgb, var(--bg-card) 86%, transparent);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 3px 8px;
+  pointer-events: none;
+}
+
+// ── Zoom controls — TOP-RIGHT, VERTICAL, single-axis pin (top only) ──────────
+.zoom-controls {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  bottom: auto;
+  height: fit-content;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg-card) 92%, transparent);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    &:hover {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+    }
+  }
+}
+
+// ── Legend — BOTTOM-LEFT, VERTICAL, single-axis pin (bottom only) ────────────
+.legend {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg-card) 92%, transparent);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+  }
+  .legend-color {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+}

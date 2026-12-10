@@ -1,0 +1,20 @@
+@import './settings-shared';
+
+.sessions-card-content {
+  padding: 24px;
+
+  @media (max-width: 768px) {
+    padding: 16px;
+  }
+}
+
+.current-session-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--tfo-success, #22c55e);
+  background: var(--bg-tertiary);
+}

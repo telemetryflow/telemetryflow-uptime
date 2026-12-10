@@ -1,0 +1,17 @@
+@import '@/styles/tfo-variables.scss';
+@import '@/styles/tfo-table-styles.scss';
+
+.filters-card {
+  .filters-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+}
+
+.provider-cell-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}

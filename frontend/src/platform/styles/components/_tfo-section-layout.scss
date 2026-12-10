@@ -1,0 +1,126 @@
+// ─── Global section content layout (chart & stat grids) ──────────────────────
+// GLOBAL (unscoped, loaded in main.ts). Section components (k8s/infra/agent/etc.)
+// place `.graphs-grid`, `.charts-grid-*`, `.stats-grid` INSIDE a TfoSectionCard
+// body. Those components don't all carry their own <style>, and a page's scoped
+// styles can't reach a child component's inner DOM — so these layout classes
+// MUST be global or the grids collapse to a single stacked column.
+//
+// Single source of truth for the section chart/stat grids. Values mirror the
+// Agent Monitoring reference.
+
+// Two-column chart pair (the standard graphs row) — 2 → 1 on small screens.
+.graphs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  align-items: start;
+
+  & + .graphs-grid {
+    margin-top: 16px;
+  }
+
+  @media (max-width: 1024px) {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+// 2-column
+.charts-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  align-items: start;
+
+  @media (max-width: 1024px) {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+// 3-column — 3 → 2 → 1
+.charts-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  align-items: start;
+
+  @media (max-width: 1280px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+// 4-column stat panels — 4 → 2
+.charts-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+
+  @media (max-width: 768px) {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+}
+
+// Auto-fit chart/card grid (min 280px each).
+.charts-auto-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+// Stat card grids used inside section bodies (k8s OverviewSection etc.).
+.stats-grid,
+.stats-panel-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+
+  @media (max-width: 1024px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (max-width: 560px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+
+  @media (max-width: 1024px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (max-width: 560px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+// ── Right-panel chart grid: merged-odd (TFO STANDARD) ─────────────────────────
+// In a detail/right panel the charts render in a 2-column grid. When the chart
+// COUNT is ODD, the last chart would sit alone in column 1 with an empty column
+// beside it — instead make that lonely last chart span the FULL width (both
+// columns merged into one) so the grid always reads as even. Targets ONLY the
+// odd LAST chart panel, so even counts and non-chart grids stay untouched.
+// GLOBAL/unscoped here on purpose: the charts are slotted into TfoDetailPanel
+// from a parent view (cache/queue panels), so a scoped rule inside the panel
+// component can't reach them. Covers the `.grid--2` utility (cache/queue panels)
+// plus the section chart grids.
+.detail-panel__body {
+  .grid--2,
+  .charts-grid-2,
+  .graphs-grid {
+    & > .tfo-chart-panel:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+}

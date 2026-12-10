@@ -1,0 +1,131 @@
+/* =============================================================================
+   TfoLinkTileCard — clickable feature/navigation tile with accent chip.
+   Loaded via <style scoped src> in TfoLinkTileCard.vue.
+   ============================================================================= */
+
+.tfo-link-tile {
+  --tile-color: var(--primary);
+
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 14px;
+  text-align: left;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--tile-color);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  position: relative;
+  transition:
+    border-color var(--duration-fast, 150ms) ease,
+    transform var(--duration-fast, 150ms) ease,
+    box-shadow var(--duration-fast, 150ms) ease;
+
+  &:hover {
+    border-color: var(--border-hover, var(--tile-color));
+    border-left-color: var(--tile-color);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+
+    .tfo-link-tile__arrow {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+.tfo-link-tile__chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  color: var(--tile-color);
+  background: color-mix(in srgb, var(--tile-color) 14%, transparent);
+}
+
+.tfo-link-tile__content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.tfo-link-tile__title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tfo-link-tile__title {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.tfo-link-tile__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+
+  &.is-success {
+    color: var(--tfo-success, #22c55e);
+    background: color-mix(in srgb, var(--tfo-success, #22c55e) 14%, transparent);
+  }
+  &.is-warning {
+    color: var(--tfo-warning, #f59e0b);
+    background: color-mix(in srgb, var(--tfo-warning, #f59e0b) 14%, transparent);
+  }
+  &.is-info {
+    color: var(--tfo-info, #06b6d4);
+    background: color-mix(in srgb, var(--tfo-info, #06b6d4) 14%, transparent);
+  }
+}
+
+.tfo-link-tile__subtitle {
+  font-size: 0.72rem;
+  color: var(--text-tertiary);
+}
+
+.tfo-link-tile__description {
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.tfo-link-tile__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  font-size: 0.68rem;
+  color: var(--text-tertiary);
+}
+
+.tfo-link-tile__arrow {
+  color: var(--tile-color);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition:
+    opacity var(--duration-fast, 150ms) ease,
+    transform var(--duration-fast, 150ms) ease;
+  flex-shrink: 0;
+  margin-top: 2px;
+}

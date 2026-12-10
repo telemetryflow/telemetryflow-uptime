@@ -1,0 +1,178 @@
+/**
+ * Stat Panel Registry — AWS RDS MySQL (DBM)
+ * 24 stat panel registry definitions (8 overview + 16 CloudWatch metrics)
+ * Allocated ID range: DBM20451–DBM20480
+ */
+
+import type { StatPanelDefinition } from "./types";
+
+export const DBM_AWS_RDS_MYSQL_STAT_PANELS: StatPanelDefinition[] = [
+  {
+    statPanelId: "DBM20451", module: "DBM", title: "Total Instances",
+    icon: "carbon:data-base", color: "primary", unit: "", size: "default", hasTrend: false, hasTimeRange: false,
+    description: "Total registered RDS MySQL/MariaDB instances",
+    dataSource: "dbAwsRdsMysqlStore.overview?.totalInstances",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-top",
+  },
+  {
+    statPanelId: "DBM20452", module: "DBM", title: "Healthy",
+    icon: "carbon:checkmark-filled", color: "success", unit: "", size: "default", hasTrend: false, hasTimeRange: false,
+    description: "Instances with available status",
+    dataSource: "dbAwsRdsMysqlStore.overview?.healthyInstances",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-top",
+  },
+  {
+    statPanelId: "DBM20453", module: "DBM", title: "Warning",
+    icon: "carbon:warning", color: "warning", unit: "", size: "default", hasTrend: false, hasTimeRange: false,
+    description: "Instances in warning state",
+    dataSource: "dbAwsRdsMysqlStore.overview?.warningInstances",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-top",
+  },
+  {
+    statPanelId: "DBM20454", module: "DBM", title: "Critical",
+    icon: "carbon:close-filled", color: "error", unit: "", size: "default", hasTrend: false, hasTimeRange: false,
+    description: "Instances in critical state",
+    dataSource: "dbAwsRdsMysqlStore.overview?.criticalInstances",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-top",
+  },
+  {
+    statPanelId: "DBM20455", module: "DBM", title: "MySQL Instances",
+    icon: "carbon:data-base", color: "info", unit: "", size: "default", hasTrend: false, hasTimeRange: false,
+    description: "Number of MySQL engine instances",
+    dataSource: "dbAwsRdsMysqlStore.overview?.mysqlInstances",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-top",
+  },
+  {
+    statPanelId: "DBM20456", module: "DBM", title: "MariaDB Instances",
+    icon: "carbon:data-base", color: "info", unit: "", size: "default", hasTrend: false, hasTimeRange: false,
+    description: "Number of MariaDB engine instances",
+    dataSource: "dbAwsRdsMysqlStore.overview?.mariadbInstances",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-top",
+  },
+  {
+    statPanelId: "DBM20457", module: "DBM", title: "Read Replicas",
+    icon: "carbon:replicate", color: "info", unit: "", size: "default", hasTrend: false, hasTimeRange: false,
+    description: "Number of read replicas",
+    dataSource: "dbAwsRdsMysqlStore.overview?.replicaInstances",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-top",
+  },
+  {
+    statPanelId: "DBM20458", module: "DBM", title: "Total Storage",
+    icon: "carbon:save", color: "primary", unit: "GB", size: "default", hasTrend: false, hasTimeRange: false,
+    description: "Total allocated storage across all instances",
+    dataSource: "dbAwsRdsMysqlStore.overview?.totalStorage",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-top",
+  },
+  {
+    statPanelId: "DBM20459", module: "DBM", title: "CPU Utilization",
+    icon: "carbon:chip", color: "primary", unit: "%", size: "default", hasTrend: true, hasTimeRange: true,
+    description: "Average CPU utilization percentage (warning >80%, critical >95%)",
+    dataSource: "dbAwsRdsMysqlStore.cpuUtilization",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-middle",
+  },
+  {
+    statPanelId: "DBM20460", module: "DBM", title: "Freeable Memory",
+    icon: "carbon:memory", color: "success", unit: "bytes", size: "default", hasTrend: true, hasTimeRange: true,
+    description: "Available freeable memory in bytes (CloudWatch FreeableMemory)",
+    dataSource: "dbAwsRdsMysqlStore.freeableMemory",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-middle",
+  },
+  {
+    statPanelId: "DBM20461", module: "DBM", title: "Free Storage Space",
+    icon: "carbon:save", color: "success", unit: "bytes", size: "default", hasTrend: true, hasTimeRange: true,
+    description: "Available free storage space in bytes (warning <10GB, critical <5GB)",
+    dataSource: "dbAwsRdsMysqlStore.freeStorageSpace",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-middle",
+  },
+  {
+    statPanelId: "DBM20462", module: "DBM", title: "Network Receive",
+    icon: "carbon:arrow-down", color: "info", unit: "bytes/s", size: "default", hasTrend: true, hasTimeRange: true,
+    description: "Network receive throughput in bytes per second (CloudWatch NetworkReceiveThroughput)",
+    dataSource: "dbAwsRdsMysqlStore.networkReceiveThroughput",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-middle",
+  },
+  {
+    statPanelId: "DBM20463", module: "DBM", title: "Network Transmit",
+    icon: "carbon:arrow-up", color: "info", unit: "bytes/s", size: "default", hasTrend: true, hasTimeRange: true,
+    description: "Network transmit throughput in bytes per second (CloudWatch NetworkTransmitThroughput)",
+    dataSource: "dbAwsRdsMysqlStore.networkTransmitThroughput",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-middle",
+  },
+  {
+    statPanelId: "DBM20464", module: "DBM", title: "Read IOPS",
+    icon: "carbon:read", color: "info", unit: "ops/s", size: "default", hasTrend: true, hasTimeRange: true,
+    description: "Average read I/O operations per second (CloudWatch ReadIOPS)",
+    dataSource: "dbAwsRdsMysqlStore.readIops",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-middle",
+  },
+  {
+    statPanelId: "DBM20465", module: "DBM", title: "Write IOPS",
+    icon: "carbon:write", color: "info", unit: "ops/s", size: "default", hasTrend: true, hasTimeRange: true,
+    description: "Average write I/O operations per second (CloudWatch WriteIOPS)",
+    dataSource: "dbAwsRdsMysqlStore.writeIops",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-middle",
+  },
+  {
+    statPanelId: "DBM20466", module: "DBM", title: "Replica Lag",
+    icon: "carbon:time", color: "warning", unit: "ms", size: "default", hasTrend: true, hasTimeRange: true,
+    description: "Read replica lag in milliseconds (warning >1000ms, critical >5000ms)",
+    dataSource: "dbAwsRdsMysqlStore.replicaLag",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-middle",
+  },
+  {
+    statPanelId: "DBM20467", module: "DBM", title: "Active Connections",
+    icon: "carbon:connect", color: "primary", unit: "", size: "default", hasTrend: true, hasTimeRange: true,
+    description: "Currently active database connections (CloudWatch DatabaseConnections)",
+    dataSource: "dbAwsRdsMysqlStore.activeConnections",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-middle",
+  },
+  {
+    statPanelId: "DBM20468", module: "DBM", title: "Buffer Pool Hit Ratio",
+    icon: "carbon:renew", color: "success", unit: "%", size: "default", hasTrend: true, hasTimeRange: true,
+    description: "InnoDB buffer pool hit ratio percentage (warning <95%, critical <90%)",
+    dataSource: "dbAwsRdsMysqlStore.bufferPoolHitRatio",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-middle",
+  },
+  {
+    statPanelId: "DBM20469", module: "DBM", title: "Binlog Disk Usage",
+    icon: "carbon:document", color: "warning", unit: "bytes", size: "default", hasTrend: true, hasTimeRange: true,
+    description: "Total binary log disk usage in bytes across all instances",
+    dataSource: "dbAwsRdsMysqlStore.binlogDiskUsage",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-bottom",
+  },
+  {
+    statPanelId: "DBM20470", module: "DBM", title: "Slow Queries/min",
+    icon: "carbon:warning", color: "error", unit: "qps", size: "default", hasTrend: true, hasTimeRange: true,
+    description: "Slow queries per minute exceeding long_query_time threshold",
+    dataSource: "dbAwsRdsMysqlStore.slowQueriesPerMin",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-bottom",
+  },
+  {
+    statPanelId: "DBM20471", module: "DBM", title: "EBS Burst Balance",
+    icon: "carbon:flash", color: "warning", unit: "%", size: "default", hasTrend: true, hasTimeRange: true,
+    description: "EBS burst balance percentage (warning <20%, critical <10%)",
+    dataSource: "dbAwsRdsMysqlStore.ebsBurstBalance",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-bottom",
+  },
+  {
+    statPanelId: "DBM20472", module: "DBM", title: "Swap Usage",
+    icon: "carbon:memory", color: "error", unit: "bytes", size: "default", hasTrend: true, hasTimeRange: true,
+    description: "Swap space usage in bytes (non-zero indicates memory pressure)",
+    dataSource: "dbAwsRdsMysqlStore.swapUsage",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-bottom",
+  },
+  {
+    statPanelId: "DBM20473", module: "DBM", title: "Read Latency",
+    icon: "carbon:timer", color: "primary", unit: "s", size: "default", hasTrend: true, hasTimeRange: true,
+    description: "Average read latency per I/O operation in seconds (CloudWatch ReadLatency)",
+    dataSource: "dbAwsRdsMysqlStore.readLatency",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-bottom",
+  },
+  {
+    statPanelId: "DBM20474", module: "DBM", title: "Write Latency",
+    icon: "carbon:timer", color: "primary", unit: "s", size: "default", hasTrend: true, hasTimeRange: true,
+    description: "Average write latency per I/O operation in seconds (CloudWatch WriteLatency)",
+    dataSource: "dbAwsRdsMysqlStore.writeLatency",
+    view: "/db-monitoring/aws-rds-mysql", position: "overview-bottom",
+  },
+];

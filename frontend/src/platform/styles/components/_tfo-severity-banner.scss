@@ -1,0 +1,94 @@
+/* =============================================================================
+   TfoSeverityBanner — alert strip with colored left border + tinted surface.
+   Theme-aware: tints are rgba over --bg-card so both light/dark hold up.
+   Loaded via <style scoped src> in TfoSeverityBanner.vue.
+   ============================================================================= */
+
+.tfo-severity-banner {
+  --severity-color: var(--tfo-info, #06b6d4);
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--severity-color);
+  border-radius: var(--radius-md);
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--severity-color);
+    opacity: 0.07;
+    pointer-events: none;
+  }
+
+  &.is-critical {
+    --severity-color: var(--tfo-error, #ef4444);
+  }
+  &.is-warning {
+    --severity-color: var(--tfo-warning, #f59e0b);
+  }
+  &.is-info {
+    --severity-color: var(--tfo-info, #06b6d4);
+  }
+  &.is-success {
+    --severity-color: var(--tfo-success, #22c55e);
+  }
+}
+
+.tfo-severity-banner__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  color: var(--severity-color);
+  background: color-mix(in srgb, var(--severity-color) 14%, transparent);
+  position: relative;
+}
+
+.tfo-severity-banner__count {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--severity-color);
+  flex-shrink: 0;
+  position: relative;
+}
+
+.tfo-severity-banner__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  position: relative;
+}
+
+.tfo-severity-banner__title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.tfo-severity-banner__description {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tfo-severity-banner__actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  position: relative;
+}

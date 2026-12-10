@@ -1,0 +1,81 @@
+// TfoUsageMeter — usage/breakdown meter list (icon tile + name/type + value/% + bar).
+
+.tfo-usage-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--bg-card);
+
+  html[data-tfo-theme='dark'] & {
+    background: rgba(30, 41, 59, 0.5);
+    border-color: var(--border);
+  }
+}
+
+.tfo-usage-meter__row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tfo-usage-meter__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tfo-usage-meter__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tfo-usage-meter__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.tfo-usage-meter__name {
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tfo-usage-meter__type {
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+}
+
+.tfo-usage-meter__stats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.tfo-usage-meter__value {
+  font-weight: 700;
+  font-size: 0.875rem;
+  color: var(--text-primary);
+}
+
+.tfo-usage-meter__percentage {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 768px) {
+  .tfo-usage-meter__header { gap: 8px; }
+  .tfo-usage-meter__icon { width: 32px; height: 32px; }
+}

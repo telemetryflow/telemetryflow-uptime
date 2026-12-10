@@ -1,0 +1,38 @@
+/* =============================================================================
+   TfoIcon — global reusable icon styles.
+   Loaded via <style scoped src="..."> in TfoIcon.vue.
+   ============================================================================= */
+
+/* Iconify baseline — inline alignment so icons sit correctly next to text.
+   Works for both <Icon> (span wrapper) and raw <svg> output. */
+.iconify {
+  display: inline-flex;
+  vertical-align: -0.125em;
+  line-height: 1;
+}
+
+/* When used inside a flex container, prevent icon from stretching */
+.iconify svg {
+  display: block;
+}
+
+/* TfoIcon wrapper — sizes the inline SVG (brand bundle) or Iconify fallback. */
+.tfo-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  vertical-align: -0.125em;
+  line-height: 0;
+}
+
+.tfo-icon__svg {
+  display: inline-flex;
+  width: 100%;
+  height: 100%;
+}
+
+.tfo-icon :deep(svg) {
+  width: 100%;
+  height: 100%;
+}

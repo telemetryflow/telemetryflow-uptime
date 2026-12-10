@@ -1,0 +1,129 @@
+// =============================================================================
+// TFO Code Viewer — global design for Naive NCode / pre-code blocks.
+//
+// Standard: every rendered code block (SQL viewers, execution plans, expand
+// rows) shares THE SAME look as the TfoQueryViewer platform component:
+//   - theme-aware viewer surface tokens (--qv-*) — dark navy / light paper
+//   - bordered rounded frame, 11px monospace, LEFT aligned
+//   - sticky line-number gutter when Naive renders one
+//   - word-wrap at the box width (word-wrap mode) or horizontal scroll
+// Naive NCode wraps its highlighter output in `pre.__code__`.
+// Token values mirror _tfo-query-viewer-theme.scss — keep them in sync.
+// =============================================================================
+
+// Viewer-surface tokens — GLOBAL (root) so every consumer (.n-code, bare
+// pre blocks, DescBox) resolves them. Previously they lived only on .n-code:
+// any other rule using var(--qv-bg) fell to its dark fallback and painted a
+// near-black box in BOTH themes.
+:root {
+  --qv-bg: #16223a;
+  --qv-gutter-bg: #131c30;
+  --qv-gutter-fg: #64748b;
+  --qv-code-fg: #e2e8f0;
+  --qv-kw: #5eead4;
+  --qv-str: #a5f3a5;
+  --qv-num: #fbbf24;
+  --qv-com: #7c8aa5;
+}
+
+[data-tfo-theme='light'] {
+  --qv-bg: #f7f9fc;
+  --qv-gutter-bg: #eef2f7;
+  --qv-gutter-fg: #94a3b8;
+  --qv-code-fg: #1e293b;
+  --qv-kw: #0f766e;
+  --qv-str: #15803d;
+  --qv-num: #b45309;
+  --qv-com: #94a3b8;
+}
+
+.n-code {
+  display: block;
+  background: var(--qv-bg) !important;
+  border: 1px solid var(--border-subtle, rgba(51, 65, 85, 0.6));
+  border-radius: 8px;
+  margin: 0;
+  overflow: hidden;
+  font-family: "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas,
+    "Courier New", monospace;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+// The highlighted code body — the TfoQueryViewer surface + metrics.
+.n-code pre.__code__,
+.n-code code.__code__,
+.n-code pre {
+  margin: 0;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: left;
+  color: var(--qv-code-fg);
+  background: transparent;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+  display: block;
+  max-width: 100%;
+  max-height: 420px;
+  overflow-y: auto;
+
+  &::-webkit-scrollbar { width: 10px; height: 10px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.3);
+    border-radius: 5px;
+    &:hover { background: rgba(148, 163, 184, 0.5); }
+  }
+}
+
+// word-wrap variant (NCode wordWrap prop) — wrap at the box width
+.n-code.n-code--word-wrap pre.__code__,
+.n-code.n-code--word-wrap code.__code__,
+.n-code.n-code--word-wrap pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+// Naive line-number gutter — sticky left, opaque, TfoQueryViewer look
+.n-code--show-line-numbers {
+  .n-code__line-numbers {
+    border-right: 1px solid var(--border-subtle, rgba(128, 140, 170, 0.35));
+    color: var(--qv-gutter-fg);
+    background: var(--qv-gutter-bg);
+    font-family: inherit;
+    font-size: 11px;
+    line-height: 16px;
+    padding: 10px 0 10px 12px;
+    text-align: right;
+    user-select: none;
+  }
+}
+
+// Bare <pre><code> blocks outside NCode (highlighted JSON viewers, snippets)
+// — same surface tokens so every code surface in the app matches.
+// Bare highlighted <pre> viewers — the dark viewer surface tokens.
+pre.json-highlight {
+  background: var(--qv-bg, #16223a);
+  border: 1px solid var(--border-subtle, rgba(51, 65, 85, 0.6));
+  border-radius: 8px;
+  color: var(--qv-code-fg, #e2e8f0);
+  font-family: "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas,
+    "Courier New", monospace;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: left;
+}
+
+// TfoDescBox's <pre>: the BOX owns the surface (theme-aware --bg-tertiary +
+// --text-primary). Never paint a second dark viewer background inside it —
+// that produced the black box in light mode.
+.tfo-desc-box pre {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: inherit;
+}

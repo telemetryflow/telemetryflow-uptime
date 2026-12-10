@@ -1,0 +1,20 @@
+// ReportPreview is embedded in TWO contexts: the Reports page "Preview" tab and
+// the Report Schedule "Run Now / Preview" modal. Its root `.reports-page` layout
+// (flex column + gap) must NOT depend on the parent page's scoped styles, or the
+// cards stack flush and read as overlapping inside the schedule modal. This
+// scoped stylesheet makes the component self-contained so the spacing holds
+// wherever it renders.
+.reports-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  // Inside a section card the small stat-cards row (`.grid--stats`) is followed
+  // by the section's datatable wrapper (`.grid`). Both are plain grids with only
+  // INTERNAL gap, so as siblings they sit flush (0px) and the stat cards read as
+  // overlapping the datatable. Add vertical rhythm between consecutive grids so
+  // the Card Stat Panel (small) is clearly separated from the datatable below.
+  :deep(.grid + .grid) {
+    margin-top: 16px;
+  }
+}

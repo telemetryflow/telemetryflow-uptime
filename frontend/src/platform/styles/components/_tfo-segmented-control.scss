@@ -1,0 +1,72 @@
+// TfoSegmentedControl — pill segmented switch (icon + label).
+// Theme-aware: muted track, active segment lifts on a --primary fill.
+
+.tfo-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+.tfo-segmented .tfo-segmented__seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &:hover:not(.is-active) {
+    color: var(--text-primary);
+    background: var(--bg-hover, rgba(148, 163, 184, 0.12));
+  }
+
+  &.is-active {
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  }
+}
+
+// Icon + label always follow the segment's own text color — override any
+// ancestor rule (e.g. `.tfo-card__head .iconify { color: var(--primary) }`)
+// that would otherwise paint the icons green and clash with the active fill.
+// The inner Iconify/brand-SVG node needs :deep() since it lives inside TfoIcon.
+.tfo-segmented .tfo-segmented__seg .tfo-segmented__label,
+.tfo-segmented .tfo-segmented__seg :deep(.tfo-icon),
+.tfo-segmented .tfo-segmented__seg :deep(.iconify),
+.tfo-segmented .tfo-segmented__seg :deep(.tfo-icon__svg) {
+  color: inherit;
+}
+
+.tfo-segmented .tfo-segmented__icon {
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+.tfo-segmented--small {
+  padding: 2px;
+
+  .tfo-segmented__seg {
+    padding: 4px 9px;
+    font-size: 0.72rem;
+    gap: 5px;
+  }
+
+  .tfo-segmented__icon {
+    font-size: 0.85rem;
+  }
+}

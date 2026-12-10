@@ -1,0 +1,50 @@
+@use "@/styles/section-styles.scss" as *;
+
+.text-center { text-align: center; }
+.py-16 { padding-top: 4rem; padding-bottom: 4rem; }
+
+.fleet-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  @media (min-width: 641px) and (max-width: 1024px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.instance-card {
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.instance-card:hover {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+.instance-name {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.instance-stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.instance-stat-label {
+  font-size: 10px;
+  color: #8a8a8a;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.instance-stat-value {
+  font-size: 13px;
+  font-weight: 500;
+}

@@ -1,0 +1,87 @@
+/* =============================================================================
+   Network Inventory — Add/Edit Device wizard. View-specific layout only
+   (the step indicator is the reusable TfoStepper; see _tfo-stepper.scss).
+   Loaded via <style scoped src="..."> in views/network/inventory/add.vue —
+   no styles in the SFC.
+   ============================================================================= */
+
+.net-add {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  // ── Reachability test row ────────────────────────────────────────────────
+  &__test {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+
+  &__test-result {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+
+    &.is-ok {
+      color: var(--tfo-success);
+      background: var(--tfo-success-bg);
+    }
+
+    &.is-fail {
+      color: var(--tfo-error);
+      background: var(--tfo-error-bg);
+    }
+  }
+
+  // ── Tags editor ──────────────────────────────────────────────────────────
+  &__tags {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  &__tag-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+
+    :deep(.tfo-text-input) {
+      flex: 1;
+    }
+  }
+
+  &__tag-sep {
+    color: var(--text-tertiary);
+    font-weight: 600;
+  }
+
+  // ── Footer navigation ────────────────────────────────────────────────────
+  &__footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  &__footer-next {
+    display: flex;
+    gap: 8px;
+  }
+}
+
+.is-spinning {
+  animation: net-add-spin 0.9s linear infinite;
+}
+
+@keyframes net-add-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}

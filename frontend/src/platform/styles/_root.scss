@@ -1,0 +1,177 @@
+// =============================================================================
+// TFO Root — CSS custom properties bound to [data-tfo-theme] on <html>.
+// Acts as the runtime-themeable layer used by Tailwind utilities, custom
+// components, and Bootstrap overrides.
+// =============================================================================
+
+@use 'tokens' as *;
+
+:root {
+  // Brand
+  --tfo-primary: #{$tfo-primary};
+  --tfo-primary-hover: #{$tfo-primary-hover};
+  --tfo-primary-btn: #{$tfo-primary-btn};
+  --tfo-secondary: #{$tfo-secondary};
+  --tfo-accent: #{$tfo-accent};
+  --tfo-brand-gradient: #{$tfo-brand-gradient};
+  --tfo-glow-primary: 0 4px 14px rgba(20, 184, 166, 0.45);
+
+  // Semantic
+  --tfo-success: #{$tfo-success};
+  --tfo-warning: #{$tfo-warning};
+  --tfo-error: #{$tfo-error};
+  --tfo-info: #{$tfo-info};
+  --tfo-default: #{$tfo-default};
+  --tfo-maintenance: #{$tfo-maintenance};
+
+  // Status background tints (rgba derived)
+  --tfo-success-bg: rgba(34, 197, 94, 0.12);
+  --tfo-success-bd: rgba(34, 197, 94, 0.25);
+  --tfo-warning-bg: rgba(245, 158, 11, 0.12);
+  --tfo-warning-bd: rgba(245, 158, 11, 0.25);
+  --tfo-error-bg: rgba(239, 68, 68, 0.12);
+  --tfo-error-bd: rgba(239, 68, 68, 0.25);
+  --tfo-info-bg: rgba(6, 182, 212, 0.12);
+  --tfo-info-bd: rgba(6, 182, 212, 0.25);
+  --tfo-default-bg: rgba(107, 114, 128, 0.12);
+  --tfo-default-bd: rgba(107, 114, 128, 0.25);
+
+  // Data-viz palette (domain-semantic, theme-independent)
+  --tfo-viz-server: #3b82f6;
+  --tfo-viz-gateway: #f97316;
+  --tfo-viz-router: #f59e0b;
+  --tfo-viz-switch: #22c55e;
+  --tfo-viz-firewall: #ef4444;
+  --tfo-viz-lb: #8b5cf6;
+  --tfo-viz-database: #06b6d4;
+  --tfo-viz-cache: #14b8a6;
+  --tfo-viz-cdn: #ec4899;
+  --tfo-viz-dns: #646cff;
+  --tfo-viz-queue: #8b5cf6;
+
+  // Radius
+  --tfo-radius-sm: #{$tfo-radius-sm};
+  --tfo-radius-md: #{$tfo-radius-md};
+  --tfo-radius-lg: #{$tfo-radius-lg};
+  --tfo-radius-xl: #{$tfo-radius-xl};
+
+  // Spacing scale
+  --tfo-s-1: 4px;
+  --tfo-s-2: 8px;
+  --tfo-s-3: 12px;
+  --tfo-s-4: 16px;
+  --tfo-s-5: 20px;
+  --tfo-s-6: 24px;
+  --tfo-s-8: 32px;
+  --tfo-s-10: 40px;
+
+  // Layout dimensions
+  --tfo-sidebar-w: #{$tfo-sidebar-w};
+  --tfo-sidebar-w-collapsed: #{$tfo-sidebar-w-collapsed};
+  --tfo-topbar-h: #{$tfo-topbar-h};
+  --tfo-content-pad: #{$tfo-content-pad};
+  // Right panel width: responsive to the main window. Floor stays at the legacy
+  // standard ($tfo-detail-min-w = 1028px) so smaller screens are unchanged; it
+  // grows to 80% of the viewport (e.g. 1536px at a 1920px main window) and is
+  // capped at 1600px so an ultrawide screen is not swallowed. Mobile overrides
+  // this to 100vw below. `.detail-panel`/drawers also carry `max-width: 100vw`.
+  --tfo-detail-min-w: clamp(#{$tfo-detail-min-w}, 80vw, 1600px);
+  --tfo-facet-w: #{$tfo-facet-w};
+
+  // Z-index scale
+  --tfo-z-sidebar: 100;
+  --tfo-z-topbar: 110;
+  --tfo-z-dropdown: 1000;
+  --tfo-z-sticky: 1020;
+  --tfo-z-detail: 1040;
+  --tfo-z-modal-bg: 1050;
+  --tfo-z-modal: 1060;
+  --tfo-z-cmd: 1070;
+  --tfo-z-tooltip: 1080;
+
+  // Typography
+  --tfo-font-body: #{$tfo-font-body};
+  --tfo-font-display: #{$tfo-font-display};
+  --tfo-font-content: #{$tfo-font-content};
+  --tfo-font-brand: #{$tfo-font-brand};
+  --tfo-font-title: #{$tfo-font-title};
+  --tfo-font-mono: #{$tfo-font-mono};
+
+  // Motion
+  --tfo-t-fast: #{$tfo-t-fast};
+  --tfo-t-normal: #{$tfo-t-normal};
+  --tfo-t-slow: #{$tfo-t-slow};
+
+  // Alias tokens (short names used widely in components)
+  --primary: var(--tfo-primary);
+  --primary-hover: var(--tfo-primary-hover);
+  --secondary: var(--tfo-secondary);
+  --radius-sm: var(--tfo-radius-sm);
+  --radius-md: var(--tfo-radius-md);
+  --radius-lg: var(--tfo-radius-lg);
+  --radius-xl: var(--tfo-radius-xl);
+  --font-body: var(--tfo-font-body);
+  --font-display: var(--tfo-font-display);
+  --font-content: var(--tfo-font-content);
+  --font-brand: var(--tfo-font-brand);
+  --font-title: var(--tfo-font-title);
+  --font-mono: var(--tfo-font-mono);
+  --sidebar-w: var(--tfo-sidebar-w);
+  --sidebar-w-collapsed: var(--tfo-sidebar-w-collapsed);
+  --topbar-h: var(--tfo-topbar-h);
+  --content-pad: var(--tfo-content-pad);
+  --detail-min-w: var(--tfo-detail-min-w);
+}
+
+// Dark theme (DEFAULT for the platform)
+:root,
+[data-tfo-theme='dark'] {
+  --bg-primary: #{$tfo-dark-bg-primary};
+  --bg-secondary: #{$tfo-dark-bg-secondary};
+  --bg-card: #{$tfo-dark-bg-card};
+  --bg-section: rgba(30, 41, 59, 0.45);
+  --bg-section-head: rgba(30, 41, 59, 0.65);
+  --bg-tertiary: #{$tfo-dark-bg-tertiary};
+  --bg-input: #{$tfo-dark-bg-input};
+  --bg-table-label: rgba(51, 65, 85, 0.5);
+  --bg-table-head: rgba(51, 65, 85, 0.6);
+  --text-primary: #{$tfo-dark-text-primary};
+  --text-secondary: #{$tfo-dark-text-secondary};
+  --text-tertiary: #{$tfo-dark-text-tertiary};
+  --border: #{$tfo-dark-border};
+  --border-subtle: rgba(51, 65, 85, 0.6);
+  --border-hover: #{$tfo-dark-border-hover};
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.5);
+  --shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.6);
+  --scrollbar-track: #1e293b;
+  --scrollbar-thumb: #475569;
+  color-scheme: dark;
+}
+
+// Light theme
+[data-tfo-theme='light'] {
+  --bg-primary: #{$tfo-light-bg-primary};
+  --bg-secondary: #{$tfo-light-bg-secondary};
+  --bg-card: #{$tfo-light-bg-card};
+  --bg-section: #e6ebf2;
+  --bg-section-head: #eef2f7;
+  --bg-tertiary: #{$tfo-light-bg-tertiary};
+  --bg-input: #{$tfo-light-bg-input};
+  --bg-table-label: #e8edf3;
+  --bg-table-head: #eef2f7;
+  --text-primary: #{$tfo-light-text-primary};
+  --text-secondary: #{$tfo-light-text-secondary};
+  --text-tertiary: #{$tfo-light-text-tertiary};
+  --border: #{$tfo-light-border};
+  --border-subtle: rgba(203, 213, 225, 0.6);
+  --border-hover: #{$tfo-light-border-hover};
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+  --shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.12);
+  --scrollbar-track: #f1f5f9;
+  --scrollbar-thumb: #cbd5e1;
+  color-scheme: light;
+}

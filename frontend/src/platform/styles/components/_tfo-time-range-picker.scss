@@ -1,0 +1,27 @@
+/* =============================================================================
+   TfoTimeRangePicker — embedded absolute-range form. The base `.tfo-menu__label`
+   and `.tfo-btn` styles are global; this file scopes the wrapper layout and
+   label/input rows.
+   Loaded via <style scoped src="..."> in TfoTimeRangePicker.vue.
+   ============================================================================= */
+
+.tfo-trp {
+  padding: 6px 12px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tfo-trp__row label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.74rem;
+  color: var(--text-tertiary);
+  font-weight: 600;
+}
+
+.tfo-trp__row input {
+  height: 32px;
+  font-size: 0.78rem;
+}

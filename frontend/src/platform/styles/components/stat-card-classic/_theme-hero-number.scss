@@ -1,0 +1,11 @@
+/* Theme: HERO NUMBER — oversized value; the tone lives in the chrome. A subtle
+   left accent rail anchors the card so it never reads flat (plain, no graph). */
+.tfo-stat-classic.is-theme-hero-number {
+  &::before {
+    content: ""; position: absolute; inset: 0 auto 0 0; width: 3px;
+    background: var(--c); opacity: 0.7; z-index: 2;
+  }
+  .tfo-stat-classic__label { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.68rem; color: var(--text-tertiary); }
+  .tfo-stat-classic__value { font-size: 2.4rem; letter-spacing: -0.02em; }
+  &.is-small .tfo-stat-classic__value { font-size: 1.8rem; }
+}

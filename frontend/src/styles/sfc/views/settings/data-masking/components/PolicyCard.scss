@@ -1,0 +1,9 @@
+// PolicyCard now composes TfoDataGridCard; only the disabled dimming wrapper
+// and the tag-row spacer (pushes the toggle switch to the right) remain.
+.policy-card-wrap--disabled {
+  opacity: 0.6;
+}
+
+.tag-spacer {
+  flex: 1;
+}

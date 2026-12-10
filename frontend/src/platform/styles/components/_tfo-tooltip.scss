@@ -1,0 +1,65 @@
+// TfoTooltip — standard TFO floating tooltip surface.
+// Teleported to <body>, so this must not be nested under a page selector.
+.tfo-tooltip {
+  position: fixed;
+  z-index: 4000;
+  pointer-events: none;
+  min-width: 200px;
+  max-width: 320px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--tfo-surface-overlay, rgba(15, 23, 42, 0.96));
+  border: 1px solid var(--tfo-border, rgba(148, 163, 184, 0.28));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  color: var(--tfo-text-primary, #f1f5f9);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.tfo-tooltip-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 2px;
+}
+
+.tfo-tooltip-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.tfo-tooltip-title {
+  font-weight: 700;
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.tfo-tooltip-sub {
+  color: var(--tfo-text-tertiary, #94a3b8);
+  margin-bottom: 8px;
+  font-size: 11px;
+}
+
+.tfo-tooltip-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tfo-tooltip-label {
+  color: var(--tfo-text-secondary, #cbd5e1);
+  padding: 2px 0;
+  white-space: nowrap;
+}
+
+.tfo-tooltip-value {
+  text-align: right;
+  font-family: var(--tfo-font-mono, monospace);
+  font-weight: 600;
+  padding: 2px 0 2px 14px;
+  // Long values (uids, composite ids) must wrap inside the capped box instead
+  // of forcing it wider / off-screen.
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}

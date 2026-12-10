@@ -1,0 +1,83 @@
+# compiled output
+/dist
+**/dist
+/node_modules
+**/node_modules
+**/**/node_modules
+.nuxt
+.output
+packages/*/dist
+packages/*/node_modules
+packages/*/node_modules
+standardization/*/node_modules
+.turbo
+
+# Logs — runtime output only. Anchored so source module dirs named "logs"
+# (backend/src/modules/telemetry/logs, frontend/src/views/telemetry/logs, etc.)
+# stay committable; stray *.log files are still ignored everywhere.
+/logs/
+backend/logs/
+frontend/logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# OS
+.DS_Store
+
+# Tests
+/coverage
+backend/coverage
+frontend/coverage
+/.nyc_output
+
+# IDEs and editors
+/.idea
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# IDE - VSCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# Environment
+.env
+.env-*
+.env.*
+!.env.example
+!.env.example-*
+
+# Temp
+temp/
+tmp/
+.restructure-env.sh
+
+# Build artifacts
+/build/
+*.tsbuildinfo
+
+# Package manager
+.pnpm-store
+.yarn
+.npm
+.example
+
+.kiro
+.claude
+.DS_Store
+.DS_Store/**
+*/.DS_Store
+**/.DS_Store
+
+graphify-out/**
+backend/storage/alert-snapshots/**

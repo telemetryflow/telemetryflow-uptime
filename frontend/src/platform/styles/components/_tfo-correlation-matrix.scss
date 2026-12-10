@@ -1,0 +1,127 @@
+/**
+ * TfoCorrelationMatrix — cross-signal Pearson correlation heatmap.
+ * Theme-neutral (slate rgba) so it reads in both light and dark. Cell fill
+ * colours are applied inline (dynamic per correlation value).
+ */
+
+.tfo-corr-matrix {
+  width: 100%;
+  overflow-x: auto;
+  padding: 4px 2px 8px;
+}
+
+.tfo-corr-matrix__grid {
+  display: grid;
+  gap: 3px;
+  min-width: max-content;
+}
+
+.tfo-corr-matrix__corner {
+  min-width: 128px;
+}
+
+.tfo-corr-matrix__colhead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 2px 4px;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.15;
+  color: rgba(148, 163, 184, 0.95);
+  overflow: hidden;
+}
+
+.tfo-corr-matrix__rowhead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 128px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tfo-corr-matrix__dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.tfo-corr-matrix__cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  min-width: 46px;
+  min-height: 38px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.tfo-corr-matrix__cell--muted {
+  color: rgba(148, 163, 184, 0.75);
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.tfo-corr-matrix__cell--diagonal {
+  font-weight: 800;
+  box-shadow: inset 0 0 0 2px rgba(148, 163, 184, 0.35);
+}
+
+.tfo-corr-matrix__cell--clickable {
+  cursor: pointer;
+}
+
+.tfo-corr-matrix__cell--clickable:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.25);
+}
+
+.tfo-corr-matrix__cell--primary {
+  outline: 2px solid #6366f1;
+  outline-offset: -2px;
+}
+
+.tfo-corr-matrix__legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: rgba(148, 163, 184, 0.9);
+}
+
+.tfo-corr-matrix__legend-bar {
+  width: 160px;
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(
+    90deg,
+    #2563eb 0%,
+    #93c5fd 35%,
+    #e2e8f0 50%,
+    #fca5a5 65%,
+    #dc2626 100%
+  );
+}
+
+.tfo-corr-matrix__legend-ends {
+  display: flex;
+  justify-content: space-between;
+  width: 160px;
+  font-variant-numeric: tabular-nums;
+}

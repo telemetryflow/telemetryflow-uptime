@@ -1,0 +1,102 @@
+import type { GraphDefinition } from '../types';
+
+export const DBM_COCKROACHDB_INSTANCE_SQL_METRICS_GRAPHS: GraphDefinition[] = [
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Instance Detail — SQL Metrics Tab (DBM10801–DBM10808)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  {
+    graphId: 'DBM10801',
+    module: 'DBM',
+    title: 'Instance SQL Query Rate',
+    component: 'RegistryGraphPanel',
+    chartType: 'timeseries',
+    signalType: 'metrics',
+    unit: 'queries/s',
+    description: 'Per-instance SQL query rate and cumulative query count',
+    dataSource: 'db_cockroachdb_metrics',
+    view: 'db-monitoring/cockroachdb/InstanceDetailView.vue',
+    position: 'crdb-instance-qps',
+    defaultQueries: [
+      { dialect: 'tfql', expression: 'db.cockroachdb.sql.queries.rate', legend: 'Queries/s' },
+      { dialect: 'tfql', expression: 'db.cockroachdb.sql.queries.total', legend: 'Total Queries' },
+    ],
+    toggleable: false,
+  },
+  {
+    graphId: 'DBM10802',
+    module: 'DBM',
+    title: 'Instance Connections',
+    component: 'RegistryGraphPanel',
+    chartType: 'timeseries',
+    signalType: 'metrics',
+    unit: 'connections',
+    description: 'Per-instance total, active and idle SQL connections',
+    dataSource: 'db_cockroachdb_metrics',
+    view: 'db-monitoring/cockroachdb/InstanceDetailView.vue',
+    position: 'crdb-instance-connections',
+    defaultQueries: [
+      { dialect: 'tfql', expression: 'db.cockroachdb.sql.connections', legend: 'Total' },
+      { dialect: 'tfql', expression: 'db.cockroachdb.sql.connections.active', legend: 'Active' },
+      { dialect: 'tfql', expression: 'db.cockroachdb.sql.connections.idle', legend: 'Idle' },
+    ],
+    toggleable: false,
+  },
+  {
+    graphId: 'DBM10803',
+    module: 'DBM',
+    title: 'Instance Transaction Throughput',
+    component: 'RegistryGraphPanel',
+    chartType: 'timeseries',
+    signalType: 'metrics',
+    unit: 'txn/s',
+    description: 'Per-instance commit rate, rollback rate and restart count',
+    dataSource: 'db_cockroachdb_metrics',
+    view: 'db-monitoring/cockroachdb/InstanceDetailView.vue',
+    position: 'crdb-instance-txn-throughput',
+    defaultQueries: [
+      { dialect: 'tfql', expression: 'db.cockroachdb.sql.txn.commit_rate', legend: 'Commits/s' },
+      { dialect: 'tfql', expression: 'db.cockroachdb.sql.txn.rollback_rate', legend: 'Rollbacks/s' },
+      { dialect: 'tfql', expression: 'db.cockroachdb.sql.txn.restarts', legend: 'Restarts' },
+    ],
+    toggleable: false,
+  },
+  {
+    graphId: 'DBM10804',
+    module: 'DBM',
+    title: 'Instance Node Metrics',
+    component: 'RegistryGraphPanel',
+    chartType: 'timeseries',
+    signalType: 'metrics',
+    unit: 'short',
+    description: 'Per-instance node liveness, ranges, leaseholders and replicas',
+    dataSource: 'db_cockroachdb_metrics',
+    view: 'db-monitoring/cockroachdb/InstanceDetailView.vue',
+    position: 'crdb-instance-node-metrics',
+    defaultQueries: [
+      { dialect: 'tfql', expression: 'db.cockroachdb.node.is_live', legend: 'Is Live' },
+      { dialect: 'tfql', expression: 'db.cockroachdb.node.total_ranges', legend: 'Ranges' },
+      { dialect: 'tfql', expression: 'db.cockroachdb.node.leaseholders', legend: 'Leaseholders' },
+      { dialect: 'tfql', expression: 'db.cockroachdb.node.replicas', legend: 'Replicas' },
+    ],
+    toggleable: false,
+  },
+  {
+    graphId: 'DBM10805',
+    module: 'DBM',
+    title: 'Instance Live Bytes',
+    component: 'RegistryGraphPanel',
+    chartType: 'timeseries',
+    signalType: 'metrics',
+    unit: 'bytes',
+    description: 'Per-instance live data bytes over time',
+    dataSource: 'db_cockroachdb_metrics',
+    view: 'db-monitoring/cockroachdb/InstanceDetailView.vue',
+    position: 'crdb-instance-live-bytes',
+    defaultQueries: [
+      { dialect: 'tfql', expression: 'db.cockroachdb.node.live_bytes', legend: 'Live Bytes' },
+    ],
+    toggleable: false,
+  },
+
+];

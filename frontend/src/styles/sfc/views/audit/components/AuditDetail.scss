@@ -1,0 +1,76 @@
+.drawer-stats-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
+.status-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  // Fixed 47px height so every detail-panel status banner renders identically.
+  height: 47px;
+  min-height: 47px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  margin-bottom: 20px;
+  border: 1px solid;
+
+  :deep(svg) { font-size: 18px; }
+}
+
+.detail-content { margin-top: 4px; }
+
+.detail-section {
+  margin-top: 24px;
+  &:first-child { margin-top: 0; }
+}
+
+// Volume Trend sits right under the status banner (which already carries a
+// margin-bottom), so drop the double spacing.
+.volume-trend-section {
+  margin-top: 0;
+
+  :deep(.tfo-card) {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+}
+
+.message-box {
+  background: #f1f5f9;
+  border: 1px solid var(--k8s-border-color);
+  border-radius: 6px;
+  padding: 10px 12px;
+
+  [data-tfo-theme="dark"] & { background: #1e293b; }
+
+  &.error {
+    background: rgba(239, 68, 68, 0.05);
+    border-color: rgba(239, 68, 68, 0.2);
+
+    [data-tfo-theme="dark"] & { background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.3); }
+  }
+
+  code {
+    font-family: "SF Mono", Monaco, "Courier New", monospace;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: #334155;
+    word-break: break-word;
+    white-space: pre-wrap;
+    display: block;
+
+    [data-tfo-theme="dark"] & { color: #e2e8f0; }
+  }
+}

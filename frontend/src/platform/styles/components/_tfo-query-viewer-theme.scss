@@ -1,0 +1,20 @@
+/* =============================================================================
+   TfoQueryViewer THEME (GLOBAL, non-scoped) — syntax-highlight palette +
+   theme variable overrides for the line-numbered query viewer.
+
+   These rules MUST live outside Vue scoped CSS: the .tfo-qv-* spans are
+   injected via v-html, so they carry NO scope attribute and scoped selectors
+   never match them. The [data-tfo-theme] overrides target the component root
+   (which does carry the class) — kept here so ALL theme concerns stay in one
+   file. Loaded as a plain <style src> from TfoQueryViewer.vue.
+   ============================================================================= */
+
+// --qv-* viewer tokens now live globally in _tfo-code.scss (:root with
+// [data-tfo-theme='light'] overrides) — kept in sync there. This file only
+// owns the query-viewer syntax palette consumers below.
+
+/* SQL syntax palette — v-html spans resolve the theme vars at runtime. */
+.tfo-qv-kw  { color: var(--qv-kw); font-weight: 600; }
+.tfo-qv-str { color: var(--qv-str); }
+.tfo-qv-num { color: var(--qv-num); }
+.tfo-qv-com { color: var(--qv-com); font-style: italic; }

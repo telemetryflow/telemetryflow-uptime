@@ -1,0 +1,133 @@
+// TfoSectionCard — collapsible section card head (node-graph-card style).
+// Consumed via `<style scoped src>` on TfoSectionCard.vue.
+
+.tfo-section-card__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  min-width: 0;
+}
+
+.tfo-section-card__icon {
+  color: var(--primary);
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+// Colorful gradient icon tile (notifications-style). White icon on a rounded
+// gradient square. Enabled only when the caller sets `accent`.
+.tfo-section-card__icon-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+
+  // Monochrome carbon icons inherit white via currentColor (good contrast on the
+  // coloured tile). Do NOT force-fill the bundled brand SVGs (.tfo-icon__svg):
+  // they carry their own designed fills, and pinning them to white made them
+  // render as invisible white blobs on the tile. Leave brand glyphs as-authored.
+  .iconify,
+  .tfo-icon {
+    color: #fff;
+  }
+
+  &.is-accent-primary,
+  &.is-accent-teal {
+    background: linear-gradient(135deg, #0d9488, #14b8a6);
+  }
+  &.is-accent-info {
+    background: linear-gradient(135deg, #3b82f6, #60a5fa);
+  }
+  &.is-accent-purple {
+    background: linear-gradient(135deg, #7c3aed, #a78bfa);
+  }
+  &.is-accent-pink {
+    background: linear-gradient(135deg, #db2777, #f472b6);
+  }
+  &.is-accent-success {
+    background: linear-gradient(135deg, #16a34a, #22c55e);
+  }
+  &.is-accent-warning {
+    background: linear-gradient(135deg, #d97706, #f59e0b);
+  }
+  &.is-accent-error {
+    background: linear-gradient(135deg, #dc2626, #ef4444);
+  }
+  &.is-accent-cyan {
+    background: linear-gradient(135deg, #0891b2, #22d3ee);
+  }
+}
+
+// Title + subtitle stack (used when `subtitle` prop is set)
+.tfo-section-card__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.tfo-section-card__subtitle {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tfo-section-card__chevron {
+  color: var(--text-tertiary);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.tfo-section-card__caption {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// Section body — stack every direct child with a consistent gap so grids
+// (.stats-grid / .usage-cards-grid), subtitles, and nested .tfo-card panels
+// (TfoChartPanel / TfoDataTable) never sit flush or overlap. Single source of
+// truth for intra-section spacing across ALL section cards.
+.tfo-section-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  // Kill legacy per-child bottom margins that now double up with the flex gap.
+  > .usage-cards-grid,
+  > .stats-grid,
+  > .section-subtitle {
+    margin-bottom: 0;
+  }
+
+  // A subtitle followed by its grid should hug the grid (tighter than the
+  // 16px block gap) — pull the next sibling up so the label groups with it.
+  > .section-subtitle + .stats-grid,
+  > .section-subtitle + .usage-cards-grid {
+    margin-top: -6px;
+  }
+}
+
+// Section subtitle — a small uppercase label that groups a stat grid inside a
+// section body. Styled globally so it reads as a caption, not body text.
+.tfo-section-card__body .section-subtitle {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-tertiary);
+}

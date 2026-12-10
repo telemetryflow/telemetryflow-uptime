@@ -1,0 +1,48 @@
+// =============================================================================
+// Color Theme: GITHUB DARK / GITHUB LIGHT  (palette = "github")
+// -----------------------------------------------------------------------------
+// GitHub's primer design system surfaces. Dark = #0d1117 canvas / #161b22
+// panels. Light = #ffffff canvas / #f6f8fa subtle. Brand teal accent kept.
+// =============================================================================
+
+[data-tfo-palette='github'][data-tfo-theme='dark'] {
+  --bg-primary: #0d1117;
+  --bg-secondary: #161b22;
+  --bg-card: #161b22;
+  --bg-section: #161b22;
+  --bg-section-head: #21262d;
+  --bg-tertiary: #21262d;
+  --bg-input: #0d1117;
+  --bg-table-label: #21262d;
+  --bg-table-head: #1c2129;
+  --text-primary: #c9d1d9;
+  --text-secondary: #8b949e;
+  --text-tertiary: #6e7681;
+  --border: #30363d;
+  --border-subtle: #21262d;
+  --border-hover: #484f58;
+  --scrollbar-track: #0d1117;
+  --scrollbar-thumb: #30363d;
+  color-scheme: dark;
+}
+
+[data-tfo-palette='github'][data-tfo-theme='light'] {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f6f8fa;
+  --bg-card: #ffffff;
+  --bg-section: #f6f8fa;
+  --bg-section-head: #eff2f5;
+  --bg-tertiary: #eaeef2;
+  --bg-input: #f6f8fa;
+  --bg-table-label: #f6f8fa;
+  --bg-table-head: #eff2f5;
+  --text-primary: #1f2328;
+  --text-secondary: #656d76;
+  --text-tertiary: #8c959f;
+  --border: #d0d7de;
+  --border-subtle: #eaeef2;
+  --border-hover: #afb8c1;
+  --scrollbar-track: #f6f8fa;
+  --scrollbar-thumb: #d0d7de;
+  color-scheme: light;
+}

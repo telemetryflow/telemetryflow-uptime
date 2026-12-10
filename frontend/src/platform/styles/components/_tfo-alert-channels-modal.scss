@@ -1,0 +1,168 @@
+// TfoAlertChannelsModal — Alert Channels dialog styling.
+// Applies to the teleported n-modal content via the component's scopeId.
+
+.alert-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.alert-modal-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.alert-modal-label {
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 38px;
+}
+
+// Alert state pill (Active / Inactive / Not configured)
+.alert-state-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 999px;
+
+  &--active {
+    background: rgba(239, 68, 68, 0.12);
+    color: #ef4444;
+  }
+
+  &--inactive {
+    background: var(--bg-secondary);
+    color: var(--text-muted, #9ca3af);
+  }
+
+  &--unset {
+    background: rgba(245, 158, 11, 0.12);
+    color: #f59e0b;
+  }
+}
+
+.alert-modal-divider {
+  border-top: 1px solid var(--n-border-color);
+}
+
+// Divider that sits above the footer buttons — needs breathing room below.
+.alert-modal-divider--footer {
+  margin-bottom: 12px;
+}
+
+// Query preview block
+.alert-query-preview {
+  background: var(--n-color-modal, rgba(0, 0, 0, 0.03));
+  border: 1px solid var(--n-border-color);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.alert-query-preview-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--n-text-color-3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.alert-query-dialect {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 700;
+  color: #6366f1;
+  background: rgba(99, 102, 241, 0.1);
+  border-radius: 3px;
+  padding: 1px 5px;
+}
+
+.alert-query-expr {
+  display: block;
+  font-family: "SF Mono", Monaco, "Courier New", monospace;
+  font-size: 11px;
+  color: var(--n-text-color);
+  background: transparent;
+  word-break: break-all;
+  white-space: pre-wrap;
+  padding: 0;
+}
+
+.alert-modal-section-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--n-text-color-2);
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.alert-modal-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--n-text-color-3);
+  font-size: 13px;
+}
+
+.alert-modal-empty {
+  font-size: 13px;
+  color: var(--n-text-color-3);
+  padding: 8px 0;
+}
+
+.alert-channel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.channel-option-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.channel-disabled-tag {
+  margin-left: 4px;
+  padding: 1px 5px;
+  font-size: 10px;
+  font-weight: 600;
+  border-radius: 4px;
+  background: rgba(245, 158, 11, 0.12);
+  color: #f59e0b;
+}
+
+.alert-modal-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.alert-modal-footer-btns {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.alert-modal-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--n-error-color, #ef4444);
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  border-radius: 6px;
+  padding: 6px 10px;
+}

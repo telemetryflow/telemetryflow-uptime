@@ -1,0 +1,40 @@
+.tfo-events-container__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tfo-events-container__icon {
+  color: var(--primary);
+}
+
+.tfo-events-container__title {
+  flex: 1;
+}
+
+.tfo-event-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.tfo-event-item__msg {
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+.tfo-event-item__source {
+  font-size: 0.72rem;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono, monospace);
+  background: var(--bg-tertiary);
+  padding: 1px 5px;
+  border-radius: 3px;
+}

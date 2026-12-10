@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "exclude": [
+    "node_modules",
+    "test",
+    "dist",
+    "scripts",
+    "**/*spec.ts",
+    "**/*.e2e.spec.ts",
+    "**/__tests__/**",
+    "src/standardization/**/*"
+  ]
+}

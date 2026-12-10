@@ -1,0 +1,161 @@
+/* =============================================================================
+   TfoQueryViewer — the standard line-numbered SQL/Query viewer (the Raw JSON
+   viewer look applied to query text). Theme-aware in dark AND light via CSS
+   vars; rows are [number][code] pairs so word-wrapped code keeps numbers
+   aligned. Loaded via <style scoped src> on TfoQueryViewer.vue.
+   ============================================================================= */
+
+.tfo-query-viewer {
+  // --qv-* theme tokens live in _tfo-query-viewer-theme.scss (global — the
+  // v-html syntax spans cannot see scoped rules).
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border, #334155);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg-card, #0f172a);
+}
+
+.tfo-query-viewer__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  background: var(--bg-secondary, #1e293b);
+  border-bottom: 1px solid var(--border-subtle, rgba(51, 65, 85, 0.6));
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-secondary, #cbd5e1);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+
+  .tfo-icon {
+    color: var(--primary, #14b8a6);
+    flex-shrink: 0;
+  }
+}
+
+.tfo-query-viewer__frame {
+  padding: 10px;
+}
+
+.tfo-query-viewer__toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 2px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  color: var(--text-primary, #f1f5f9);
+  font-size: 0.84rem;
+  font-weight: 500;
+  text-align: left;
+
+  .tfo-icon {
+    flex-shrink: 0;
+    color: var(--text-tertiary, #94a3b8);
+  }
+}
+
+.tfo-query-viewer__toggle-title {
+  color: var(--text-primary, #f1f5f9);
+}
+
+.tfo-query-viewer__copy {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--border, #334155);
+  border-radius: 4px;
+  font-size: 0.72rem;
+  color: var(--text-secondary, #cbd5e1);
+  background: transparent;
+  transition: border-color 0.15s ease, color 0.15s ease;
+
+  &:hover { border-color: var(--primary, #0f766e); }
+  &.is-copied {
+    color: var(--success, #22c55e);
+    border-color: var(--success, #22c55e);
+  }
+}
+
+/* Body: vertical scroll; wrap mode wraps code at the viewer width. */
+.tfo-query-viewer__body {
+  margin-top: 8px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid var(--border-subtle, rgba(51, 65, 85, 0.6));
+  border-radius: 6px;
+  background: var(--qv-bg);
+  padding: 8px 0;
+  font-family: "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas,
+    "Courier New", monospace;
+  font-size: 11px;
+  line-height: 16px;
+
+  &::-webkit-scrollbar { width: 10px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.3);
+    border-radius: 5px;
+    &:hover { background: rgba(148, 163, 184, 0.5); }
+  }
+
+  // No-wrap mode: horizontal scroll instead of wrapping
+  &:not(.is-wrap) {
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+
+/* Row: number rides its own code row — wrapping keeps alignment. */
+.tfo-query-viewer__row {
+  display: flex;
+  align-items: flex-start;
+  min-height: 16px;
+}
+
+.tfo-query-viewer__num {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  flex-shrink: 0;
+  min-width: 44px;
+  padding: 0 12px;
+  text-align: right;
+  color: var(--qv-gutter-fg);
+  background: var(--qv-gutter-bg);
+  border-right: 1px solid var(--border-subtle, rgba(128, 140, 170, 0.35));
+  user-select: none;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.tfo-query-viewer__code {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  padding: 0 12px;
+  color: var(--qv-code-fg);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 16px;
+  tab-size: 2;
+}
+
+/* Wrap mode: code wraps at the viewer width */
+.tfo-query-viewer__body.is-wrap .tfo-query-viewer__code {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.tfo-query-viewer__body:not(.is-wrap) .tfo-query-viewer__code {
+  white-space: pre;
+}

@@ -1,0 +1,96 @@
+/* Invoice Detail Drawer — TfoDetailPanel (Uptime-style right panel). */
+
+.drawer-stats-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
+.status-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  // Fixed 47px height so every detail-panel status banner renders identically.
+  height: 47px;
+  min-height: 47px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  margin-bottom: 20px;
+  border: 1px solid;
+
+  :deep(svg) {
+    font-size: 18px;
+  }
+}
+
+.detail-content {
+  margin-top: 4px;
+}
+
+.detail-section {
+  margin-top: 24px;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+/* Line-items table (genuinely tabular data — kept as a table). */
+.info-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--k8s-border-color);
+  border-radius: 6px;
+  overflow: hidden;
+
+  tr:not(:last-child) td,
+  tr:not(:last-child) th {
+    border-bottom: 1px solid var(--k8s-border-color);
+  }
+
+  td,
+  th {
+    padding: 10px 12px;
+  }
+
+  .info-label,
+  th {
+    font-weight: 500;
+    color: var(--n-text-color-3);
+    font-size: 0.8125rem;
+    text-align: left;
+    background: rgba(100, 116, 139, 0.1);
+
+    [data-tfo-theme="dark"] & {
+      background: rgba(51, 65, 85, 0.4);
+    }
+  }
+
+  .info-value {
+    color: var(--n-text-color);
+    font-size: 0.8125rem;
+
+    code {
+      font-family: 'SF Mono', Monaco, 'Cascadia Code', Consolas, monospace;
+      font-size: 0.8125rem;
+      background: transparent;
+      padding: 0;
+      border: none;
+    }
+  }
+
+  &.line-items-table th {
+    width: auto;
+    min-width: auto;
+  }
+}

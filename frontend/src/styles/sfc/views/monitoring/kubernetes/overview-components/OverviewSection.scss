@@ -1,0 +1,152 @@
+@use "@/styles/section-styles.scss" as *;
+
+.section-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+// Usage cards grid. No bottom margin — the TfoSectionCard body owns the gap to
+// the next block (the .tfo-card chart panel) so the two never double-space.
+.usage-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+// Resource card — MUST match the .tfo-card surface (same tokens: bg-card /
+// border / radius-md) so it reads as the same design-system card as the chart
+// panel below it, not a bespoke box with a different border/radius.
+.resource-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px 16px 20px;
+  transition: border-color var(--tfo-t-fast);
+
+  &:hover {
+    border-color: var(--border-hover);
+  }
+}
+
+.resource-card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.resource-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+
+  &.cpu {
+    background: rgba(59, 130, 246, 0.15);
+    color: #3b82f6;
+  }
+
+  &.ram {
+    background: rgba(139, 92, 246, 0.15);
+    color: #8b5cf6;
+  }
+}
+
+.resource-info {
+  flex: 1;
+}
+
+.resource-label {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--n-text-color);
+  display: block;
+  margin-bottom: 2px;
+}
+
+.resource-status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.resource-percentage {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.progress-container {
+  margin-bottom: 16px;
+}
+
+.resource-details {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+
+  @media (max-width: 600px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.detail-box {
+  background: rgba(128, 128, 128, 0.06);
+  border-radius: 6px;
+  padding: 10px;
+  text-align: center;
+
+  &.highlight {
+    background: rgba(59, 130, 246, 0.08);
+  }
+}
+
+[data-tfo-theme="dark"] .detail-box {
+  background: rgba(255, 255, 255, 0.04);
+
+  &.highlight {
+    background: rgba(59, 130, 246, 0.12);
+  }
+}
+
+.detail-label {
+  display: block;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--n-text-color-3);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+}
+
+.detail-value {
+  display: block;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--n-text-color);
+}
+
+.detail-percent {
+  display: block;
+  font-size: 0.6875rem;
+  color: var(--n-text-color-3);
+  margin-top: 2px;
+}
+
+.detail-unit {
+  display: block;
+  font-size: 0.6875rem;
+  color: var(--n-text-color-3);
+  margin-top: 2px;
+}

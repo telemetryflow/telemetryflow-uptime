@@ -1,0 +1,31 @@
+// Shared layout for report feature pages that use the `.reports-page` root
+// (ReportSchedule, ReportDetail). The class was previously styled only inside
+// `reports/index.vue`'s scoped stylesheet, so components reusing the class got
+// NO layout and their sections (stat panels, filter, datatable) stacked flush
+// with 0px gaps and collided. This makes the layout self-contained: a vertical
+// flow with consistent rhythm between the stat-panel row, filter, and datatable.
+.reports-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  // Neutralize ad-hoc top/bottom margins on the flow children so the flex `gap`
+  // is the single source of vertical rhythm (prevents uneven/doubled spacing).
+  > .grid,
+  > .tfo-filter-section,
+  > .tfo-datatable,
+  > .tfo-data-table {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+}
+
+// Section-internal rhythm (ReportDetail): metrics grid → charts → tables
+// get uniform breathing room instead of touching.
+.section-block {
+  margin-top: 16px;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}

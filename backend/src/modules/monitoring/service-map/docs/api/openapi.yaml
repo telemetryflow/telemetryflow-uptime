@@ -1,0 +1,698 @@
+openapi: 3.0.3
+info:
+  title: TelemetryFlow Service Map API
+  description: |
+    API for managing service topology, dependencies, and health monitoring.
+    Provides service mesh visualization and dependency tracking.
+  version: 1.0.0
+  contact:
+    name: TelemetryFlow Team
+    email: support@telemetryflow.id
+
+servers:
+  - url: /api/v1/monitoring/service-map
+    description: Service map API base path
+
+tags:
+  - name: Service Map
+    description: Complete service topology endpoints
+  - name: Services
+    description: Service management
+  - name: Dependencies
+    description: Service dependency management
+  - name: Topology
+    description: Service topology analysis
+
+paths:
+  /:
+    get:
+      tags:
+        - Service Map
+      summary: Get complete service map
+      description: Retrieve the complete service map with all services and dependencies
+      operationId: getServiceMap
+      parameters:
+        - name: namespace
+          in: query
+          description: Filter by namespace
+          schema:
+            type: string
+        - name: environment
+          in: query
+          description: Filter by environment
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Complete service map
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceMapResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /services:
+    get:
+      tags:
+        - Services
+      summary: List all services
+      description: Retrieve a list of all services with optional filtering
+      operationId: listServices
+      parameters:
+        - name: type
+          in: query
+          description: Filter by service type
+          schema:
+            $ref: "#/components/schemas/ServiceType"
+        - name: status
+          in: query
+          description: Filter by service status
+          schema:
+            $ref: "#/components/schemas/ServiceStatus"
+        - name: namespace
+          in: query
+          description: Filter by namespace
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of services
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Service"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+    post:
+      tags:
+        - Services
+      summary: Create service
+      description: Create a new service
+      operationId: createService
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateServiceRequest"
+      responses:
+        "201":
+          description: Service created successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Service"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /services/{serviceId}:
+    parameters:
+      - $ref: "#/components/parameters/ServiceIdParam"
+
+    get:
+      tags:
+        - Services
+      summary: Get service details
+      description: Retrieve detailed information about a specific service
+      operationId: getService
+      responses:
+        "200":
+          description: Service details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Service"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+    put:
+      tags:
+        - Services
+      summary: Update service
+      description: Update an existing service
+      operationId: updateService
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateServiceRequest"
+      responses:
+        "200":
+          description: Service updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Service"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+    delete:
+      tags:
+        - Services
+      summary: Delete service
+      description: Delete a service and its dependencies
+      operationId: deleteService
+      responses:
+        "204":
+          description: Service deleted successfully
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /services/{serviceId}/dependencies:
+    parameters:
+      - $ref: "#/components/parameters/ServiceIdParam"
+
+    get:
+      tags:
+        - Services
+      summary: Get service dependencies
+      description: Retrieve all dependencies for a specific service
+      operationId: getServiceDependencies
+      responses:
+        "200":
+          description: Service dependencies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ServiceDependency"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /services/{serviceId}/health:
+    parameters:
+      - $ref: "#/components/parameters/ServiceIdParam"
+
+    get:
+      tags:
+        - Services
+      summary: Get service health metrics
+      description: Retrieve health metrics for a specific service
+      operationId: getServiceHealth
+      parameters:
+        - name: from
+          in: query
+          description: Start time for metrics
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          description: End time for metrics
+          schema:
+            type: string
+            format: date-time
+      responses:
+        "200":
+          description: Service health metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthMetrics"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /dependencies:
+    post:
+      tags:
+        - Dependencies
+      summary: Create service dependency
+      description: Create a new dependency between two services
+      operationId: createDependency
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDependencyRequest"
+      responses:
+        "201":
+          description: Dependency created successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceDependency"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /dependencies/{dependencyId}:
+    parameters:
+      - name: dependencyId
+        in: path
+        required: true
+        description: Dependency UUID
+        schema:
+          type: string
+          format: uuid
+
+    delete:
+      tags:
+        - Dependencies
+      summary: Delete dependency
+      description: Delete a service dependency
+      operationId: deleteDependency
+      responses:
+        "204":
+          description: Dependency deleted successfully
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /topology:
+    get:
+      tags:
+        - Topology
+      summary: Get service topology graph
+      description: Retrieve service topology as a graph structure
+      operationId: getTopology
+      parameters:
+        - name: depth
+          in: query
+          description: Maximum depth for topology traversal
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10
+            default: 3
+      responses:
+        "200":
+          description: Service topology graph
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TopologyGraph"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+components:
+  parameters:
+    ServiceIdParam:
+      name: serviceId
+      in: path
+      required: true
+      description: Service UUID
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    ServiceType:
+      type: string
+      enum:
+        - api
+        - web
+        - backend
+        - frontend
+        - database
+        - cache
+        - queue
+        - worker
+        - cron
+        - lambda
+        - microservice
+        - monolith
+        - external
+
+    ServiceStatus:
+      type: string
+      enum:
+        - healthy
+        - degraded
+        - unhealthy
+        - unknown
+        - offline
+
+    DependencyType:
+      type: string
+      enum:
+        - sync
+        - async
+        - database
+        - cache
+        - queue
+        - api
+        - grpc
+        - graphql
+        - custom
+
+    DependencyStatus:
+      type: string
+      enum:
+        - healthy
+        - degraded
+        - unhealthy
+        - unknown
+
+    Service:
+      type: object
+      required:
+        - id
+        - name
+        - type
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          $ref: "#/components/schemas/ServiceType"
+        status:
+          $ref: "#/components/schemas/ServiceStatus"
+        version:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        endpoint:
+          type: string
+          nullable: true
+        namespace:
+          type: string
+          nullable: true
+        environment:
+          type: string
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+        metadata:
+          type: object
+          additionalProperties: true
+        health:
+          type: object
+          properties:
+            healthScore:
+              type: number
+              format: float
+              minimum: 0
+              maximum: 100
+            uptime:
+              type: number
+              format: float
+            avgLatency:
+              type: number
+              format: float
+            errorRate:
+              type: number
+              format: float
+            requestRate:
+              type: number
+              format: float
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ServiceDependency:
+      type: object
+      required:
+        - id
+        - sourceServiceId
+        - targetServiceId
+        - type
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        sourceServiceId:
+          type: string
+          format: uuid
+        targetServiceId:
+          type: string
+          format: uuid
+        type:
+          $ref: "#/components/schemas/DependencyType"
+        status:
+          $ref: "#/components/schemas/DependencyStatus"
+        protocol:
+          type: string
+          nullable: true
+        latencyMs:
+          type: number
+          format: float
+          nullable: true
+        errorRate:
+          type: number
+          format: float
+          nullable: true
+        requestRate:
+          type: number
+          format: float
+          nullable: true
+        metadata:
+          type: object
+          additionalProperties: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateServiceRequest:
+      type: object
+      required:
+        - name
+        - type
+      properties:
+        name:
+          type: string
+        type:
+          $ref: "#/components/schemas/ServiceType"
+        version:
+          type: string
+        description:
+          type: string
+        endpoint:
+          type: string
+        namespace:
+          type: string
+        environment:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        metadata:
+          type: object
+          additionalProperties: true
+
+    UpdateServiceRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          $ref: "#/components/schemas/ServiceType"
+        version:
+          type: string
+        description:
+          type: string
+        endpoint:
+          type: string
+        namespace:
+          type: string
+        environment:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        metadata:
+          type: object
+          additionalProperties: true
+
+    CreateDependencyRequest:
+      type: object
+      required:
+        - sourceServiceId
+        - targetServiceId
+        - type
+      properties:
+        sourceServiceId:
+          type: string
+          format: uuid
+        targetServiceId:
+          type: string
+          format: uuid
+        type:
+          $ref: "#/components/schemas/DependencyType"
+        protocol:
+          type: string
+        metadata:
+          type: object
+          additionalProperties: true
+
+    ServiceMapResponse:
+      type: object
+      properties:
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/Service"
+        dependencies:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceDependency"
+
+    HealthMetrics:
+      type: object
+      properties:
+        serviceId:
+          type: string
+          format: uuid
+        healthScore:
+          type: number
+          format: float
+        uptime:
+          type: number
+          format: float
+        availability:
+          type: number
+          format: float
+        avgLatency:
+          type: number
+          format: float
+        p50Latency:
+          type: number
+          format: float
+        p95Latency:
+          type: number
+          format: float
+        p99Latency:
+          type: number
+          format: float
+        errorRate:
+          type: number
+          format: float
+        requestRate:
+          type: number
+          format: float
+        totalRequests:
+          type: integer
+          format: int64
+        successfulRequests:
+          type: integer
+          format: int64
+        failedRequests:
+          type: integer
+          format: int64
+        timeseries:
+          type: array
+          items:
+            type: object
+            properties:
+              timestamp:
+                type: string
+                format: date-time
+              latency:
+                type: number
+              errorRate:
+                type: number
+              requestRate:
+                type: number
+
+    TopologyGraph:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              label:
+                type: string
+              type:
+                type: string
+              status:
+                type: string
+              metadata:
+                type: object
+        edges:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              source:
+                type: string
+              target:
+                type: string
+              type:
+                type: string
+              weight:
+                type: number
+
+    Error:
+      type: object
+      properties:
+        statusCode:
+          type: integer
+        message:
+          type: string
+        error:
+          type: string
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+security:
+  - bearerAuth: []

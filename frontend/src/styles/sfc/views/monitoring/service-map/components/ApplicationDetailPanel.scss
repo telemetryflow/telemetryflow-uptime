@@ -1,0 +1,54 @@
+// ApplicationDetailPanel — Service Map → Applications row detail drawer.
+// Owns only the status-banner rhythm + footer; all other visuals come from the
+// TFO components (TfoDetailPanel / TfoStatCard / TfoKeyValueColor).
+
+// Fixed 47px height so every detail-panel status banner renders identically
+// across all Right Panel Detail views (TFO standard).
+.status-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 47px;
+  min-height: 47px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  margin-bottom: 16px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(148, 163, 184, 0.1);
+  color: #94a3b8;
+  font-weight: 500;
+  font-size: 0.875rem;
+  line-height: 1.2;
+
+  &.active {
+    border-color: rgba(34, 197, 94, 0.4);
+    background: rgba(34, 197, 94, 0.1);
+    color: #22c55e;
+  }
+
+  :deep(svg) {
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+}
+
+.drawer-footer {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+// Platform 4-col stat grid. The .grid--stats class also triggers the
+// .detail-panel__stats shell to collapse to full width (see _layout.scss).
+.grid--stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  @media (max-width: 1100px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}

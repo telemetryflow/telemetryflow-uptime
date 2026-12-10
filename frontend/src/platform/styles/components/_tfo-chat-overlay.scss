@@ -1,0 +1,101 @@
+/* =============================================================================
+   TfoChatOverlay — floating AI-assistant window chrome (FAB + window frame +
+   header). The conversation body itself is <ChatSurface>, shared with the
+   standalone Ask TFO-Assistant page. Loaded via <style scoped src="..."> in
+   ChatBox.vue — no styles in the SFC.
+   ============================================================================= */
+
+$chat-overlay-z: 2147483647;
+
+/* ── Floating action button ────────────────────────────────────────────────── */
+.chat-overlay__fab-wrap {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: $chat-overlay-z;
+}
+
+.chat-overlay__fab {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* ── Window frame ──────────────────────────────────────────────────────────── */
+.chat-overlay {
+  position: fixed;
+  z-index: $chat-overlay-z;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  transition: all 0.2s ease;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  overflow: hidden;
+}
+
+.chat-overlay.is-default {
+  bottom: 24px;
+  right: 24px;
+  width: 520px;
+  height: 600px;
+  max-height: 80vh;
+  border-radius: 12px;
+}
+
+.chat-overlay.is-minimized {
+  bottom: 24px;
+  right: 24px;
+  width: 320px;
+  height: 56px;
+  border-radius: 8px;
+}
+
+.chat-overlay.is-fullscreen {
+  inset: 16px;
+  border-radius: 12px;
+}
+
+/* ── Header ────────────────────────────────────────────────────────────────── */
+.chat-overlay__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 10px 16px;
+  border-radius: 12px 12px 0 0;
+  flex-shrink: 0;
+}
+
+.chat-overlay.is-minimized .chat-overlay__header {
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.chat-overlay__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chat-overlay__title-text {
+  font-weight: 600;
+}
+
+.chat-overlay__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ── Body (hosts <ChatSurface>) ────────────────────────────────────────────── */
+.chat-overlay__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}

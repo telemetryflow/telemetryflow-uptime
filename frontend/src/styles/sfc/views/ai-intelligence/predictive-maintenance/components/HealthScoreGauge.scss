@@ -1,0 +1,22 @@
+.health-gauge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gauge-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.gauge-progress {
+  transition: stroke-dashoffset 0.6s ease;
+}
+
+.gauge-value {
+  position: relative;
+  font-weight: 700;
+  z-index: 1;
+}

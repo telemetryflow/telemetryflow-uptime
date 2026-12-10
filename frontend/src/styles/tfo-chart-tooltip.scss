@@ -1,0 +1,37 @@
+// Global TFO chart tooltip primitives — the single source of truth for the
+// "bold time header + dashed divider + key:value rows" tooltip pattern shared
+// across every chart surface:
+//
+//   - ECharts `tooltip.formatter` HTML (via `tfoTooltipHtml()` factory in
+//     `@/platform/utils/tfoEChartsTooltip.ts`) — emits these class names.
+//   - `TfoVolumeBars` compact cell tooltip (DOM, teleported to <body>).
+//
+// Load order: imported once in `main.ts` so the rules are globally available
+// (both ECharts and TfoVolumeBars teleport their tooltips to <body>, escaping
+// any ancestor scope). Keep flat — do NOT nest under a parent selector.
+
+// Bold time-header — `yyyy-mm-dd hh:mm:ss`. Universal across every TFO chart
+// tooltip (axis-trigger ECharts, TfoVolumeBars hover). Tabular numerals keep
+// the digits vertically aligned across consecutive hovers.
+// No `color` — inherits from the tooltip container so it automatically matches
+// the theme-aware background (dark text on light bg, light text on dark bg).
+.tfo-chart-tooltip-title {
+  font-weight: 700;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 2px;
+}
+
+// Dashed divider between the time header and the key:value rows. Mirrors the
+// visual rhythm of the former TfoVolumeBars `.ddv-tooltip__divider` rule.
+.tfo-chart-tooltip-divider {
+  border-top: 1px dashed rgba(148, 163, 184, 0.45);
+  margin: 5px 0;
+}
+
+// Light-theme override — keep the divider visible against the lighter surface.
+html[data-tfo-theme="light"] {
+  .tfo-chart-tooltip-divider {
+    border-top-color: rgba(148, 163, 184, 0.5);
+  }
+}

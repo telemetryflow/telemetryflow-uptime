@@ -1,0 +1,273 @@
+// Datadog-style honeycomb host map — TfoHexHostMap.vue
+.tfo-hex-host-map {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+
+  .hex-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    overflow: visible;
+  }
+
+  // Grid mode: hexagons render at their NATURAL pixel size (no stretch-to-fill)
+  // and pack into a dense honeycomb, centered; legend pinned to the bottom.
+  &.is-grid {
+    height: 100%;
+    padding: 6px 4px 0;
+
+    // Canvas fills the free space and centers the hexagons (middle-center) so a
+    // single / few hexes sit in the middle instead of clinging to the top.
+    .hex-canvas {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      overflow: auto;
+      padding: 4px 0;
+    }
+    // Natural width comes from the inline :style (dims px); height auto keeps the
+    // viewBox aspect. Hexes stay at their real (large) size — when the honeycomb
+    // is wider than the panel, the .hex-canvas scrolls instead of shrinking them.
+    .hex-svg { height: auto; }
+  }
+
+  // A host cell = rounded hex path + name/ID labels, grouped so hover scales the
+  // whole unit (text included) around its own center.
+  .hex-group {
+    cursor: pointer;
+    transition:
+      transform 130ms ease,
+      filter 130ms ease;
+    transform-box: fill-box;
+    transform-origin: center;
+
+    &:hover,
+    &.is-active {
+      filter: brightness(1.08) drop-shadow(0 3px 9px rgba(0, 0, 0, 0.32));
+      transform: scale(1.05);
+    }
+  }
+
+  // Light-grey rounded outline "socket" behind each colored hexagon — gives every
+  // cell a clean separating channel (the reference Host-Statistics look) so the
+  // offset honeycomb rows read as a tidy grid, not a dense leaning slab.
+  .hex-socket {
+    fill: none;
+    stroke: var(--border, #e2e8f0);
+    stroke-width: 1.25;
+    stroke-linejoin: round;
+    opacity: 0.9;
+  }
+
+  .hex-cell {
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+
+  // Host name + ID rendered inside the hexagon (white on the colored fill, with a
+  // soft shadow for legibility over amber/green). Non-interactive so the group
+  // path receives all hover/click events.
+  .hex-label-name,
+  .hex-label-id {
+    pointer-events: none;
+    fill: #fff;
+    font-family: "Inter", system-ui, sans-serif;
+    paint-order: stroke;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+  .hex-label-name {
+    font-weight: 650;
+    letter-spacing: 0.1px;
+  }
+  .hex-label-id {
+    font-weight: 500;
+    fill: rgba(255, 255, 255, 0.82);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hex-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 220px;
+    color: var(--tfo-text-tertiary, #94a3b8);
+    font-size: 13px;
+  }
+
+  // ── Legend (chip/tag style, pinned to the bottom) ─────────────────────────
+  .hex-legend {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: auto; // push to the bottom → no gap against the panel height
+    padding-top: 10px;
+    font-size: 11px;
+    // App design-system tokens flip correctly in BOTH light & dark themes
+    // (the previous --tfo-*/--n-* fallbacks were dark-only → unreadable).
+    color: var(--text-secondary);
+  }
+
+  .hex-legend-title {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  // Each stop = a rounded chip/tag: color swatch + its threshold value.
+  .hex-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.14);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    color: var(--text-secondary);
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+  }
+  .hex-legend-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    display: inline-block;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+  }
+}
+
+// ── Rich hover tooltip body ──────────────────────────────────────────────────
+// Rendered through TfoTooltip's default slot, so it is TELEPORTED to <body> and
+// is NOT a descendant of .tfo-hex-host-map — these rules must stay top-level
+// (the scoped data-v attribute travels with the teleported slot content).
+//
+// IMPORTANT (readability fix): TfoTooltip's surface is a FIXED dark overlay in
+// BOTH themes — its `--tfo-surface-overlay` / `--tfo-text-*` tokens are never
+// redefined, so they always resolve to the dark-surface fallbacks. This content
+// therefore MUST NOT use the app theme tokens (`--text-primary/secondary/…`),
+// which flip to dark ink in light mode → dark-on-dark (unreadable). Instead it
+// uses the tooltip's own fixed light-on-dark palette (local vars below), with a
+// strengthened muted grey so meta rows stay legible on the dark surface.
+.hex-tip {
+  // Fixed tooltip palette (matches .tfo-tooltip's dark overlay, theme-stable).
+  --tip-fg: #f1f5f9; // primary values — near-white
+  --tip-fg-soft: #cbd5e1; // bar labels / values — light slate
+  --tip-fg-muted: #aab6c7; // meta labels / id / icons — brightened for contrast
+  --tip-divider: rgba(148, 163, 184, 0.3);
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 204px;
+  max-width: 280px;
+
+  .hex-tip-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .hex-tip-id {
+    font-family: "JetBrains Mono", "Fira Code", monospace;
+    font-size: 10.5px;
+    color: var(--tip-fg-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .hex-tip-status {
+    flex-shrink: 0;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+    border: 1px solid color-mix(in srgb, currentColor 36%, transparent);
+  }
+
+  .hex-tip-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .hex-tip-bar {
+    display: grid;
+    grid-template-columns: 54px 1fr 38px;
+    align-items: center;
+    gap: 8px;
+
+    &.is-selected .hex-tip-bar-label,
+    &.is-selected .hex-tip-bar-val {
+      color: var(--tip-fg);
+      font-weight: 700;
+    }
+  }
+  .hex-tip-bar-label {
+    font-size: 11px;
+    color: var(--tip-fg-soft);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .hex-tip-track {
+    position: relative;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.22);
+    overflow: hidden;
+  }
+  .hex-tip-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    height: 100%;
+    border-radius: 999px;
+    transition: width 140ms ease;
+  }
+  .hex-tip-bar-val {
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    color: var(--tip-fg-soft);
+  }
+
+  .hex-tip-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-top: 9px;
+    border-top: 1px solid var(--tip-divider);
+  }
+  .hex-tip-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .hex-tip-meta-ic {
+    flex-shrink: 0;
+    color: var(--tip-fg-muted);
+  }
+  .hex-tip-meta-label {
+    color: var(--tip-fg-muted);
+  }
+  .hex-tip-meta-val {
+    margin-left: auto;
+    text-align: right;
+    color: var(--tip-fg);
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 62%;
+  }
+}

@@ -1,0 +1,214 @@
+.tfo-vtabs {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.tfo-vtabs__rail-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 190px;
+  max-width: 190px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+}
+
+.tfo-vtabs__rail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.tfo-vtabs__desc {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-tertiary);
+}
+
+.tfo-vtabs__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: all 150ms;
+  position: relative;
+
+  .iconify {
+    color: var(--text-tertiary);
+    flex-shrink: 0;
+    transition: color 150ms;
+  }
+
+  &:hover {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+  }
+
+  &.is-active {
+    background: color-mix(in srgb, var(--primary, #0d9488) 12%, transparent);
+    color: var(--primary);
+    font-weight: 600;
+
+    .iconify {
+      color: var(--primary);
+    }
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 6px;
+      bottom: 6px;
+      width: 3px;
+      background: var(--primary);
+      border-radius: 0 3px 3px 0;
+    }
+  }
+
+  &.is-disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+
+    &:hover {
+      background: transparent;
+      color: var(--text-secondary);
+    }
+  }
+}
+
+.tfo-vtabs__panel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  &.is-boxed {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 20px;
+  }
+}
+
+/* ─── Boxed (modal form) variant — mirrors the Uptime MonitorFormModal reference ─── */
+/* ─── Boxed (modal form) variant — mirrors the IAM UserFormModal reference ─────
+ * Rail: 180px column, right-border separator, 10x14/8px tab pills.
+ * Active: primary-tinted pill (token-driven via color-mix, no left accent
+ * bar). Description hint pinned to the rail BOTTOM (margin-top:auto) with
+ * a top divider, exactly like the reference `.tab-hint`. */
+.tfo-vtabs.is-boxed {
+  gap: 16px;
+  align-items: stretch; // rail column stretches to panel height
+
+  .tfo-vtabs__rail-wrap {
+    min-width: 180px;
+    max-width: 180px;
+    gap: 0;
+    position: static;
+    border-right: 1px solid var(--border);
+    padding-right: 16px;
+  }
+
+  // rail becomes a plain column separated by a right border (no surface card)
+  .tfo-vtabs__rail {
+    gap: 4px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+  }
+
+  .tfo-vtabs__item {
+    padding: 10px 14px;
+    border-radius: 8px;
+    gap: 10px;
+    font-size: 0.875rem;
+    font-weight: 500;
+
+    &:hover:not(.is-disabled) {
+      background: color-mix(in srgb, var(--primary) 8%, transparent);
+    }
+
+    &.is-active {
+      background: color-mix(in srgb, var(--primary) 15%, transparent);
+      color: var(--primary);
+      font-weight: 600;
+
+      // reference has no left accent bar in the modal rail
+      &::before {
+        display: none;
+      }
+    }
+  }
+
+  .tfo-vtabs__desc {
+    margin-top: auto; // pinned to the bottom of the rail column
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+}
+
+@media (max-width: 768px) {
+  .tfo-vtabs {
+    flex-direction: column;
+  }
+
+  .tfo-vtabs.is-boxed .tfo-vtabs__rail-wrap {
+    min-width: unset;
+    max-width: unset;
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding-right: 0;
+    padding-bottom: 12px;
+  }
+
+  .tfo-vtabs__rail-wrap {
+    min-width: unset;
+    max-width: unset;
+    width: 100%;
+    position: static;
+  }
+
+  .tfo-vtabs__desc {
+    display: none;
+  }
+
+  .tfo-vtabs__rail {
+    min-width: unset;
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    position: static;
+    padding: 4px;
+  }
+
+  .tfo-vtabs__item {
+    flex: 1 1 auto;
+    min-width: 120px;
+    justify-content: center;
+
+    &.is-active::before {
+      display: none;
+    }
+  }
+}

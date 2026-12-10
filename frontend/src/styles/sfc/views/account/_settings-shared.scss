@@ -1,0 +1,200 @@
+// =============================================================================
+// Shared "colorful settings card" design language for Account pages.
+// Mirrors views/settings/notifications/index.vue — full-width stacked
+// colorful-card sections with gradient icon boxes and setting rows.
+// =============================================================================
+
+.settings-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.settings-card {
+  &.colorful-card {
+    :deep(.n-card-header) {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--n-border-color);
+      background: rgba(128, 128, 128, 0.02);
+    }
+
+    :deep(.n-card__content) {
+      padding: 0;
+    }
+  }
+}
+
+.card-header-content {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+
+.header-icon-wrapper {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.header-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--n-text-color);
+}
+
+.header-subtitle {
+  font-size: 13px;
+  color: var(--n-text-color-3);
+}
+
+.header-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.setting-item {
+  display: flex;
+  align-items: center;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--n-border-color);
+  gap: 16px;
+  transition: background 0.2s ease;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &.colorful-item {
+    &:hover {
+      background: rgba(128, 128, 128, 0.03);
+    }
+  }
+
+  &.setting-item--stacked {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  &.setting-item--actions {
+    justify-content: flex-end;
+    border-bottom: none;
+  }
+}
+
+.setting-field-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.setting-icon-box {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.setting-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.setting-label {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--n-text-color);
+}
+
+.setting-description {
+  font-size: 13px;
+  color: var(--n-text-color-3);
+}
+
+.setting-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.setting-control-full {
+  width: 100%;
+}
+
+.card-content-padded {
+  padding: 24px;
+
+  @media (max-width: 768px) {
+    padding: 16px;
+  }
+}
+
+.section-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  font-size: 13px;
+  color: var(--n-text-color-3);
+}
+
+.actions-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 4px 0 8px;
+}
+
+@media (max-width: 768px) {
+  .setting-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .setting-control {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .card-header-content {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .header-actions {
+    margin-left: 0;
+  }
+}

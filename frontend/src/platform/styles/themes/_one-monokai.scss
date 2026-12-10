@@ -1,0 +1,49 @@
+// =============================================================================
+// Color Theme: ONE MONOKAI DARK / LIGHT  (palette = "one-monokai")
+// -----------------------------------------------------------------------------
+// The popular "One Monokai" hybrid: One Dark's cool surfaces/structure with
+// Monokai's bright #f8f8f2 foreground and #75715e comment tertiary. Reads like
+// One Dark Pro but with Monokai's crisp text. Brand teal accent kept.
+// =============================================================================
+
+[data-tfo-palette='one-monokai'][data-tfo-theme='dark'] {
+  --bg-primary: #21252b;
+  --bg-secondary: #282c34;
+  --bg-card: #2d2f38;
+  --bg-section: #2d2f38;
+  --bg-section-head: #32343e;
+  --bg-tertiary: #3a3f4b;
+  --bg-input: #1e2228;
+  --bg-table-label: #32343e;
+  --bg-table-head: #373a45;
+  --text-primary: #f8f8f2;
+  --text-secondary: #abb2bf;
+  --text-tertiary: #75715e;
+  --border: #3e4451;
+  --border-subtle: #353b45;
+  --border-hover: #4b5263;
+  --scrollbar-track: #21252b;
+  --scrollbar-thumb: #3e4451;
+  color-scheme: dark;
+}
+
+[data-tfo-palette='one-monokai'][data-tfo-theme='light'] {
+  --bg-primary: #fafafa;
+  --bg-secondary: #f2f1ee;
+  --bg-card: #ffffff;
+  --bg-section: #f5f4f1;
+  --bg-section-head: #eeede9;
+  --bg-tertiary: #e5e4e0;
+  --bg-input: #ffffff;
+  --bg-table-label: #f2f1ee;
+  --bg-table-head: #eeede9;
+  --text-primary: #2c232e;
+  --text-secondary: #696c77;
+  --text-tertiary: #a0a1a7;
+  --border: #e5e4e0;
+  --border-subtle: #edece8;
+  --border-hover: #d2d1cc;
+  --scrollbar-track: #f2f1ee;
+  --scrollbar-thumb: #d2d1cc;
+  color-scheme: light;
+}

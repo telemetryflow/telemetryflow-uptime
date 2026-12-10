@@ -1,0 +1,13 @@
+@use '@/styles/section-styles.scss' as *;
+@import '@/styles/tfo-table-styles.scss';
+
+.section-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.section-content {
+  padding: 0;
+  border-top: none;
+}

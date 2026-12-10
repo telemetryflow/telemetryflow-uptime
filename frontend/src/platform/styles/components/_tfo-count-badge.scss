@@ -1,0 +1,13 @@
+// TfoCountBadge — colorful count tag for datatable headers. Background/text come
+// from an inline style (a hue from the global 100-color rotation + auto-contrast
+// text); the rules below are the base layout only.
+.tfo-count-badge {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 2px 8px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}

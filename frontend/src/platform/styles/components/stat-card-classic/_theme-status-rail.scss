@@ -1,0 +1,8 @@
+/* Theme: STATUS RAIL — a semantic left rail + glowing status dot. */
+.tfo-stat-classic.is-theme-status-rail {
+  &::before {
+    content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--c); z-index: 2;
+  }
+  .tfo-stat-classic__inner { padding-left: 18px; }
+  &.is-small .tfo-stat-classic__inner { padding-left: 16px; }
+}

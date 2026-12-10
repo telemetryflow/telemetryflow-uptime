@@ -1,0 +1,113 @@
+# =============================================================================
+# TelemetryFlow Uptime - Backend Dockerfile
+# Multi-stage build for pnpm workspace monorepo
+# =============================================================================
+
+# Build stage
+FROM node:24.22.3-trixie-slim AS builder
+
+WORKDIR /app
+
+# Install system dependencies (native modules: argon2, bcrypt)
+# Debian slim: build-essential provides gcc/g++/make/libc-dev for node-gyp.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install pnpm
+RUN npm install -g pnpm@10.24.0
+
+# Copy workspace configuration + backend manifest first so the dependency
+# install layer caches on the lockfile, not on source changes.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json ./
+COPY backend/package.json ./backend/
+
+# Install all dependencies (workspace-aware). Cached on the lockfile because
+# source is copied AFTER this step.
+RUN pnpm install --frozen-lockfile
+
+# Copy backend source code and nest-cli config (after install for layer caching)
+COPY backend/ ./backend/
+
+# Build only the backend
+RUN pnpm build:backend
+
+# Strip devDependencies so the production stage can reuse these node_modules
+# as-is (native addons like argon2/bcrypt are already built for this Debian
+# glibc base — no toolchain or rebuild needed at runtime).
+# CI=true: pnpm requires a TTY confirmation for modules-dir removal otherwise.
+# The offline re-install relinks per-project node_modules from the pruned
+# virtual store (workspace `pnpm prune` does not recreate project links),
+# --ignore-scripts skips postinstalls — native addons are already built.
+RUN CI=true pnpm prune --prod && \
+    CI=true pnpm install --prod --frozen-lockfile --offline --ignore-scripts
+
+# =============================================================================
+# Production stage
+# =============================================================================
+FROM node:24.22.3-trixie-slim
+
+# =============================================================================
+# TelemetryFlow Metadata Labels (OCI Image Spec)
+# =============================================================================
+# Labels
+LABEL org.opencontainers.image.title="TelemetryFlow Uptime"
+LABEL org.opencontainers.image.description="TelemetryFlow Uptime Observability - AI-Powered Observability & Incident Response Management (IRM) Platform"
+LABEL org.opencontainers.image.version="2.6.0"
+LABEL org.opencontainers.image.vendor="TelemetryFlow"
+LABEL org.opencontainers.image.authors="TelemetryFlow <support@telemetryflow.id>"
+LABEL org.opencontainers.image.url="https://telemetryflow.id"
+LABEL org.opencontainers.image.documentation="https://docs.telemetryflow.id"
+LABEL org.opencontainers.image.source="https://github.com/telemetryflow/telemetryflow-platform"
+LABEL org.opencontainers.image.licenses="Apache-2.0"
+LABEL org.opencontainers.image.base.name="node:24.22.3-trixie-slim"
+# TelemetryFlow specific labels
+LABEL io.telemetryflow.product="TelemetryFlow Uptime"
+LABEL io.telemetryflow.component="telemetryflow-platform"
+LABEL io.telemetryflow.platform="CEOP"
+LABEL io.telemetryflow.maintainer="TelemetryFlow"
+
+WORKDIR /app
+
+# Runtime dependencies only: dumb-init (signal handling) + wget (healthcheck).
+# No python3/build-essential and no pnpm — node_modules (with prebuilt native
+# addons) are copied from the builder stage, so nothing is compiled here.
+# SECURITY: `apt-get dist-upgrade` patches all base packages against known CVEs
+# on every build (matches the agent/collector images). apt metadata is purged
+# afterwards so the manager state is not shipped.
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get dist-upgrade -y && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    dumb-init wget \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* /var/log/apt /var/log/dpkg.log* /var/cache/apt/*
+
+# Create non-root user
+RUN groupadd -r -g 1001 nodejs && \
+    useradd -r -u 1001 -g nodejs -s /usr/sbin/nologin nestjs
+
+# Copy pruned production node_modules (root store + backend links) from the
+# builder — same base image, so native addons are ABI/glibc compatible.
+COPY --from=builder --chown=nestjs:nodejs /app/node_modules ./node_modules
+COPY --from=builder --chown=nestjs:nodejs /app/backend/node_modules ./backend/node_modules
+
+# Copy built application from builder
+COPY --from=builder --chown=nestjs:nodejs /app/backend/dist ./backend/dist
+
+# Switch to non-root user
+USER nestjs
+
+# Expose ports
+# 3000 — HTTP API + OTLP/HTTP ingest (POST /v1|/v2/{metrics,traces,logs})
+# 4317 — native OTLP/gRPC ingest (TLS by default; secure-by-default transport)
+EXPOSE 3000
+EXPOSE 4317
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1
+
+# Use dumb-init to handle signals properly
+ENTRYPOINT ["dumb-init", "--"]
+
+# Start the application
+CMD ["node", "backend/dist/main"]

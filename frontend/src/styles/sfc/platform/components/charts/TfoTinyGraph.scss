@@ -1,0 +1,101 @@
+// TfoTinyGraph — half-size counterpart of TfoMiniGraph. Mirrors the mini-graph
+// design language (card + head + title + toolbar + badges + body) at ~1/2 scale.
+
+.tfo-tiny-graph {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 6px);
+  overflow: hidden;
+}
+
+.tfo-tiny-graph__head {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tfo-tiny-graph__title-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+
+.tfo-tiny-graph__icon {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.tfo-tiny-graph__title {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Revamped chart toolbar sized for the tiny footprint: neutralise the global
+// `.tfo-ct-toolbar` (full-width bar) and render a compact right-pinned toggle.
+.tfo-tiny-graph__toolbar.tfo-ct-toolbar--tiny {
+  width: auto;
+  gap: 1px;
+  padding: 0;
+  border-bottom: none;
+  flex-shrink: 0;
+  justify-content: flex-end;
+}
+
+.tfo-tiny-graph__ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition: all 150ms;
+
+  &:hover {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+  }
+
+  &.is-active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+}
+
+.tfo-tiny-graph__badges {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding-left: 16px;
+}
+
+.tfo-tiny-graph__badge {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.56rem;
+  font-weight: 600;
+  padding: 0 4px;
+  border-radius: 3px;
+}
+
+.tfo-tiny-graph__sep {
+  font-size: 0.5rem;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+}
+
+.tfo-tiny-graph__body {
+  padding: 3px 3px 4px;
+}

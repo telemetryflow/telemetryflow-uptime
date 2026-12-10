@@ -1,0 +1,244 @@
+// =============================================================================
+// globals.scss — Platform v2 global styles entry (no Tailwind).
+// =============================================================================
+
+@use 'tokens' as *;
+@use 'root' as *;
+@use 'themes/index' as *;
+@use 'base' as *;
+@use 'layout' as *;
+@use 'components' as *;
+@use 'components/tfo-chart-toolbar' as *;
+@use 'components/tfo-registry-graph-panel' as *;
+@use 'auth' as *;
+@use 'responsive' as *;
+
+// =============================================================================
+// GLOBAL datatable overrides — structure + per-theme cell colors
+// =============================================================================
+// NaiveUI injects cell colors via CSS variables (--n-td-color). In practice,
+// browser default styles or other resets can produce white-on-white in dark
+// mode. The safest fix is explicit per-theme selectors here (global, no scoping
+// hash) — same pattern as tfo-th-cell__label below.
+//
+// These target .n-data-table-td (the real <td> element NaiveUI renders).
+// Striped / hover overrides stack on top via higher specificity.
+
+// ── Dark mode cell colors ──────────────────────────────────────────────────
+html[data-tfo-theme='dark'] .n-data-table-td {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+}
+html[data-tfo-theme='dark'] .n-data-table-tr.n-data-table-tr--striped .n-data-table-td {
+  background-color: rgba(51, 65, 85, 0.45) !important;
+}
+html[data-tfo-theme='dark'] .n-data-table-tr:hover .n-data-table-td {
+  background-color: color-mix(in srgb, var(--primary, #0d9488) 8%, transparent) !important;
+}
+
+// ── Light mode cell colors ─────────────────────────────────────────────────
+html[data-tfo-theme='light'] .n-data-table-td {
+  background-color: #f7f9fc !important;
+  color: #0f172a !important;
+}
+html[data-tfo-theme='light'] .n-data-table-tr.n-data-table-tr--striped .n-data-table-td {
+  background-color: #eef2f7 !important;
+}
+html[data-tfo-theme='light'] .n-data-table-tr:hover .n-data-table-td {
+  background-color: color-mix(in srgb, var(--primary, #0d9488) 6%, transparent) !important;
+}
+
+// ── Services datatable overrides are more specific (.tfo-sdt :deep(...)) and
+//    win over these globals — no conflict.
+
+// Flatten border-radius on all TH variants
+.n-data-table-th,
+.n-data-table-th--sortable,
+.n-data-table-th--selection,
+.n-data-table-th--filterable {
+  border-radius: 0 !important;
+}
+
+// Remove padding from rows + wrapper
+.n-data-table-tr {
+  padding: 0 !important;
+}
+.n-data-table-wrapper {
+  padding: 0 !important;
+  border: none !important;
+}
+.n-data-table-base-table-body,
+.n-data-table-base-table-header,
+.n-data-table .n-scrollbar {
+  padding: 0 !important;
+}
+
+// TfoTableHeaderCell — label + caption text colors
+// These must be set because naive-ui's th color doesn't cascade to child spans
+html[data-tfo-theme='dark'] .tfo-th-cell__label {
+  color: #f1f5f9 !important;
+}
+html[data-tfo-theme='dark'] .tfo-th-cell__caption {
+  color: #94a3b8 !important;
+}
+html[data-tfo-theme='light'] .tfo-th-cell__label {
+  color: #1e293b !important;
+}
+html[data-tfo-theme='light'] .tfo-th-cell__caption {
+  color: #64748b !important;
+}
+
+// Logs Discover — stat panel layouts
+.logs-stats-levels {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+}
+.logs-stats-summary {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+// DataTable expanded row — strip Naive UI's default cell padding so
+// .expanded-row is flush (left accent bar aligns with table edge, no gap).
+.n-data-table-expand-td {
+  padding: 0 !important;
+}
+
+// =============================================================================
+// GLOBAL collapse title — used by TfoCard collapsible sections across all pages.
+// Pattern: <TfoCard icon="..."> <template #title> <span class="tfo-card-collapse-title" @click="..."> <TfoIcon chevron /> Title </span> </template>
+// =============================================================================
+.tfo-card-collapse-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+
+  .collapse-chevron {
+    font-size: 14px;
+    color: var(--text-tertiary);
+    transition: transform 0.2s ease;
+  }
+
+  &:hover .collapse-chevron {
+    color: var(--text-secondary);
+  }
+}
+
+// =============================================================================
+// GLOBAL action-button standard (app-wide, every n-button)
+//
+// 1. DEFAULT ACTION (type=primary, filled): solid brand background with
+//    WHITE font — the one button that must always stand out.
+// 2. NON-DEFAULT ACTIONS: ghost outline (1px var(--border)) with brand/neutral
+//    text — visible edge without competing with the primary.
+//
+// Icon-only buttons (no text content) stay borderless — :has() targets only
+// buttons whose content is non-empty (text labels). Menu pills, topbar
+// burger, time-pill, export CSV/JSON and node-graph zoom/grid buttons use
+// native <button> with their own scoped classes — untouched by these rules.
+// =============================================================================
+.n-button {
+  // 1. Filled primary = brand + white text (all interaction states)
+  &--primary-type:not(.n-button--ghost) {
+    --n-color: var(--primary, #0d9488) !important;
+    --n-color-hover: var(--primary-hover, #0f766e) !important;
+    --n-color-pressed: var(--primary-hover, #0f766e) !important;
+    --n-color-focus: var(--primary-hover, #0f766e) !important;
+    --n-text-color: #ffffff !important;
+    --n-text-color-hover: #ffffff !important;
+    --n-text-color-pressed: #ffffff !important;
+    --n-text-color-focus: #ffffff !important;
+    --n-border: 1px solid var(--primary, #0d9488) !important;
+    --n-border-hover: 1px solid var(--primary-hover, #0f766e) !important;
+    --n-border-pressed: 1px solid var(--primary, #0d9488) !important;
+    --n-border-focus: 1px solid var(--primary-hover, #0f766e) !important;
+  }
+
+  // Ghost primary (type=primary ghost) — brand outline + brand text
+  &--primary-type.n-button--ghost {
+    --n-text-color: var(--primary, #0d9488) !important;
+    --n-text-color-hover: var(--primary, #0d9488) !important;
+    --n-border: 1px solid var(--primary, #0d9488) !important;
+    --n-border-hover: 1px solid var(--primary, #0d9488) !important;
+  }
+
+  // 2. Non-default TEXT actions — ghost border on the otherwise borderless
+  //    quaternary/tertiary variants (default-type already carries a border;
+  //    we normalize it to the TFO border token).
+  &--default-type {
+    --n-border: 1px solid var(--border) !important;
+    --n-border-hover: 1px solid var(--border-hover, var(--border)) !important;
+    --n-border-pressed: 1px solid var(--border) !important;
+    --n-border-focus: 1px solid var(--border-hover, var(--border)) !important;
+  }
+
+  &--quaternary-type:has(.n-button__content:not(:empty)),
+  &--tertiary-type:has(.n-button__content:not(:empty)),
+  &--info-type:has(.n-button__content:not(:empty)),
+  &--success-type:has(.n-button__content:not(:empty)) {
+    --n-border: 1px solid var(--border) !important;
+    --n-border-hover: 1px solid var(--border-hover, var(--border)) !important;
+    --n-border-pressed: 1px solid var(--border) !important;
+    --n-border-focus: 1px solid var(--border-hover, var(--border)) !important;
+    background: transparent;
+  }
+}
+
+// =============================================================================
+// GLOBAL footer button sizing — popup/modal form footers + detail right-panel
+// footer. Every action button in a footer gets a consistent minimum hit target
+// so short labels ("Save", "Close") don't render as tiny pills next to wider
+// buttons. Single source of truth for all footer button geometry.
+// Covers: detail panel foot, modal/drawer footers, and inline modal actions.
+// =============================================================================
+.detail-panel__foot,
+.tfo-modal-footer,
+.drawer-footer,
+.modal-actions {
+  .n-button {
+    // TFO control standard: 38px height, 140px minimum width
+    min-width: 140px;
+    height: 38px;
+  }
+
+  // Icon-ONLY buttons (copy/close glyphs with no text) are compact square
+  // hit-targets — the 140px action width made them absurdly wide in footers.
+  // :has(non-empty content) targets text buttons only; icon-only ones have an
+  // empty .n-button__content (the icon lives in the icon slot, not content).
+  .n-button:not(:has(.n-button__content > *)):not(:has(.n-button__content:not(:empty))) {
+    min-width: 36px;
+    width: 36px;
+    height: 36px;
+    padding: 0 !important;
+  }
+
+  // Colors/ghosting handled by the app-wide action-button standard above;
+  // this block only owns footer GEOMETRY (38px height, 140px min-width).
+
+  // Footer ghost buttons render as a visible PRIMARY (teal) OUTLINE at rest —
+  // NOT the borderless ghost default (`.is-ghost` keeps a transparent border
+  // until hover, so a footer "Close" looked border-less). This uniformizes
+  // every right-panel / modal / drawer footer action (Close, Cancel, …) to the
+  // documented "primary ghost outline" footer standard, so no footer button
+  // ever renders without a border. Filled variants (primary/danger/…) already
+  // carry their own border, so this only needs to touch `.is-ghost`.
+  .tfo-btn.is-ghost {
+    border-color: var(--primary, #0d9488);
+    color: var(--primary, #0d9488);
+
+    &:hover,
+    &:focus {
+      background-color: color-mix(
+        in srgb,
+        var(--primary, #0d9488) 10%,
+        transparent
+      );
+      border-color: var(--primary, #0d9488);
+      color: var(--primary, #0d9488);
+    }
+  }
+}

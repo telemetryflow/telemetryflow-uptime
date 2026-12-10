@@ -1,0 +1,226 @@
+// TfoKeyValueTable — two-column key/type/value table for detail drawers.
+
+.tfo-kv-table {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  font-size: 0.78rem;
+  // CRITICAL: `overflow: hidden` sets a flex item's min-height to 0, so inside a
+  // flex-column parent (e.g. .detail-panel__body) this table would shrink to its
+  // 2px border and hide all rows. flex-shrink:0 keeps it at its content height.
+  flex-shrink: 0;
+}
+
+// ── Header ─────────────────────────────────────────────────────────────────────
+.tfo-kv-table__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-subtle);
+  font-weight: 600;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+
+  .tfo-kv-table__head-icon { color: var(--primary); flex-shrink: 0; }
+  .tfo-kv-table__title     { flex: 1; }
+  .tfo-kv-table__count {
+    background: rgba(20, 184, 166, 0.12);
+    color: var(--primary);
+    border: 1px solid rgba(20, 184, 166, 0.25);
+    border-radius: 999px;
+    padding: 0 6px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    line-height: 18px;
+  }
+}
+
+// ── Rows ───────────────────────────────────────────────────────────────────────
+.tfo-kv-table__body {
+  display: flex;
+  flex-direction: column;
+}
+
+.tfo-kv-table__row {
+  display: grid;
+  grid-template-columns: 160px 52px 1fr;
+  align-items: baseline;
+  gap: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background 0.1s;
+
+  &:last-child { border-bottom: none; }
+  &:nth-child(even) { background: rgba(0, 0, 0, 0.03); }
+
+  &.is-copyable {
+    cursor: pointer;
+    &:hover { background: rgba(20, 184, 166, 0.06); }
+  }
+}
+
+.tfo-kv-table__key {
+  padding: 5px 8px;
+  font-family: "JetBrains Mono", "Fira Code", monospace;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: rgba(0, 0, 0, 0.025);
+  border-right: 1px solid var(--border-subtle);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tfo-kv-table__type {
+  padding: 5px 6px;
+  font-family: "JetBrains Mono", "Fira Code", monospace;
+  font-size: 0.62rem;
+  font-weight: 600;
+  border-right: 1px solid var(--border-subtle);
+  text-align: center;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+
+.tfo-kv-table__val {
+  padding: 5px 10px;
+  font-family: "JetBrains Mono", "Fira Code", monospace;
+  font-size: 0.72rem;
+  color: var(--text-primary);
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+// ── Info variant ────────────────────────────────────────────────────────────────
+// [icon] colorful label | value(slot). Two columns, no type column, roomier
+// rows so tag-colored values (NTag / progress) sit comfortably.
+.tfo-kv-table.is-info {
+  .tfo-kv-table__row {
+    // Roomier key column that grows for longer labels (e.g. "Token (prompt /
+    // completion)") and WRAPS instead of truncating — no key is ever cut off.
+    grid-template-columns: minmax(190px, 240px) 1fr;
+    align-items: start;
+  }
+
+  .tfo-kv-table__key {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    padding: 8px 12px;
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+
+    .tfo-kv-table__key-icon { flex-shrink: 0; opacity: 0.9; margin-top: 1px; }
+    .tfo-kv-table__key-text {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .tfo-kv-table__val {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 12px;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 500;
+    word-break: break-word;
+
+    &.is-mono {
+      font-family: "JetBrains Mono", "Fira Code", monospace;
+      font-size: 0.72rem;
+    }
+
+    code {
+      font-family: "JetBrains Mono", "Fira Code", monospace;
+      font-size: 0.72rem;
+    }
+
+    // Progress bars / tags need full row width to render.
+    :deep(.n-progress) { width: 100%; }
+  }
+}
+
+// ── Empty state ────────────────────────────────────────────────────────────────
+.tfo-kv-table__empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 12px;
+  color: var(--text-tertiary);
+  font-size: 0.75rem;
+}
+
+// ── Dark mode ──────────────────────────────────────────────────────────────────
+html[data-tfo-theme='dark'] {
+  .tfo-kv-table {
+    border-color: var(--border);
+  }
+
+  .tfo-kv-table__head {
+    background: rgba(255, 255, 255, 0.04);
+    border-bottom-color: var(--border);
+  }
+
+  .tfo-kv-table__row {
+    border-bottom-color: var(--border);
+    &:nth-child(even) { background: rgba(255, 255, 255, 0.03); }
+    &.is-copyable:hover { background: rgba(20, 184, 166, 0.08); }
+  }
+
+  .tfo-kv-table__key {
+    background: rgba(255, 255, 255, 0.03);
+    border-right-color: var(--border);
+    color: var(--text-tertiary);
+  }
+
+  .tfo-kv-table__type {
+    border-right-color: var(--border);
+  }
+
+  .tfo-kv-table__val {
+    color: var(--text-primary);
+  }
+}
+
+// ── Light mode ─────────────────────────────────────────────────────────────────
+html[data-tfo-theme='light'] {
+  .tfo-kv-table { border-color: #e2e8f0; }
+
+  .tfo-kv-table__head {
+    background: #f8fafc;
+    border-bottom-color: #e2e8f0;
+    color: #475569;
+  }
+
+  .tfo-kv-table__row {
+    border-bottom-color: #f1f5f9;
+    &:nth-child(even) { background: #fafbfc; }
+    &.is-copyable:hover { background: rgba(20, 184, 166, 0.05); }
+  }
+
+  .tfo-kv-table__key {
+    background: #f8fafc;
+    border-right-color: #e2e8f0;
+    color: #64748b;
+  }
+
+  .tfo-kv-table__type {
+    border-right-color: #e2e8f0;
+  }
+
+  .tfo-kv-table__val { color: #0f172a; }
+}

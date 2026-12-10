@@ -1,0 +1,17 @@
+/* =============================================================================
+   ErrorLayout — minimal full-viewport centered layout for 404/500/maintenance.
+   Loaded via <style scoped src="..."> in ErrorLayout.vue.
+   ============================================================================= */
+
+.tfo-error-layout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 24px;
+}
+.logo-link {
+  text-decoration: none;
+}

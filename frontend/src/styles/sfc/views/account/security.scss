@@ -1,0 +1,26 @@
+@import './settings-shared';
+
+.recovery-input-row {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+
+  :deep(.n-input) {
+    flex: 1;
+  }
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+  }
+}
+
+.mfa-setup-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+
+  @media (max-width: 768px) {
+    padding: 16px;
+  }
+}

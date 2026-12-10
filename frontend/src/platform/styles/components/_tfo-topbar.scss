@@ -1,0 +1,556 @@
+/* =============================================================================
+   TfoTopbar — top navigation bar per NEW-MENUS.md §TOP BAR.
+   Holds: menu host positioning, refresh badge, the generic tfo-menu shell, the
+   Grafana-style 2-column time range menu, timezone selector, and the
+   refresh-button unification modifier (`.time-pill--refresh`).
+
+   The base `.time-pill`, `.icon-btn`, and `.cmd-trigger` styles are global in
+   _layout.scss. This file scopes only what is local to TfoTopbar.
+
+   Loaded via <style scoped src="..."> in TfoTopbar.vue.
+   ============================================================================= */
+
+.topbar__menu-host {
+  position: relative;
+}
+
+.topbar__burger.is-active {
+  /* subtle visual hint when sidebar is open; intentionally not animated
+     to keep the "menu" icon simple per spec §TOP BAR.1. */
+  color: var(--text-primary);
+}
+
+/* =============================================================================
+   Auto-refresh trigger + dropdown — UNIFIED with the time-range pill per
+   directive "samakan desain dropdown autorefresh dengan referensi dropdown
+   timerange untuk ukuran dan warna".
+
+   The `.auto-refresh-btn` mirrors `.time-pill` exactly (same teal background,
+   white text, 36px height, pill shape, font weight). The two controls read
+   as a coordinated pair — the icon + label differentiate them.
+
+   The dropdown menu uses the same `.tfo-menu` shell as the time-range menu,
+   with a width matching the auto-refresh button column so the visual
+   proportions stay consistent.
+   ============================================================================= */
+.auto-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  background: var(--primary);
+  color: #fff;
+  border-radius: 18px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-body);
+  transition:
+    background-color var(--tfo-t-fast),
+    box-shadow var(--tfo-t-fast);
+
+  /* Slightly fainter than time-pill so the time-range remains the primary
+     control, but unmistakably the same family. */
+  background-color: #0d9488;
+
+  &:hover,
+  &:focus-visible {
+    background-color: #0f766e;
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(20, 184, 166, 0.35);
+    outline: none;
+  }
+
+  /* "Active" state = a refresh interval is currently set (not Off) */
+  &.is-active {
+    background-color: #14b8a6;
+
+    &:hover {
+      background-color: #0d9488;
+    }
+  }
+
+  .iconify {
+    flex-shrink: 0;
+  }
+}
+
+.auto-refresh-btn__label {
+  min-width: 24px;
+  text-align: center;
+  text-transform: capitalize;
+}
+
+/* =============================================================================
+   Generic menu shell — shared by time-range, auto-refresh, user menu.
+   Same background, border, shadow, padding, item styles across all dropdowns.
+   ============================================================================= */
+.tfo-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 260px;
+  max-height: 480px;
+  overflow-y: auto;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: 8px;
+  z-index: var(--tfo-z-dropdown);
+}
+
+/* Auto-refresh dropdown — same shell as time-range, sized to feel proportional
+   to its trigger button. Not as wide as the time-range 2-column panel. */
+.tfo-menu--narrow {
+  min-width: 220px;
+  max-width: 260px;
+}
+
+.tfo-menu--user {
+  min-width: 320px;
+  color: var(--text-primary);
+  // Never taller than the space below the topbar — eliminates scroll on any screen
+  max-height: min(480px, calc(100dvh - var(--topbar-h, 56px) - 20px));
+}
+
+.tfo-menu__label {
+  padding: 6px 12px 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-tertiary);
+}
+
+.tfo-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 0.84rem;
+  width: 100%;
+  text-align: left;
+  transition:
+    background-color var(--tfo-t-fast),
+    color var(--tfo-t-fast);
+}
+
+.tfo-menu__item:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.tfo-menu__item.is-active {
+  background: color-mix(in srgb, var(--primary, #0d9488) 14%, transparent);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.tfo-menu__item.is-danger:hover {
+  background: var(--tfo-error-bg);
+  color: var(--tfo-error);
+}
+
+.tfo-menu__divider {
+  border-top: 1px solid var(--border-subtle);
+  margin: 4px 0;
+}
+
+.tfo-menu__user-head {
+  padding: 8px 14px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.tfo-menu__user-avatar {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.02em;
+}
+
+.tfo-menu__user-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tfo-menu__user-name {
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tfo-menu__user-email {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tfo-menu__user-badges {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.tfo-menu__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 99px;
+  line-height: 1.4;
+
+  &.is-verified {
+    background: rgba(16, 185, 129, 0.15);
+    color: #10b981;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+  }
+
+  &.is-role {
+    background: rgba(139, 92, 246, 0.15);
+    color: #8b5cf6;
+    border: 1px solid rgba(139, 92, 246, 0.3);
+    text-transform: capitalize;
+  }
+}
+
+/* =============================================================================
+   User avatar trigger button — initials circle with role-based gradient
+   ============================================================================= */
+.tfo-user-avatar-btn {
+  border: 2px solid transparent;
+  transition: border-color var(--tfo-t-fast), box-shadow var(--tfo-t-fast);
+
+  &:hover {
+    border-color: rgba(255, 255, 255, 0.4);
+    box-shadow: 0 0 0 2px var(--primary);
+  }
+}
+
+.tfo-user-avatar-initials {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1;
+  pointer-events: none;
+  letter-spacing: -0.01em;
+}
+
+/* =============================================================================
+   Rich menu items — gradient icon square + two-line text (v1.x style)
+   ============================================================================= */
+.tfo-menu__item--rich {
+  padding: 5px 10px;
+  gap: 10px;
+
+  &.is-danger {
+    .tfo-menu__item-label {
+      color: var(--tfo-error, #ef4444);
+    }
+
+    .tfo-menu__item-desc {
+      color: var(--tfo-error, #ef4444);
+      opacity: 0.7;
+    }
+  }
+
+  &:hover .tfo-menu__item-desc {
+    color: var(--text-primary);
+    opacity: 0.65;
+  }
+
+  &.is-danger:hover {
+    background: var(--tfo-error-bg);
+
+    .tfo-menu__item-label,
+    .tfo-menu__item-desc {
+      color: var(--tfo-error, #ef4444);
+      opacity: 1;
+    }
+  }
+}
+
+.tfo-menu__item-icon {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+.tfo-menu__item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.tfo-menu__item-label {
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  transition: color var(--tfo-t-fast);
+  line-height: 1.3;
+}
+
+.tfo-menu__item-desc {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  line-height: 1.3;
+}
+
+/* =============================================================================
+   Circular icon buttons — refresh-now, theme-toggle, avatar.
+   Same size (36×36) and hover treatment across the trio so the right side
+   of the topbar reads as a clean stack of round actions.
+   ============================================================================= */
+.icon-btn--circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  padding: 0;
+}
+
+.icon-btn--circle.is-spinning .iconify {
+  animation: tfo-spin 0.6s linear;
+}
+
+/* ─── Grafana-style 2-column time range menu ─────────────────────────────── */
+.tfo-time-menu {
+  min-width: 540px;
+  max-width: 580px;
+  padding: 10px;
+  max-height: min(640px, 80vh);
+}
+
+.tfo-time-menu__cols {
+  display: grid;
+  grid-template-columns: 280px 240px;
+  gap: 16px;
+  align-items: start;
+}
+
+.tfo-time-menu__absolute,
+.tfo-time-menu__quick {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tfo-time-menu__quicklist {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 320px;
+  overflow-y: auto;
+  margin-top: 2px;
+}
+
+.tfo-time-menu__quick-item {
+  padding: 6px 10px;
+  font-size: 0.8rem;
+}
+
+/* Dotted divider between quick-range groups (minutes → hours → day → days → weeks).
+   Per NEW-MENUS.md spec — the ONLY dotted divider allowed in the topbar. */
+.tfo-time-menu__quick-divider {
+  border-top: 1px dotted var(--border-hover);
+  margin: 4px 4px;
+  opacity: 0.7;
+}
+
+.tfo-trp__row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.74rem;
+  color: var(--text-tertiary);
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.tfo-trp__row input {
+  height: 30px;
+  font-size: 0.8rem;
+  font-family: var(--font-mono);
+}
+
+/* Calendar date-range picker inside the absolute column */
+.tfo-trp__calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-subtle);
+}
+
+.tfo-trp__calendar-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-tertiary);
+}
+
+.tfo-trp__calendar .tfo-date-picker {
+  width: 100%;
+}
+
+.tfo-trp__actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.tfo-trp__actions .tfo-btn {
+  flex: 1;
+}
+
+/* Timezone section (below columns) */
+.tfo-time-menu__divider {
+  border-top: 1px solid var(--border-subtle);
+  margin: 10px 0 6px;
+}
+
+.tfo-time-menu__tz-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-sm);
+}
+
+.tfo-time-menu__tz-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  margin-right: auto;
+  min-width: 0;
+}
+
+.tfo-time-menu__tz-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tfo-time-menu__tz-loc {
+  font-size: 0.7rem;
+}
+
+.tfo-time-menu__tz-offset {
+  font-size: 0.72rem;
+  color: var(--text-tertiary);
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 4px);
+}
+
+.tfo-time-menu__tz-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 4px 4px;
+}
+
+.tfo-time-menu__tz-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.tfo-time-menu__tz-item {
+  padding: 6px 10px;
+  font-size: 0.78rem;
+}
+
+.tfo-time-menu__tz-item-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  margin-right: auto;
+  min-width: 0;
+}
+
+.tfo-time-menu__tz-item-name {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tfo-time-menu__tz-item-loc {
+  font-size: 0.7rem;
+}
+
+.tfo-time-menu__tz-item-offset {
+  font-size: 0.72rem;
+  color: var(--text-tertiary);
+}
+
+.tfo-time-menu__tz-empty {
+  padding: 12px;
+  text-align: center;
+  font-size: 0.78rem;
+}
+
+.tfo-time-menu__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 720px) {
+  .tfo-time-menu {
+    min-width: 320px;
+    max-width: 90vw;
+  }
+  .tfo-time-menu__cols {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}

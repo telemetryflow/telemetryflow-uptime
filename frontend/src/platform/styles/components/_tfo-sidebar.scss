@@ -1,0 +1,361 @@
+/* =============================================================================
+   TfoSidebar — styles for the sidebar + 1-column flyout.
+   Includes: pinned/hovered states, colored brand icons, flyout visuals.
+   Loaded via <style scoped src="..."> in TfoSidebar.vue.
+   ============================================================================= */
+
+.is-colored {
+  color: var(--secondary);
+}
+
+/* OVERVIEW — standalone top entry above the 8 capability domains.
+   Inherits the .nav-domain__head Group Menu Header treatment (defined globally
+   in _layout.scss) for full visual parity with domain headers. */
+.nav-overview {
+  margin-bottom: 6px;
+  text-decoration: none;
+
+  &.is-active {
+    background-color: rgba(148, 163, 184, 0.32);
+    color: var(--text-primary);
+    box-shadow: inset 3px 0 0 var(--primary);
+  }
+}
+
+/* Pinned nav-item — stronger active style than is-active */
+.nav-item.is-pinned,
+.nav-item.is-hovered {
+  background: color-mix(in srgb, var(--primary, #44218d) 18%, transparent);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* Dark theme: brand primary is too dark to read on the violet tint —
+   white text/icon for hovered/pinned nav items. */
+html[data-tfo-theme='dark'] .nav-item.is-pinned,
+html[data-tfo-theme='dark'] .nav-item.is-hovered {
+  color: #fff;
+}
+
+.nav-item.is-pinned::before,
+.nav-item.is-hovered::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  background: var(--primary);
+  border-radius: 0 3px 3px 0;
+}
+
+/* Collapsed-sidebar toggle label (hidden when collapsed) */
+.sidebar__toggle-label {
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* Flyout header */
+.nav-flyout__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.nav-flyout__sep {
+  color: var(--text-tertiary);
+  opacity: 0.6;
+}
+.nav-flyout__pin {
+  margin-left: auto;
+  color: var(--primary);
+}
+
+/* §9: ONE COLUMN — override any inherited multi-column behavior */
+.nav-flyout__grid {
+  columns: 1 !important;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Flyout pinned state — visible border highlight */
+.nav-flyout.is-pinned {
+  border-color: var(--primary);
+  box-shadow:
+    var(--shadow-lg),
+    0 0 0 1px color-mix(in srgb, var(--primary, #44218d) 35%, transparent);
+}
+
+/* =============================================================================
+   Collapsed RAIL + wide grouped TREE overlay (hidden-sidebar redesign).
+   When collapsed the rail shows ONLY the capability-domain icons (the product
+   items are hidden); clicking a domain icon opens the wide tree overlay.
+   Dashed guides use the legacy app token: 1px dashed rgba(148,163,184,0.4).
+   ============================================================================= */
+
+/* Collapsed rail: hide product links so the rail = domain icons only
+   (fixes "too many icons" — was ~8 domains + ~40 products stacked). */
+.app-shell.is-collapsed .nav-item {
+  display: none !important;
+}
+
+/* Collapsed domain icons = colorful icon only (no tile / border box).
+   `color` is set inline per domain so the icon takes that color. */
+.app-shell.is-collapsed .nav-domain__head {
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 9px 0;
+  transition:
+    transform var(--tfo-t-fast, 120ms),
+    opacity var(--tfo-t-fast, 120ms);
+
+  &:hover {
+    transform: translateY(-1px);
+  }
+  /* Active / open group: keep it just a colorful icon — mark it with a thin
+     left accent bar in the same color, no filled box. */
+  &.is-active-domain,
+  &.is-mega-open {
+    box-shadow: inset 3px 0 0 currentColor;
+  }
+}
+
+/* ── Wide grouped TREE overlay ─────────────────────────────────────────────── */
+.nav-mega {
+  position: fixed;
+  top: var(--topbar-h); /* dock below the topbar so the header stays visible */
+  left: var(--sidebar-w-collapsed, 64px);
+  width: 288px;
+  max-width: calc(100vw - var(--sidebar-w-collapsed, 64px));
+  /* Height follows the content, but never taller than the monitor (viewport)
+     minus the topbar and a small bottom gap — then the body scrolls. */
+  max-height: calc(100dvh - var(--topbar-h) - 16px);
+  z-index: calc(var(--tfo-z-sidebar) + 2);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  border-bottom-right-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  animation: nav-mega-in 160ms var(--tfo-ease, ease) both;
+}
+@keyframes nav-mega-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.nav-mega__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 46px;
+  padding: 0 10px 0 16px;
+  border-bottom: 1px dashed rgba(148, 163, 184, 0.4);
+  background: var(--bg-section-head, transparent);
+  flex-shrink: 0;
+}
+
+/* Overlay title = the clicked capability domain. */
+.nav-mega__title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  color: var(--text-primary);
+
+  .nav-mega__titlelabel {
+    font-weight: 700;
+    font-size: 0.9rem;
+    letter-spacing: -0.01em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nav-mega__count {
+    flex-shrink: 0;
+    font-size: 0.66rem;
+    font-weight: 700;
+    /* Colorful tag — tinted with the clicked domain's accent (set inline as
+       --mega-accent on .nav-mega__title). Falls back to the brand primary. */
+    color: var(--mega-accent, var(--primary));
+    background: color-mix(in srgb, var(--mega-accent, var(--primary)) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--mega-accent, var(--primary)) 40%, transparent);
+    border-radius: 20px;
+    padding: 1px 8px;
+  }
+}
+.nav-mega__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    color var(--tfo-t-fast, 120ms),
+    border-color var(--tfo-t-fast, 120ms),
+    background var(--tfo-t-fast, 120ms);
+
+  &:hover {
+    color: var(--primary);
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary, #44218d) 10%, transparent);
+  }
+}
+
+/* Single-column tree body — scrolls vertically. */
+.nav-mega__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 12px 20px;
+}
+
+/* Folder row (product with children) */
+.nav-mega__folder-row,
+.nav-mega__leaf,
+.nav-mega__leaf-direct {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  border-radius: 7px;
+  cursor: pointer;
+  transition:
+    background var(--tfo-t-fast, 120ms),
+    color var(--tfo-t-fast, 120ms);
+
+  &:hover {
+    background: var(--bg-row-hover, rgba(148, 163, 184, 0.14));
+    color: var(--text-primary);
+  }
+  &.is-active {
+    color: var(--primary);
+    font-weight: 650;
+    background: color-mix(in srgb, var(--primary, #44218d) 12%, transparent);
+  }
+}
+html[data-tfo-theme='dark'] {
+  .nav-mega__folder-row.is-active,
+  .nav-mega__leaf.is-active,
+  .nav-mega__leaf-direct.is-active {
+    color: #fff;
+  }
+}
+
+.nav-mega__flabel,
+.nav-mega__leaflabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Caret rotates when the folder is open. */
+.nav-mega__fcaret {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+  transition: transform 140ms var(--tfo-ease, ease);
+
+  &.is-open {
+    transform: rotate(90deg);
+  }
+}
+
+/* Alignment: a product WITHOUT children (`.nav-mega__leaf-direct`) has no
+   disclosure caret. Instead of reserving an EMPTY inset, it leads with a
+   non-chevron BULLET marker (`.nav-mega__leaf-dot`) that occupies the same 12px
+   leading slot as the folder `.nav-mega__fcaret`. Both row types then share the
+   layout `[12px leading glyph] + 8px gap + [14px product icon] + label`, so the
+   product icon lands in one column and the label in one column across folder
+   rows (caret = expandable) and direct-leaf rows (bullet = direct link). The
+   marker also disambiguates the two: chevron → opens a submenu, bullet → a plain
+   link. Both inherit the shared `padding: 6px 8px` + `gap: 8px`, giving
+   8 + 12 (glyph) + 8 (gap) = 28px to the product icon on BOTH. */
+.nav-mega__leaf-dot {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  &::before {
+    content: '';
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--text-tertiary);
+  }
+}
+
+/* Child container = indented tree with a legacy dashed vertical guide. */
+.nav-mega__children {
+  margin: 1px 0 3px 15px;
+  padding-left: 9px;
+  border-left: 1px dashed rgba(148, 163, 184, 0.4);
+}
+
+/* Leaf gets a short dashed horizontal connector (├ / └ look). */
+.nav-mega__leaf {
+  position: relative;
+  padding-left: 6px;
+}
+.nav-mega__guide {
+  flex-shrink: 0;
+  width: 10px;
+  height: 1px;
+  margin-right: 2px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.4);
+}
+
+/* In-tree divider (legacy dashed separator between child groups). */
+.nav-mega__tree-divider {
+  height: 0;
+  margin: 5px 8px 5px 2px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.4);
+}
+
+/* Icons stay at the sidebar size everywhere in the overlay. */
+.nav-mega .tfo-icon svg {
+  flex-shrink: 0;
+}
+
+/* NEW pill — reuse the sidebar pill look. */
+.nav-mega .pill {
+  flex-shrink: 0;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--secondary, #f97316);
+  border: 1px solid color-mix(in srgb, var(--secondary, #f97316) 45%, transparent);
+  border-radius: 5px;
+  padding: 0 5px;
+  line-height: 1.4;
+}
+

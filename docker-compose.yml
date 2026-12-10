@@ -1,0 +1,840 @@
+#================================================================================================
+# TelemetryFlow Uptime - Docker Compose Configuration
+# Full Stack: PostgreSQL + ClickHouse + Redis + NATS + Backend + Frontend
+#
+# PROFILES:
+# - core: Essential services (postgres, clickhouse, redis, nats, backend, frontend)
+# - monitoring: Observability stack (tfo-collector, tfo-agent, jaeger)
+# - tools: Management tools (portainer)
+# - all: All services combined
+#
+# USAGE:
+# docker-compose --profile core up -d                         # Core services only
+# docker-compose --profile core --profile monitoring up -d    # Core + monitoring
+# docker-compose --profile all up -d                          # All services
+#
+# QUICK START:
+# 1. Start core stack:    docker-compose --profile core up -d
+# 2. Access frontend:     http://localhost:8080
+# 3. Access backend API:  http://localhost:3000/api/v2
+# 4. Access Swagger:      http://localhost:3000/api
+#
+# NOTE: tfo-agent requires custom image (telemetryflow/telemetryflow-agent).
+#       It is non-blocking — the rest of the stack works without it.
+#       For production bind-mount volumes, run: bash scripts/init-volumes.sh
+#================================================================================================
+
+#================================================================================================
+# NETWORK SETUP
+#================================================================================================
+networks:
+  telemetryflow_platform_net:
+    name: telemetryflow_platform_net
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.151.0.0/16
+
+#================================================================================================
+# VOLUME SETUP
+# Configure bind-mount paths via VOLUMES_BASE_PATH and DATA_* variables in .env
+# Default base: /opt/data/docker/telemetryflow-platform
+# Run: bash scripts/init-volumes.sh to create directories before first startup
+#================================================================================================
+
+#================================================================================================
+# SERVICES
+#================================================================================================
+services:
+
+  #==============================================================================================
+  # INFRASTRUCTURE SERVICES
+  #==============================================================================================
+
+  #----------------------------------------------------------------------------------------------
+  # POSTGRESQL - Relational Data Storage (Config, Entities, IAM)
+  #----------------------------------------------------------------------------------------------
+  postgres:
+    profiles: ["core", "all"]
+    platform: linux/amd64
+    image: postgres:${POSTGRES_VERSION:-18-alpine}
+    container_name: ${CONTAINER_POSTGRES:-telemetryflow_platform_postgres}
+    restart: unless-stopped
+    ports:
+      - "${PORT_POSTGRES:-5432}:5432"
+    environment:
+      - TZ=${TZ:-UTC}
+      - POSTGRES_USER=${POSTGRES_USERNAME:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-telemetryflow123}
+      - POSTGRES_DB=${POSTGRES_DB:-telemetryflow_db}
+      - PGDATA=/var/lib/postgresql/data/pgdata
+    volumes:
+      - ${DATA_POSTGRESQL:-${VOLUMES_BASE_PATH:-/opt/data/docker/telemetryflow-platform}/postgresql}:/var/lib/postgresql/data
+      - ./config/postgresql/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+    networks:
+      telemetryflow_platform_net:
+        ipv4_address: ${CONTAINER_IP_POSTGRES:-172.151.151.20}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USERNAME:-postgres} -d ${POSTGRES_DB:-telemetryflow_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  #----------------------------------------------------------------------------------------------
+  # CLICKHOUSE - Time-Series & Analytics Storage (Metrics, Logs, Traces, Audit)
+  #----------------------------------------------------------------------------------------------
+  clickhouse:
+    profiles: ["core", "all"]
+    platform: linux/amd64
+    image: clickhouse/clickhouse-server:${CLICKHOUSE_VERSION:-26.7}
+    # image: dhi.io/clickhouse-server:${CLICKHOUSE_VERSION:-26.7}
+    container_name: ${CONTAINER_CLICKHOUSE:-telemetryflow_platform_clickhouse}
+    restart: unless-stopped
+    ports:
+      - "${PORT_CLICKHOUSE_HTTP:-8123}:8123"    # HTTP
+      - "${PORT_CLICKHOUSE_NATIVE:-9000}:9000"  # Native
+      - "${PORT_CLICKHOUSE_METRICS:-9363}:9363" # Prometheus metrics
+    environment:
+      - TZ=${TZ:-UTC}
+      - CLICKHOUSE_DB=${CLICKHOUSE_DB:-telemetryflow_db}
+      - CLICKHOUSE_ROLLUP_TTL_DAYS=${CLICKHOUSE_ROLLUP_TTL_DAYS:-7}
+      - DB_MONITORING_ALLOW_INTERNAL_HOSTS=true
+      - CLICKHOUSE_USER=${CLICKHOUSE_USER:-default}
+      - CLICKHOUSE_PASSWORD=${CLICKHOUSE_PASSWORD:-telemetryflow123}
+      - CLICKHOUSE_DO_NOT_CHOWN=1
+    volumes:
+      - ${DATA_CLICKHOUSE:-${VOLUMES_BASE_PATH:-/opt/data/docker/telemetryflow-platform}/clickhouse}/data:/var/lib/clickhouse
+      - ${DATA_CLICKHOUSE:-${VOLUMES_BASE_PATH:-/opt/data/docker/telemetryflow-platform}/clickhouse}/logs:/var/log/clickhouse-server
+      # Server-level ingestion tuning — selects config/clickhouse/config.d/<profile>.xml
+      # (local | prod). See docs/wiki/08-operations/telemetry-ingestion-scaling.md
+      - ./config/clickhouse/config.d/${CLICKHOUSE_CONFIG_PROFILE:-local}.xml:/etc/clickhouse-server/config.d/tuning.xml:ro
+      # Internal log table control (system.*_log TTL + levels + /var/log rotation).
+      # Profile-independent — applies to both dev and prod.
+      - ./config/clickhouse/config.d/logging.xml:/etc/clickhouse-server/config.d/logging.xml:ro
+    networks:
+      telemetryflow_platform_net:
+        ipv4_address: ${CONTAINER_IP_CLICKHOUSE:-172.151.151.40}
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8123/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  #----------------------------------------------------------------------------------------------
+  # REDIS - Cache (L2), Session Store, BullMQ Job Queues
+  #   DB 0: Session storage
+  #   DB 1: L2 cache (prefix tf:cache:, TTL 1800s)
+  #   DB 2: BullMQ queues (otlp-ingestion, domain-events, telemetry-processing, alerts, etc.)
+  #----------------------------------------------------------------------------------------------
+  redis:
+    profiles: ["core"]
+    platform: linux/amd64
+    image: redis:${REDIS_VERSION:-8-alpine}
+    container_name: ${CONTAINER_REDIS:-telemetryflow_platform_redis}
+    restart: unless-stopped
+    ports:
+      - "${PORT_REDIS:-6379}:6379"
+    command: >
+      redis-server
+      --maxmemory ${REDIS_MAX_MEMORY:-512mb}
+      --maxmemory-policy allkeys-lru
+      --appendonly yes
+      --appendfsync everysec
+    volumes:
+      - ${DATA_REDIS:-${VOLUMES_BASE_PATH:-/opt/data/docker/telemetryflow-platform}/redis}:/data
+    networks:
+      telemetryflow_platform_net:
+        ipv4_address: ${CONTAINER_IP_REDIS:-172.151.151.50}
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  #----------------------------------------------------------------------------------------------
+  # Valkey - Default L2 Cache Provider (Redis-compatible, open-source)
+  #   CACHE_L2_PROVIDER=valkey (default)
+  #   Redis is optional: set CACHE_L2_PROVIDER=redis to use the redis service instead
+  #----------------------------------------------------------------------------------------------
+  valkey:
+    profiles: ["core", "all"]
+    platform: linux/amd64
+    image: valkey/valkey:${VALKEY_VERSION:-9-alpine}
+    container_name: ${CONTAINER_VALKEY:-telemetryflow_platform_valkey}
+    restart: unless-stopped
+    ports:
+      - "${PORT_VALKEY:-6380}:6379"
+    command: >
+      valkey-server
+      --maxmemory ${VALKEY_MAX_MEMORY:-512mb}
+      --maxmemory-policy allkeys-lru
+      --appendonly yes
+      --appendfsync everysec
+    volumes:
+      - ${DATA_VALKEY:-${VOLUMES_BASE_PATH:-/opt/data/docker/telemetryflow-platform}/valkey}:/data
+    networks:
+      telemetryflow_platform_net:
+        ipv4_address: ${CONTAINER_IP_VALKEY:-172.151.151.51}
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  #----------------------------------------------------------------------------------------------
+  # QUEUE-VALKEY - Dedicated BullMQ backing store (noeviction)
+  #   Separate from the allkeys-lru cache Valkey above: queued jobs must NEVER
+  #   be evicted under memory pressure. Mirrors the helm `queue-valkey` service.
+  #   BullMQ targets this via BULLMQ_VALKEY_HOST/PORT (see .env).
+  #----------------------------------------------------------------------------------------------
+  queue-valkey:
+    profiles: ["core", "all"]
+    platform: linux/amd64
+    image: valkey/valkey:${VALKEY_VERSION:-9-alpine}
+    container_name: ${CONTAINER_QUEUE_VALKEY:-telemetryflow_platform_queue_valkey}
+    restart: unless-stopped
+    ports:
+      - "${PORT_QUEUE_VALKEY:-6381}:6379"
+    command: >
+      valkey-server
+      --maxmemory ${QUEUE_VALKEY_MAX_MEMORY:-512mb}
+      --maxmemory-policy noeviction
+      --appendonly yes
+      --appendfsync everysec
+    volumes:
+      - ${DATA_QUEUE_VALKEY:-${VOLUMES_BASE_PATH:-/opt/data/docker/telemetryflow-platform}/queue-valkey}:/data
+    networks:
+      telemetryflow_platform_net:
+        ipv4_address: ${CONTAINER_IP_QUEUE_VALKEY:-172.151.151.52}
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  #----------------------------------------------------------------------------------------------
+  # NATS - Cross-Module Domain Event Messaging
+  #   JetStream enabled for durable message delivery
+  #----------------------------------------------------------------------------------------------
+  nats:
+    profiles: ["core", "all"]
+    platform: linux/amd64
+    image: nats:${NATS_VERSION:-2-alpine}
+    container_name: ${CONTAINER_NATS:-telemetryflow_platform_nats}
+    restart: unless-stopped
+    ports:
+      - "${PORT_NATS_CLIENT:-4222}:4222"   # Client connections
+      - "${PORT_NATS_MONITOR:-8222}:8222"  # HTTP monitoring
+    command: ["--js", "--sd", "/data", "-m", "8222"]
+    volumes:
+      - ${DATA_NATS:-${VOLUMES_BASE_PATH:-/opt/data/docker/telemetryflow-platform}/nats}:/data
+    networks:
+      telemetryflow_platform_net:
+        ipv4_address: ${CONTAINER_IP_NATS:-172.151.151.55}
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8222/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  #==============================================================================================
+  # APPLICATION SERVICES
+  #==============================================================================================
+
+  #----------------------------------------------------------------------------------------------
+  # BACKEND - NestJS API (Core Profile - No OTEL dependency)
+  #----------------------------------------------------------------------------------------------
+  backend:
+    profiles: ["core"]
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    image: telemetryflow/telemetryflow-platform:${VERSION:-2.6.0}
+    container_name: ${CONTAINER_BACKEND:-telemetryflow_platform_backend}
+    restart: unless-stopped
+    ports:
+      - "${PORT_BACKEND:-3000}:3000"
+      - "${PORT_OTLP_GRPC:-4317}:4317"   # OTLP/gRPC ingest (TLS; plaintext in local dev)
+    environment:
+      - NODE_ENV=${NODE_ENV:-production}
+      - TRUST_PROXY=${TRUST_PROXY:-}
+      - SMTP_ALLOWED_INTERNAL_HOSTS=${SMTP_ALLOWED_INTERNAL_HOSTS:-}
+      - PORT=3000
+      - TZ=${TZ:-UTC}
+
+      # ── OTLP ingestion (platform backend accepts BOTH transports) ──────────
+      # gRPC + TLS ingest (DEFAULT, recommended) on :4317. Local dev runs
+      # plaintext via OTLP_GRPC_INSECURE=true; mount TLS cert/key in shared envs.
+      # HTTP ingest (alternative): POST /v1|/v2/{metrics,traces,logs} on :3000 (PORT).
+      - OTLP_GRPC_ENABLED=${OTLP_GRPC_ENABLED:-true}
+      - OTLP_GRPC_PORT=4317
+      - OTLP_GRPC_HOST=0.0.0.0
+      - OTLP_GRPC_INSECURE=${OTLP_GRPC_INSECURE:-true}
+      # - OTLP_GRPC_TLS_CERT=/etc/tfo/tls/otlp-grpc.crt
+      # - OTLP_GRPC_TLS_KEY=/etc/tfo/tls/otlp-grpc.key
+
+      # PostgreSQL
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=${POSTGRES_DB:-telemetryflow_db}
+      - POSTGRES_USERNAME=${POSTGRES_USERNAME:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-telemetryflow123}
+
+      # ClickHouse
+      - CLICKHOUSE_HOST=clickhouse
+      - CLICKHOUSE_PORT=8123
+      - CLICKHOUSE_DB=${CLICKHOUSE_DB:-telemetryflow_db}
+      - CLICKHOUSE_ROLLUP_TTL_DAYS=${CLICKHOUSE_ROLLUP_TTL_DAYS:-7}
+      - DB_MONITORING_ALLOW_INTERNAL_HOSTS=true
+      # Preferred internal-host allowlist for DB connection-tests (supersedes the ALLOW boolean; cloud-metadata IPs always blocked)
+      - DB_MONITORING_ALLOWED_INTERNAL_HOSTS=${DB_MONITORING_ALLOWED_INTERNAL_HOSTS:-}
+      # S3 bucket allowlist for retention archive destinations (fail-closed: empty => archive rejected)
+      - RETENTION_ARCHIVE_ALLOWED_BUCKETS=${RETENTION_ARCHIVE_ALLOWED_BUCKETS:-}
+      - RETENTION_PLATFORM_BACKUP_DESTINATION=${RETENTION_PLATFORM_BACKUP_DESTINATION:-}
+      - CLICKHOUSE_USER=${CLICKHOUSE_USER:-default}
+      - CLICKHOUSE_PASSWORD=${CLICKHOUSE_PASSWORD:-telemetryflow123}
+      - CLICKHOUSE_DO_NOT_CHOWN=1
+
+      # Redis (Session + optional L2 cache fallback)
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+      - REDIS_MAX_MEMORY=${REDIS_MAX_MEMORY:-512mb}
+      - REDIS_DB=0
+      - REDIS_SESSION_DB=0
+      - REDIS_CACHE_DB=0
+      - REDIS_QUEUE_DB=1
+      - REDIS_COMMAND_TIMEOUT=${REDIS_COMMAND_TIMEOUT:-5000}
+      - REDIS_CONNECT_TIMEOUT=${REDIS_CONNECT_TIMEOUT:-10000}
+
+      # Valkey (Default L2 Cache Provider — CACHE_L2_PROVIDER=valkey)
+      - VALKEY_HOST=valkey
+      - VALKEY_PORT=6379
+      - VALKEY_PASSWORD=${VALKEY_PASSWORD:-}
+      - VALKEY_DB=${VALKEY_DB:-0}
+
+      # Cache L1/L2
+      - CACHE_L2_PROVIDER=${CACHE_L2_PROVIDER:-valkey}
+      - CACHE_L1_ENABLED=${CACHE_L1_ENABLED:-true}
+      - CACHE_L2_ENABLED=${CACHE_L2_ENABLED:-true}
+      - CACHE_KEY_PREFIX=${CACHE_KEY_PREFIX:-tf:cache:}
+      - SECRETS_PROVIDER=${SECRETS_PROVIDER:-env}
+
+      # NATS (Domain Events)
+      - NATS_URL=nats://nats:4222
+
+      # BullMQ
+      - BULLMQ_REDIS_HOST=${BULLMQ_REDIS_HOST:-redis}
+      - BULLMQ_REDIS_PORT=${BULLMQ_REDIS_PORT:-6379}
+      - BULLMQ_REDIS_DB=${BULLMQ_REDIS_DB:-1}
+      # Valkey alternative for BullMQ (precedence over REDIS_* when set; needs a dedicated noeviction instance)
+      - BULLMQ_VALKEY_HOST=${BULLMQ_VALKEY_HOST:-}
+      - BULLMQ_VALKEY_PORT=${BULLMQ_VALKEY_PORT:-6379}
+      - BULLMQ_VALKEY_DB=${BULLMQ_VALKEY_DB:-1}
+      - BULLMQ_CONCURRENCY=${BULLMQ_CONCURRENCY:-5}
+
+      # JWT & Session
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_ACCESS_EXPIRY=${JWT_ACCESS_EXPIRY:-24h}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - REGISTRATION_MODE=${REGISTRATION_MODE:-invite}
+      - DEFAULT_REGION_ID=${DEFAULT_REGION_ID:-00000000-0000-0000-0000-000000000001}
+      - JWT_REFRESH_EXPIRY=${JWT_REFRESH_EXPIRY:-30d}
+      - SESSION_SECRET=${SESSION_SECRET}
+
+      # LLM Encryption
+      - LLM_ENCRYPTION_KEY=${LLM_ENCRYPTION_KEY}
+      - MFA_ENCRYPTION_KEY=${MFA_ENCRYPTION_KEY:-}
+      - DB_MONITORING_ENCRYPTION_KEY=${DB_MONITORING_ENCRYPTION_KEY:-}
+      - ITSM_ENCRYPTION_KEY=${ITSM_ENCRYPTION_KEY:-}
+      - ATLAS_ENCRYPTION_KEY=${ATLAS_ENCRYPTION_KEY:-}
+      - AI_INTEL_MAX_DETECTION_RULES_PER_ORG=${AI_INTEL_MAX_DETECTION_RULES_PER_ORG:-}
+      # Optional HMAC key for API-key hashing; falls back to ENCRYPTION_KEY if unset
+      - API_KEY_HASH_SECRET=${API_KEY_HASH_SECRET:-}
+
+      # CORS
+      - CORS_ORIGIN=${CORS_ORIGIN:-*}
+      # RUM ingestion kill-switch (POST /v1/rum/* -> 503 when not truthy)
+      - RUM_INGESTION_ENABLED=${RUM_INGESTION_ENABLED:-false}
+
+      # Flare diagnostic bundles (IRM) - retention, per-org quota, schedulers
+      - FLARE_RETENTION_DAYS=${FLARE_RETENTION_DAYS:-30}
+      - FLARE_MAX_PER_ORG=${FLARE_MAX_PER_ORG:-100}
+      - FLARE_MAX_BYTES_PER_ORG=${FLARE_MAX_BYTES_PER_ORG:-0}
+      - FLARE_RETENTION_SCHEDULER_ENABLED=${FLARE_RETENTION_SCHEDULER_ENABLED:-true}
+      - FLARE_SCAN_SCHEDULER_ENABLED=${FLARE_SCAN_SCHEDULER_ENABLED:-true}
+
+      # Logging
+      - LOGGER_TYPE=${LOGGER_TYPE:-winston}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - LOG_PRETTY_PRINT=${LOG_PRETTY_PRINT:-false}
+      - LOG_FILE_ENABLED=${LOG_FILE_ENABLED:-true}
+      - LOG_FILE_DIRNAME=logs
+      - LOG_FILE_FILENAME=app-%DATE%.log
+
+      # OpenTelemetry (disabled for core profile)
+      - OTEL_ENABLED=false
+      - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME:-telemetryflow-platform}
+    volumes:
+      - ./logs:/app/logs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    networks:
+      telemetryflow_platform_net:
+        ipv4_address: ${CONTAINER_IP_BACKEND:-172.151.151.10}
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  #----------------------------------------------------------------------------------------------
+  # BACKEND - NestJS API (All Profile - With OTEL dependency)
+  #----------------------------------------------------------------------------------------------
+  backend-with-monitoring:
+    profiles: ["all-in"]
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    image: telemetryflow/telemetryflow-platform:${VERSION:-2.6.0}
+    container_name: ${CONTAINER_BACKEND:-telemetryflow_platform_backend}
+    restart: unless-stopped
+    ports:
+      - "${PORT_BACKEND:-3000}:3000"
+      - "${PORT_OTLP_GRPC:-4317}:4317"   # OTLP/gRPC ingest (TLS; plaintext in local dev)
+    environment:
+      - NODE_ENV=${NODE_ENV:-production}
+      - TRUST_PROXY=${TRUST_PROXY:-}
+      - SMTP_ALLOWED_INTERNAL_HOSTS=${SMTP_ALLOWED_INTERNAL_HOSTS:-}
+      - PORT=3000
+      - TZ=${TZ:-UTC}
+
+      # ── OTLP ingestion (platform backend accepts BOTH transports) ──────────
+      # gRPC + TLS ingest (DEFAULT, recommended) on :4317. Local dev runs
+      # plaintext via OTLP_GRPC_INSECURE=true; mount TLS cert/key in shared envs.
+      # HTTP ingest (alternative): POST /v1|/v2/{metrics,traces,logs} on :3000 (PORT).
+      - OTLP_GRPC_ENABLED=${OTLP_GRPC_ENABLED:-true}
+      - OTLP_GRPC_PORT=4317
+      - OTLP_GRPC_HOST=0.0.0.0
+      - OTLP_GRPC_INSECURE=${OTLP_GRPC_INSECURE:-true}
+      # - OTLP_GRPC_TLS_CERT=/etc/tfo/tls/otlp-grpc.crt
+      # - OTLP_GRPC_TLS_KEY=/etc/tfo/tls/otlp-grpc.key
+
+      # PostgreSQL
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=${POSTGRES_DB:-telemetryflow_db}
+      - POSTGRES_USERNAME=${POSTGRES_USERNAME:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-telemetryflow123}
+
+      # ClickHouse
+      - CLICKHOUSE_HOST=clickhouse
+      - CLICKHOUSE_PORT=8123
+      - CLICKHOUSE_DB=${CLICKHOUSE_DB:-telemetryflow_db}
+      - CLICKHOUSE_ROLLUP_TTL_DAYS=${CLICKHOUSE_ROLLUP_TTL_DAYS:-7}
+      - DB_MONITORING_ALLOW_INTERNAL_HOSTS=true
+      # Preferred internal-host allowlist for DB connection-tests (supersedes the ALLOW boolean; cloud-metadata IPs always blocked)
+      - DB_MONITORING_ALLOWED_INTERNAL_HOSTS=${DB_MONITORING_ALLOWED_INTERNAL_HOSTS:-}
+      # S3 bucket allowlist for retention archive destinations (fail-closed: empty => archive rejected)
+      - RETENTION_ARCHIVE_ALLOWED_BUCKETS=${RETENTION_ARCHIVE_ALLOWED_BUCKETS:-}
+      - RETENTION_PLATFORM_BACKUP_DESTINATION=${RETENTION_PLATFORM_BACKUP_DESTINATION:-}
+      - CLICKHOUSE_USER=${CLICKHOUSE_USER:-default}
+      - CLICKHOUSE_PASSWORD=${CLICKHOUSE_PASSWORD:-telemetryflow123}
+      - CLICKHOUSE_DO_NOT_CHOWN=1
+
+      # Redis (Session + optional L2 cache fallback)
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+      - REDIS_MAX_MEMORY=${REDIS_MAX_MEMORY:-512mb}
+      - REDIS_DB=0
+      - REDIS_SESSION_DB=0
+      - REDIS_CACHE_DB=0
+      - REDIS_QUEUE_DB=1
+      - REDIS_COMMAND_TIMEOUT=${REDIS_COMMAND_TIMEOUT:-5000}
+      - REDIS_CONNECT_TIMEOUT=${REDIS_CONNECT_TIMEOUT:-10000}
+
+      # Valkey (Default L2 Cache Provider)
+      - VALKEY_HOST=valkey
+      - VALKEY_PORT=6379
+      - VALKEY_PASSWORD=${VALKEY_PASSWORD:-}
+      - VALKEY_DB=${VALKEY_DB:-0}
+
+      # Cache L1/L2
+      - CACHE_L2_PROVIDER=${CACHE_L2_PROVIDER:-valkey}
+      - CACHE_L1_ENABLED=${CACHE_L1_ENABLED:-true}
+      - CACHE_L2_ENABLED=${CACHE_L2_ENABLED:-true}
+      - CACHE_KEY_PREFIX=${CACHE_KEY_PREFIX:-tf:cache:}
+      - SECRETS_PROVIDER=${SECRETS_PROVIDER:-env}
+
+      # NATS (Domain Events)
+      - NATS_URL=nats://nats:4222
+
+      # BullMQ
+      - BULLMQ_REDIS_HOST=${BULLMQ_REDIS_HOST:-redis}
+      - BULLMQ_REDIS_PORT=${BULLMQ_REDIS_PORT:-6379}
+      - BULLMQ_REDIS_DB=${BULLMQ_REDIS_DB:-1}
+      # Valkey alternative for BullMQ (precedence over REDIS_* when set; needs a dedicated noeviction instance)
+      - BULLMQ_VALKEY_HOST=${BULLMQ_VALKEY_HOST:-}
+      - BULLMQ_VALKEY_PORT=${BULLMQ_VALKEY_PORT:-6379}
+      - BULLMQ_VALKEY_DB=${BULLMQ_VALKEY_DB:-1}
+      - BULLMQ_CONCURRENCY=${BULLMQ_CONCURRENCY:-5}
+
+      # JWT & Session
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_ACCESS_EXPIRY=${JWT_ACCESS_EXPIRY:-24h}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - REGISTRATION_MODE=${REGISTRATION_MODE:-invite}
+      - DEFAULT_REGION_ID=${DEFAULT_REGION_ID:-00000000-0000-0000-0000-000000000001}
+      - JWT_REFRESH_EXPIRY=${JWT_REFRESH_EXPIRY:-30d}
+      - SESSION_SECRET=${SESSION_SECRET}
+
+      # LLM Encryption
+      - LLM_ENCRYPTION_KEY=${LLM_ENCRYPTION_KEY}
+      - MFA_ENCRYPTION_KEY=${MFA_ENCRYPTION_KEY:-}
+      - DB_MONITORING_ENCRYPTION_KEY=${DB_MONITORING_ENCRYPTION_KEY:-}
+      - ITSM_ENCRYPTION_KEY=${ITSM_ENCRYPTION_KEY:-}
+      - ATLAS_ENCRYPTION_KEY=${ATLAS_ENCRYPTION_KEY:-}
+      - AI_INTEL_MAX_DETECTION_RULES_PER_ORG=${AI_INTEL_MAX_DETECTION_RULES_PER_ORG:-}
+      # Optional HMAC key for API-key hashing; falls back to ENCRYPTION_KEY if unset
+      - API_KEY_HASH_SECRET=${API_KEY_HASH_SECRET:-}
+
+      # CORS
+      - CORS_ORIGIN=${CORS_ORIGIN:-*}
+      # RUM ingestion kill-switch (POST /v1/rum/* -> 503 when not truthy)
+      - RUM_INGESTION_ENABLED=${RUM_INGESTION_ENABLED:-false}
+
+      # Flare diagnostic bundles (IRM) - retention, per-org quota, schedulers
+      - FLARE_RETENTION_DAYS=${FLARE_RETENTION_DAYS:-30}
+      - FLARE_MAX_PER_ORG=${FLARE_MAX_PER_ORG:-100}
+      - FLARE_MAX_BYTES_PER_ORG=${FLARE_MAX_BYTES_PER_ORG:-0}
+      - FLARE_RETENTION_SCHEDULER_ENABLED=${FLARE_RETENTION_SCHEDULER_ENABLED:-true}
+      - FLARE_SCAN_SCHEDULER_ENABLED=${FLARE_SCAN_SCHEDULER_ENABLED:-true}
+
+      # Logging
+      - LOGGER_TYPE=${LOGGER_TYPE:-winston}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - LOG_PRETTY_PRINT=${LOG_PRETTY_PRINT:-false}
+      - LOG_FILE_ENABLED=${LOG_FILE_ENABLED:-true}
+      - LOG_FILE_DIRNAME=logs
+      - LOG_FILE_FILENAME=app-%DATE%.log
+
+      # OpenTelemetry (enabled for all profile)
+      - OTEL_ENABLED=${OTEL_ENABLED:-true}
+      - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME:-telemetryflow-platform}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://tfo-collector:4318
+    volumes:
+      - ./logs:/app/logs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+      tfo-collector:
+        condition: service_started
+    networks:
+      telemetryflow_platform_net:
+        ipv4_address: ${CONTAINER_IP_BACKEND:-172.151.151.10}
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  #----------------------------------------------------------------------------------------------
+  # FRONTEND - Vue 3 SPA (Nginx)
+  #   Serves static assets via nginx, proxies /api to backend
+  #----------------------------------------------------------------------------------------------
+  frontend:
+    profiles: ["core"]
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args:
+        TELEMETRYFLOW_API_URL: http://localhost:${PORT_BACKEND:-3000}
+        TELEMETRYFLOW_WS_URL: ws://localhost:${PORT_BACKEND:-3000}
+        TELEMETRYFLOW_USE_MOCK: "false"
+    image: telemetryflow/telemetryflow-viz:${VERSION:-2.6.0}
+    container_name: ${CONTAINER_FRONTEND:-telemetryflow_platform_frontend}
+    restart: unless-stopped
+    # Runtime overrides (injected into runtime-config.js by docker-entrypoint-viz.sh).
+    # These win over the baked build.args above WITHOUT rebuilding the image.
+    environment:
+      TELEMETRYFLOW_USE_MOCK: "${TELEMETRYFLOW_USE_MOCK:-false}"
+      TELEMETRYFLOW_PLAYGROUND_RUN_TIMEOUT: "${TELEMETRYFLOW_PLAYGROUND_RUN_TIMEOUT:-300000}"
+      # Appearance defaults (SAFE, browser-exposed via runtime-config.js). Empty = app
+      # built-in defaults (light / one-dark-pro / hero-number / none).
+      TELEMETRYFLOW_THEME_MODE: "${TELEMETRYFLOW_THEME_MODE:-}"
+      TELEMETRYFLOW_COLOR_THEME: "${TELEMETRYFLOW_COLOR_THEME:-}"
+      TELEMETRYFLOW_COLOR_THEME_DARK: "${TELEMETRYFLOW_COLOR_THEME_DARK:-}"
+      TELEMETRYFLOW_COLOR_THEME_LIGHT: "${TELEMETRYFLOW_COLOR_THEME_LIGHT:-}"
+      TELEMETRYFLOW_STAT_CARD_THEME: "${TELEMETRYFLOW_STAT_CARD_THEME:-}"
+      TELEMETRYFLOW_STAT_CARD_GRAPH: "${TELEMETRYFLOW_STAT_CARD_GRAPH:-}"
+    ports:
+      - "${PORT_FRONTEND:-8080}:80"
+    networks:
+      telemetryflow_platform_net:
+        ipv4_address: ${CONTAINER_IP_FRONTEND:-172.151.151.15}
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  #----------------------------------------------------------------------------------------------
+  # FRONTEND - Vue 3 SPA (All Profile - depends on backend-with-monitoring)
+  #----------------------------------------------------------------------------------------------
+  frontend-with-monitoring:
+    profiles: ["all-in"]
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args:
+        TELEMETRYFLOW_API_URL: http://backend-with-monitoring:${PORT_BACKEND:-3000}/api/v2
+        TELEMETRYFLOW_WS_URL: ws://backend-with-monitoring:${PORT_BACKEND:-3000}
+        TELEMETRYFLOW_USE_MOCK: "false"
+    image: telemetryflow/telemetryflow-viz:${VERSION:-2.6.0}
+    container_name: ${CONTAINER_FRONTEND:-telemetryflow_platform_frontend}
+    restart: unless-stopped
+    # Runtime overrides (injected into runtime-config.js by docker-entrypoint-viz.sh).
+    # These win over the baked build.args above WITHOUT rebuilding the image.
+    environment:
+      TELEMETRYFLOW_USE_MOCK: "${TELEMETRYFLOW_USE_MOCK:-false}"
+      TELEMETRYFLOW_PLAYGROUND_RUN_TIMEOUT: "${TELEMETRYFLOW_PLAYGROUND_RUN_TIMEOUT:-300000}"
+      # Appearance defaults (SAFE, browser-exposed via runtime-config.js). Empty = app
+      # built-in defaults (light / one-dark-pro / hero-number / none).
+      TELEMETRYFLOW_THEME_MODE: "${TELEMETRYFLOW_THEME_MODE:-}"
+      TELEMETRYFLOW_COLOR_THEME: "${TELEMETRYFLOW_COLOR_THEME:-}"
+      TELEMETRYFLOW_COLOR_THEME_DARK: "${TELEMETRYFLOW_COLOR_THEME_DARK:-}"
+      TELEMETRYFLOW_COLOR_THEME_LIGHT: "${TELEMETRYFLOW_COLOR_THEME_LIGHT:-}"
+      TELEMETRYFLOW_STAT_CARD_THEME: "${TELEMETRYFLOW_STAT_CARD_THEME:-}"
+      TELEMETRYFLOW_STAT_CARD_GRAPH: "${TELEMETRYFLOW_STAT_CARD_GRAPH:-}"
+    ports:
+      - "${PORT_FRONTEND:-8080}:80"
+    networks:
+      telemetryflow_platform_net:
+        ipv4_address: ${CONTAINER_IP_FRONTEND:-172.151.151.15}
+    depends_on:
+      backend-with-monitoring:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  #==============================================================================================
+  # MONITORING SERVICES
+  #==============================================================================================
+
+  #----------------------------------------------------------------------------------------------
+  # OTEL COLLECTOR - OpenTelemetry Collector
+  #----------------------------------------------------------------------------------------------
+  # Supports dual ingestion: v1 (OTEL standard) and v2 (TelemetryFlow enhanced)
+  #
+  # OTLP HTTP Endpoints:
+  #   TelemetryFlow Uptime (Recommended - TFO Standalone):
+  #     POST http://localhost:4318/v2/traces
+  #     POST http://localhost:4318/v2/metrics
+  #     POST http://localhost:4318/v2/logs
+  #
+  #   OTEL Community (Backwards Compatible - OCB/Standard):
+  #     POST http://localhost:4318/v1/traces
+  #     POST http://localhost:4318/v1/metrics
+  #     POST http://localhost:4318/v1/logs
+  #
+  #   gRPC (Both versions via same port): localhost:4317
+  #----------------------------------------------------------------------------------------------
+  tfo-collector:
+    profiles: ["monitoring", "all"]
+    platform: linux/amd64
+    # =============================================================================
+    # Default: OTEL Collector Community (public image, works everywhere)
+    # image: otel/opentelemetry-collector-contrib:${OTEL_VERSION:-0.157.0}
+    # command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    # =============================================================================
+    # TelemetryFlow Collector (TFO-Collector) - Custom TFO format (v1.1.2+)
+    image: telemetryflow/telemetryflow-collector:${TFO_COLLECTOR_VERSION:-1.4.0}
+    command: ["--config=/etc/tfo-collector/tfo-collector.yaml"]
+    # =============================================================================
+    container_name: ${CONTAINER_OTEL:-telemetryflow_platform_tfo_collector}
+    restart: unless-stopped
+    environment:
+      # Backend endpoint — host.docker.internal resolves to host machine on Docker Desktop
+      - TELEMETRYFLOW_ENDPOINT=http://host.docker.internal:3000
+      # API keys for tfoauth extension
+      - TELEMETRYFLOW_API_KEY_ID=${TELEMETRYFLOW_API_KEY_ID}
+      - TELEMETRYFLOW_API_KEY_SECRET=${TELEMETRYFLOW_API_KEY_SECRET}
+      # Collector identity
+      - TELEMETRYFLOW_COLLECTOR_ID=${CONTAINER_OTEL:-telemetryflow_platform_tfo_collector}
+      - TELEMETRYFLOW_ENVIRONMENT=development
+    volumes:
+      # TelemetryFlow Collector config (Custom TFO format — used by tfo-collector image)
+      - ./config/tfo-collector/tfo-collector.yaml:/etc/tfo-collector/tfo-collector.yaml:ro
+      # =============================================================================
+      # OTEL Community Collector config (uncomment if using otel/opentelemetry-collector-contrib image)
+      # - ./config/tfo-collector/otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro
+    ports:
+      - "${PORT_OTEL_GRPC:-4317}:4317"     # OTLP gRPC (v1 & v2)
+      - "${PORT_OTEL_HTTP:-4318}:4318"     # OTLP HTTP (v1 & v2)
+      - "${PORT_OTEL_METRICS:-8889}:8889"  # Prometheus metrics
+      - "${PORT_OTEL_HEALTH:-13133}:13133" # Health check
+      - "${PORT_OTEL_ZPAGES:-55679}:55679" # zPages
+      - "${PORT_OTEL_PPROF:-1777}:1777"    # pprof
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      # distroless collector image ships no shell/wget — use the static probe
+      # binary baked into the image (/usr/local/bin/healthcheck → :13133/).
+      test: ["CMD", "/usr/local/bin/healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      telemetryflow_platform_net:
+        ipv4_address: ${CONTAINER_IP_OTEL:-172.151.151.30}
+
+  #----------------------------------------------------------------------------------------------
+  # TFO-AGENT - TelemetryFlow Host Metrics Agent
+  #   Collects host-level metrics (CPU, memory, disk, network) and sends heartbeats
+  #   to the backend API. Replaces Prometheus for infrastructure monitoring.
+  #----------------------------------------------------------------------------------------------
+  tfo-agent:
+    profiles: ["monitoring", "all"]
+    platform: linux/amd64
+    image: telemetryflow/telemetryflow-agent:${TFO_AGENT_VERSION:-1.3.8}
+    container_name: ${CONTAINER_TFO_AGENT:-telemetryflow_platform_tfo_agent}
+    hostname: ${TFO_AGENT_HOSTNAME:-tfo-agent}
+    restart: unless-stopped
+    ports:
+      - "${PORT_TFO_AGENT:-9191}:9191"   # Health & metrics endpoint
+    environment:
+      - TZ=${TZ:-UTC}
+      # Platform backend API for heartbeat/registration/QAN
+      - TELEMETRYFLOW_BACKEND_ENDPOINT=http://host.docker.internal:3000/api/v2
+      # OTLP collector endpoint for metric/trace/log export
+      - TELEMETRYFLOW_ENDPOINT=http://tfo-collector:4318
+      - TELEMETRYFLOW_API_KEY_ID=${TELEMETRYFLOW_API_KEY_ID}
+      - TELEMETRYFLOW_API_KEY_SECRET=${TELEMETRYFLOW_API_KEY_SECRET}
+      - TELEMETRYFLOW_AGENT_ID=${CONTAINER_TFO_AGENT:-telemetryflow_platform_tfo_agent}
+      - TELEMETRYFLOW_AGENT_NAME=TFO Docker Agent
+      - TELEMETRYFLOW_ENVIRONMENT=development
+      # Intervals
+      - TFO_AGENT_HEARTBEAT_INTERVAL=${TFO_AGENT_HEARTBEAT_INTERVAL:-60s}
+      - TFO_AGENT_METRICS_INTERVAL=${TFO_AGENT_METRICS_INTERVAL:-30s}
+      # QAN (Query Analytics) — per-query analytics from DB collectors
+      - TFO_AGENT_QAN_ENABLED=${TFO_AGENT_QAN_ENABLED:-true}
+      - TFO_AGENT_QAN_INTERVAL=${TFO_AGENT_QAN_INTERVAL:-60s}
+      - TFO_AGENT_QAN_ENDPOINT=${TFO_AGENT_QAN_ENDPOINT:-http://${TELEMETRYFLOW_BACKEND_IP:-172.151.0.1}:3000}
+      - TFO_AGENT_QAN_TIMEOUT=60s
+      - TELEMETRYFLOW_LOG_LEVEL=info
+    volumes:
+      - ./config/tfo-agent/tfo-agent.yaml:/etc/tfo-agent/tfo-agent.yaml:ro
+      - ${DATA_TFO_AGENT:-${VOLUMES_BASE_PATH:-/opt/data/docker/telemetryflow-platform}/tfo-agent}:/data
+      # - /proc:/host/proc:ro
+      # - /sys:/host/sys:ro
+      # - /var/log:/var/log:ro              # Host logs for Fluent Bit / native log collector
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      tfo-collector:
+        condition: service_healthy
+    networks:
+      telemetryflow_platform_net:
+        ipv4_address: ${CONTAINER_IP_TFO_AGENT:-172.151.151.35}
+    # Liveness check. The agent image ships neither wget nor an HTTP health
+    # endpoint (port 13133 is the COLLECTOR's health port, not the agent's), so
+    # the old `wget … :13133` probe always failed → false "unhealthy" even while
+    # the agent forwards metrics normally. Only `curl` + shell builtins exist in
+    # the image, so we verify PID 1 is still the tfo-agent process ($$ escapes the
+    # shell var from Compose interpolation).
+    healthcheck:
+      test: ["CMD-SHELL", "read c < /proc/1/comm; [ \"$$c\" = tfo-agent ]"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  #----------------------------------------------------------------------------------------------
+  # JAEGER V2 - Distributed Tracing UI (OpenTelemetry-based)
+  #----------------------------------------------------------------------------------------------
+  jaeger:
+    profiles: ["monitoring"]
+    platform: linux/amd64
+    image: jaegertracing/jaeger:${JAEGER_VERSION:-2.20.0}
+    container_name: ${CONTAINER_JAEGER:-telemetryflow_platform_jaeger}
+    restart: unless-stopped
+    ports:
+      - "${PORT_JAEGER_UI:-16686}:16686"   # Jaeger UI
+    environment:
+      - SPAN_STORAGE_TYPE=memory
+    networks:
+      telemetryflow_platform_net:
+        ipv4_address: ${CONTAINER_IP_JAEGER:-172.151.151.60}
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:16686"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  #==============================================================================================
+  # MANAGEMENT TOOLS
+  #==============================================================================================
+
+  #----------------------------------------------------------------------------------------------
+  # PORTAINER - Docker Container Management UI
+  #----------------------------------------------------------------------------------------------
+  portainer:
+    profiles: ["tools", "all"]
+    platform: linux/amd64
+    image: portainer/portainer-ce:${PORTAINER_VERSION:-latest}
+    container_name: ${CONTAINER_PORTAINER:-telemetryflow_platform_portainer}
+    restart: unless-stopped
+    ports:
+      - "${PORT_PORTAINER:-9100}:9000"
+      - "${PORT_PORTAINER_HTTPS:-9443}:9443"
+    environment:
+      - TZ=${TZ:-UTC}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ${DATA_PORTAINER:-${VOLUMES_BASE_PATH:-/opt/data/docker/telemetryflow-platform}/portainer}:/data
+    networks:
+      telemetryflow_platform_net:
+        ipv4_address: ${CONTAINER_IP_PORTAINER:-172.151.151.5}
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:9000/api/status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

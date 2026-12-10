@@ -1,0 +1,47 @@
+// TfoTableTitleCell — two-line "title + subtitle" table cell.
+// Title reads slightly larger; subtitle is smaller and muted so the hierarchy
+// is obvious. `--mono` swaps to the monospace font; `--accent` colors the title
+// with the brand accent (e.g. clickable metric names).
+
+.tfo-tt-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+// Title and subtitle share the SAME font size — hierarchy comes from weight
+// (bold title) and color (muted subtitle), not size. The size matches the
+// COLUMN HEADER's title/caption (`.tfo-th-cell__label`/`__caption` = 11px) so a
+// two-line "title + subtitle" row cell lines up with its two-line header, while
+// plain single-line cells follow the 11.52px timestamp size (see _tfo-datatable).
+.tfo-tt-cell__title {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.tfo-tt-cell--mono .tfo-tt-cell__title {
+  font-family: "JetBrains Mono", "SF Mono", "Monaco", monospace;
+}
+
+.tfo-tt-cell--accent .tfo-tt-cell__title {
+  color: var(--primary);
+}
+
+.tfo-tt-cell__subtitle {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-tertiary);
+}
+
+// Compact variant — kept for API compatibility; sizes now match the standard
+// (header title/caption = 11px) so every title+subtitle cell is uniform.
+.tfo-tt-cell--sm .tfo-tt-cell__title {
+  font-size: 11px;
+}
+
+.tfo-tt-cell--sm .tfo-tt-cell__subtitle {
+  font-size: 11px;
+}

@@ -1,0 +1,208 @@
+// ─── Global filter layout (shared across DB, infra, agent, overview) ─────────
+// GLOBAL (unscoped) on purpose: the filter markup lives in different places —
+// inline in a page (Agent Monitoring) and inside child components
+// (InfraVmFilterSection) — and a page's *scoped* styles cannot reach a child
+// component's inner DOM. Loading these rules globally (via main.ts) guarantees
+// every `.filter-row` renders identically no matter where it is authored, so
+// the Agent and CPU/RAM/Storage/Network filters always match.
+//
+// This is the SINGLE source of truth for filter layout. Do NOT re-declare these
+// classes in per-view or section-styles stylesheets.
+
+.section-content.filters-content {
+  padding: 12px 16px;
+  border-top: none;
+
+  @media (max-width: 1200px) {
+    padding: 10px 14px;
+  }
+
+  @media (max-width: 768px) {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  @media (max-width: 500px) {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+}
+
+.filter-row {
+  // Global filter-width standard (matches the Infrastructure Overview reference).
+  // Each control has a FIXED track width (~1/6 of the full reference row ≈ 260px)
+  // and the grid fits AS MANY tracks AS THE CONTAINER WIDTH ALLOWS:
+  //   • full-width content (~1660px) → 6 tracks per row (the max in practice).
+  //   • a 1106px container            → 4 tracks per row; extra controls wrap.
+  //   • fewer controls than tracks    → each control stays at the fixed track
+  //     width and does NOT stretch (auto-fill keeps the empty trailing tracks).
+  // auto-fill keys off the real CONTAINER width (not the viewport), so the count
+  // is correct regardless of sidebar state — no viewport media-queries needed.
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+  align-items: end;
+  width: 100%;
+
+  & + & {
+    margin-top: 8px;
+  }
+}
+
+// A short trailing row (e.g. Agent Monitoring row 2 = Role + Tags) inherits the
+// same repeat(6, 1fr) grid so its dropdowns keep the identical column width.
+.filter-row--sparse {
+  // Intentionally inherits .filter-row — keeps widths aligned across rows.
+}
+
+.filter-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  // Width is owned by the grid column (1/6). min-width:0 lets the cell shrink
+  // instead of forcing overflow; controls fill their cell.
+  min-width: 0;
+
+  .n-select,
+  .n-input {
+    width: 100%;
+  }
+}
+
+.filter-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--n-text-color-3);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+
+  @media (max-width: 768px) {
+    font-size: 0.7rem;
+    gap: 4px;
+  }
+}
+
+.filter-select {
+  // Fills its grid column exactly (column width is set on .filter-row).
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+
+  // Dropdown + search input share a 38px height so every filter control lines up.
+  // The selectors match both when .filter-select is on the PARENT wrapper AND
+  // when it lands directly on the Naive root element (TfoSelect root IS
+  // .n-base-selection, TfoTextInput root IS .n-input).
+  &.n-base-selection,
+  .n-base-selection {
+    --n-height: 38px !important;
+    --n-border-radius: 8px !important;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  &.n-input,
+  .n-input {
+    --n-height: 38px !important;
+  }
+
+  // Multi-select tag chips (e.g. Agent Monitoring → Filter → Tags): a single
+  // long tag value must shrink inside its grid column instead of stretching the
+  // select past the column width. Cap every chip at the selection width and
+  // ellipsize its label; `max-tag-count="responsive"` then collapses the
+  // remainder into the +N counter correctly.
+  .n-base-selection-tag-wrapper {
+    max-width: 100%;
+    min-width: 0;
+
+    .n-tag {
+      max-width: 100%;
+
+      .n-tag__content {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+  }
+}
+
+// A toggle/switch control inside a filter row. Because `.filter-row` uses
+// `align-items: end`, a short switch would otherwise float at the bottom and
+// break the baseline with the 38px selects. Give it the same 38px control
+// height and center the switch vertically so it lines up with sibling selects.
+.filter-toggle {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  width: 100%;
+}
+
+// A segmented control acting as a filter control (e.g. Topology "View Mode")
+// must match the 38px select height so the row baseline stays aligned instead
+// of the pill sitting shorter than its sibling selects.
+.filter-item > .tfo-segmented {
+  height: 38px;
+  box-sizing: border-box;
+
+  .tfo-segmented__seg {
+    height: 100%;
+  }
+}
+
+.filter-action {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+
+  @media (max-width: 500px) {
+    grid-column: 1 / -1;
+  }
+}
+
+.filter-buttons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+
+  .n-button {
+    width: 100px;
+    height: 28px;
+  }
+
+  @media (max-width: 500px) {
+    .n-button {
+      flex: 1;
+      width: auto;
+    }
+  }
+}
+
+.current-filter-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-wrap: wrap;
+
+  @media (max-width: 768px) {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+}
+
+.filter-status-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--n-text-color-3);
+
+  @media (max-width: 768px) {
+    font-size: 0.7rem;
+  }
+}

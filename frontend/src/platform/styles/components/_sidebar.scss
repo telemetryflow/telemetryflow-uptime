@@ -1,0 +1,135 @@
+// Trace Filter Sidebar — full layout + collapsed rail.
+// Trace Filter Sidebar — full layout + collapsed rail
+// =============================================================================
+.trace-filter-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+
+  .sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 0 12px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+
+  .sidebar-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: 0.02em;
+
+    .title-icon {
+      color: var(--primary);
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  // NFormItem spacing inside the sidebar
+  .n-form-item {
+    margin-bottom: 14px !important;
+    &:last-child { margin-bottom: 0 !important; }
+  }
+
+  // Inputs: ensure full-width and consistent height
+  .n-input,
+  .n-input-number,
+  .n-base-selection {
+    width: 100% !important;
+  }
+
+  .tags-input-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+
+    .n-input { flex: 1; }
+  }
+
+  .tag-equals {
+    flex-shrink: 0;
+    font-size: 0.85rem;
+    color: var(--text-tertiary);
+    font-weight: 600;
+    padding: 0 2px;
+  }
+
+  .tags-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .filter-actions {
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    margin-top: 4px;
+  }
+
+  // ── Collapsed rail (56px wide) ────────────────────────────────────────────
+  &.collapsed {
+    align-items: center;
+
+    .sidebar-header {
+      justify-content: center;
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+      width: 100%;
+    }
+
+    // hide text label + clear button — only the toggle chevron remains
+    .sidebar-title span,
+    .header-actions > *:not(:last-child) {
+      display: none;
+    }
+
+    .sidebar-title {
+      .title-icon {
+        font-size: 1.1rem;
+        display: none; // icon hidden too; only toggle button stays
+      }
+    }
+  }
+}
+
+// When the sidebar aside is collapsed, reduce TfoCard body padding so the
+// toggle button stays centered in the 56px rail.
+.tfo-sidebar-layout__aside.is-collapsed {
+  .tfo-card__body {
+    padding: 12px 8px;
+  }
+
+  .tfo-card__head {
+    display: none; // hide card header in collapsed rail
+  }
+}
+
+/* TfoDataTable inside a no-pad TfoCard: keep its own border + radius (floating
+   table look) and add 16px breathing room — matches the APM Services pattern. */
+.tfo-card__body.is-flush > .tfo-datatable {
+  margin: 16px;
+  width: calc(100% - 32px);
+}
+
+.tfo-card__foot {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

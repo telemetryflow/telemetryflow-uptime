@@ -1,0 +1,187 @@
+// TfoHistoryTimeline — global "history / events" timeline styling.
+// Theme-aware via the platform CSS variables (with rgba fallbacks).
+
+.tfo-history {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  // This container already spaces its children with flex `gap`, so drop the
+  // global bottom margin the boxed TfoSectionLabel adds — otherwise the label
+  // would be double-spaced (gap + margin) from the timeline/scroll below it.
+  > .tfo-section-label {
+    margin-bottom: 0;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-secondary, #64748b);
+
+    .iconify,
+    svg {
+      font-size: 15px;
+    }
+  }
+
+  &__title {
+    flex: 0 1 auto;
+  }
+
+  &__count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    margin-left: auto;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(14, 165, 233, 0.12);
+    color: #0ea5e9;
+  }
+
+  // ── Timeline node (colored circle + white icon) ─────────────────────────────
+  &__node {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    color: #fff;
+    // Ring in the surface color so the node reads as a clean cutout punching
+    // through the timeline rail (not a grey halo).
+    box-shadow: 0 0 0 3px var(--bg-elevated, #fff);
+
+    .iconify,
+    svg {
+      font-size: 13px;
+    }
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 6px;
+  }
+
+  &__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  // ── Summary code-box ────────────────────────────────────────────────────────
+  &__summary {
+    padding: 10px 12px;
+    border: 1px solid var(--border-color, rgba(148, 163, 184, 0.25));
+    border-radius: 8px;
+    background: var(--bg-section-head, rgba(148, 163, 184, 0.06));
+
+    code {
+      font-family: "JetBrains Mono", "SFMono-Regular", ui-monospace, monospace;
+      font-size: 12.5px;
+      color: var(--text-primary, #1e293b);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  }
+
+  // ── Empty state ─────────────────────────────────────────────────────────────
+  &__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 28px 12px;
+    color: var(--text-secondary, #64748b);
+    font-size: 13px;
+  }
+
+  &__empty-icon {
+    font-size: 28px;
+    color: #22c55e;
+  }
+
+  // ── Events variant (lightweight: plain message + time + source/count) ────────
+  &--events &__empty-icon {
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  &__scroll {
+    overflow-y: auto;
+  }
+
+  &__event {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding-bottom: 4px;
+  }
+
+  &__event-msg {
+    font-size: 13px;
+    color: var(--text-primary, #1e293b);
+    word-break: break-word;
+  }
+
+  &__event-source {
+    font-size: 11px;
+    font-family: "JetBrains Mono", "SFMono-Regular", ui-monospace, monospace;
+    color: var(--text-secondary, #64748b);
+    background: var(--bg-section-head, rgba(148, 163, 184, 0.1));
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+
+  // ── Pager ───────────────────────────────────────────────────────────────────
+  &__pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding-top: 4px;
+  }
+
+  &__pager-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--border-color, rgba(148, 163, 184, 0.3));
+    border-radius: 8px;
+    background: var(--bg-elevated, #fff);
+    color: var(--text-secondary, #64748b);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+
+    &:hover:not(:disabled) {
+      background: var(--bg-section-head, rgba(148, 163, 184, 0.08));
+      color: var(--text-primary, #1e293b);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+  }
+
+  &__pager-info {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary, #64748b);
+    min-width: 48px;
+    text-align: center;
+  }
+}

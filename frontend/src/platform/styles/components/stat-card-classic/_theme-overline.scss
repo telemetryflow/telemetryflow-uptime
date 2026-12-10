@@ -1,0 +1,5 @@
+/* Theme: OVERLINE — uppercase overline title, outlined icon tile. */
+.tfo-stat-classic.is-theme-overline {
+  .tfo-stat-classic__label { text-transform: uppercase; letter-spacing: 0.07em; font-size: 0.66rem; color: var(--text-tertiary); }
+  .tfo-stat-classic__tile { background: transparent; box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent) inset; }
+}

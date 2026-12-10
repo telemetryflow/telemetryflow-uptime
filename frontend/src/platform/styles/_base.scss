@@ -1,0 +1,235 @@
+// =============================================================================
+// TFO Base — reset, typography defaults, brand wordmark, scrollbars
+// =============================================================================
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+
+a {
+  color: var(--primary);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--primary-hover);
+  }
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+// Scrollbars
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}
+
+// Brand wordmark conventions
+// "TelemetryFlow" — Roboto 700
+// "Observability" — Roboto Mono
+.tfo-wordmark {
+  font-family: var(--font-brand);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.brand-title {
+  font-family: var(--font-title);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+.tfo-gradient-text {
+  background: var(--tfo-brand-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+// Icons baseline alignment (Bootstrap does not include this for inline svg)
+.iconify {
+  display: inline-flex;
+  vertical-align: -0.125em;
+}
+
+// Helper text colors (semantic alias over Bootstrap's text-muted)
+.text-muted {
+  color: var(--text-tertiary) !important;
+}
+.text-secondary-c {
+  color: var(--text-secondary);
+}
+.text-primary-c {
+  color: var(--primary);
+}
+
+// Mono utility
+.mono {
+  font-family: var(--font-mono);
+}
+
+// Common animations
+@keyframes tfo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes tfo-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.tfo-spin {
+  animation: tfo-spin 0.9s linear infinite;
+}
+
+.tfo-pulse {
+  animation: tfo-pulse 1.6s ease-in-out infinite;
+}
+
+// =============================================================================
+// Metrics Explorer — Query example row (global: scoped CSS ancestor selectors
+// are unreliable across themes; explicit [data-tfo-theme] works everywhere)
+// =============================================================================
+.qex-row {
+  display: flex !important; // override browser <button> defaults
+  justify-content: flex-start !important;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--bg-card);
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+  text-align: left;
+
+  &:hover {
+    background: var(--bg-tertiary);
+    border-color: var(--border-hover);
+  }
+}
+
+.qex-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-family: var(--font-body);
+}
+
+.qex-code {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.74rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  // color is set via inline style="color: var(--text-primary)" in the template
+  // to guarantee it overrides Naive UI runtime injection without !important fights
+}
+
+// =============================================================================
+// SLO card — stats strip below the donut
+// =============================================================================
+.slo-stats-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  margin-top: 12px;
+  padding: 10px 0 2px;
+  border-top: 1px solid var(--border);
+}
+
+.slo-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+
+  &__label {
+    font-size: 0.7rem;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 500;
+  }
+
+  &__value {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+
+    &--success { color: var(--tfo-success, #22c55e); }
+  }
+}
+
+.slo-stat-divider {
+  width: 1px;
+  height: 32px;
+  background: var(--border);
+}
+
+// Badge inside qex-row: force readable contrast in dark mode
+[data-tfo-theme='dark'] .qex-row .tfo-badge {
+  color: #cbd5e1 !important;
+  background: rgba(51, 65, 85, 0.9) !important;
+  border-color: rgba(71, 85, 105, 0.7) !important;
+}
+
+[data-tfo-theme='light'] .qex-row .tfo-badge {
+  color: #374151 !important;
+  background: rgba(107, 114, 128, 0.1) !important;
+  border-color: rgba(107, 114, 128, 0.25) !important;
+}

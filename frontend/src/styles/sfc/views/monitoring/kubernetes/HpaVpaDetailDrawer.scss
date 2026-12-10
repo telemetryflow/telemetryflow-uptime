@@ -1,0 +1,73 @@
+// HpaVpaDetailDrawer — scoped styles for the TfoDetailPanel-based autoscaler
+// drawer. Mirrors the PodDetailDrawer scheme (.status-banner,
+// .detail-section > .section-label). TfoDetailPanel + TfoKeyValueTable own the
+// shell + KV surfaces; this file only styles the section wrappers + banner.
+
+.status-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  // Fixed 47px height so every detail-panel status banner renders identically.
+  height: 47px;
+  min-height: 47px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  border: 1px solid transparent;
+
+  :deep(svg) {
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  &.ok {
+    background: rgba(34, 197, 94, 0.1);
+    color: #22c55e;
+    border-color: rgba(34, 197, 94, 0.2);
+  }
+
+  &.scaling {
+    background: rgba(59, 130, 246, 0.1);
+    color: #3b82f6;
+    border-color: rgba(59, 130, 246, 0.2);
+  }
+
+  &.maxed {
+    background: rgba(245, 158, 11, 0.1);
+    color: #f59e0b;
+    border-color: rgba(245, 158, 11, 0.2);
+  }
+
+  &.blocked {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+    border-color: rgba(239, 68, 68, 0.2);
+  }
+}
+
+.detail-section {
+  margin-top: 18px;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+.section-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--n-text-color-3);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+
+  :deep(svg) {
+    font-size: 16px;
+  }
+}

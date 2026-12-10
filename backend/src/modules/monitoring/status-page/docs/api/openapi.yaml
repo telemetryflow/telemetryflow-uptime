@@ -1,0 +1,1139 @@
+openapi: 3.0.3
+info:
+  title: TelemetryFlow Status Page API
+  description: |
+    API for managing public status pages, incidents, and subscriber notifications.
+    Provides both authenticated and public endpoints for status page management.
+  version: 1.0.0
+  contact:
+    name: TelemetryFlow Team
+    email: support@telemetryflow.id
+
+servers:
+  - url: /api/v1
+    description: Status page API base path
+
+tags:
+  - name: Status Pages
+    description: Status page management (authenticated)
+  - name: Monitors
+    description: Monitor management on status pages
+  - name: Incidents
+    description: Incident management
+  - name: Subscribers
+    description: Subscriber management
+  - name: Custom Domain
+    description: Custom domain configuration
+  - name: Public
+    description: Public status page endpoints (no auth)
+
+paths:
+  /status-pages:
+    get:
+      tags:
+        - Status Pages
+      summary: List status pages
+      description: Retrieve all status pages for the organization
+      operationId: listStatusPages
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of status pages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StatusPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags:
+        - Status Pages
+      summary: Create status page
+      description: Create a new status page
+      operationId: createStatusPage
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateStatusPageRequest'
+      responses:
+        '201':
+          description: Status page created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /status-pages/{id}:
+    parameters:
+      - $ref: '#/components/parameters/StatusPageIdParam'
+
+    get:
+      tags:
+        - Status Pages
+      summary: Get status page
+      description: Retrieve status page by ID or slug
+      operationId: getStatusPage
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Status page details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags:
+        - Status Pages
+      summary: Update status page
+      description: Update an existing status page
+      operationId: updateStatusPage
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStatusPageRequest'
+      responses:
+        '200':
+          description: Status page updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags:
+        - Status Pages
+      summary: Delete status page
+      description: Delete a status page
+      operationId: deleteStatusPage
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Status page deleted successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /status-pages/{id}/monitors:
+    parameters:
+      - $ref: '#/components/parameters/StatusPageIdParam'
+
+    post:
+      tags:
+        - Monitors
+      summary: Add monitor to status page
+      description: Add a monitor to the status page
+      operationId: addMonitor
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddMonitorRequest'
+      responses:
+        '200':
+          description: Monitor added successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusPageMonitor'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /status-pages/{id}/monitors/{monitorId}:
+    parameters:
+      - $ref: '#/components/parameters/StatusPageIdParam'
+      - name: monitorId
+        in: path
+        required: true
+        description: Monitor UUID
+        schema:
+          type: string
+          format: uuid
+
+    put:
+      tags:
+        - Monitors
+      summary: Update monitor on status page
+      description: Update monitor display settings
+      operationId: updateMonitor
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMonitorRequest'
+      responses:
+        '200':
+          description: Monitor updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusPageMonitor'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags:
+        - Monitors
+      summary: Remove monitor from status page
+      description: Remove a monitor from the status page
+      operationId: removeMonitor
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Monitor removed successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /status-pages/{id}/incidents:
+    parameters:
+      - $ref: '#/components/parameters/StatusPageIdParam'
+
+    get:
+      tags:
+        - Incidents
+      summary: List incidents
+      description: Retrieve incidents for a status page
+      operationId: listIncidents
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          description: Filter by incident status
+          schema:
+            $ref: '#/components/schemas/IncidentStatus'
+        - name: limit
+          in: query
+          description: Maximum number of incidents to return
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: List of incidents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Incident'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    post:
+      tags:
+        - Incidents
+      summary: Create incident
+      description: Create a new incident or scheduled maintenance
+      operationId: createIncident
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateIncidentRequest'
+      responses:
+        '201':
+          description: Incident created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Incident'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /status-pages/{id}/incidents/{incidentId}:
+    parameters:
+      - $ref: '#/components/parameters/StatusPageIdParam'
+      - name: incidentId
+        in: path
+        required: true
+        description: Incident UUID
+        schema:
+          type: string
+          format: uuid
+
+    put:
+      tags:
+        - Incidents
+      summary: Update incident
+      description: Update incident details
+      operationId: updateIncident
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateIncidentRequest'
+      responses:
+        '200':
+          description: Incident updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Incident'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /status-pages/{id}/incidents/{incidentId}/updates:
+    parameters:
+      - $ref: '#/components/parameters/StatusPageIdParam'
+      - name: incidentId
+        in: path
+        required: true
+        description: Incident UUID
+        schema:
+          type: string
+          format: uuid
+
+    post:
+      tags:
+        - Incidents
+      summary: Add incident update
+      description: Add a status update to an incident
+      operationId: addIncidentUpdate
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentUpdateRequest'
+      responses:
+        '200':
+          description: Update added successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Incident'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /status-pages/{id}/incidents/{incidentId}/resolve:
+    parameters:
+      - $ref: '#/components/parameters/StatusPageIdParam'
+      - name: incidentId
+        in: path
+        required: true
+        description: Incident UUID
+        schema:
+          type: string
+          format: uuid
+
+    post:
+      tags:
+        - Incidents
+      summary: Resolve incident
+      description: Mark an incident as resolved
+      operationId: resolveIncident
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+      responses:
+        '200':
+          description: Incident resolved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Incident'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /status-pages/{id}/subscribers:
+    parameters:
+      - $ref: '#/components/parameters/StatusPageIdParam'
+
+    get:
+      tags:
+        - Subscribers
+      summary: List subscribers
+      description: Retrieve all subscribers for a status page
+      operationId: listSubscribers
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: confirmedOnly
+          in: query
+          description: Only return confirmed subscribers
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: List of subscribers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Subscriber'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /status-pages/{id}/subscribers/{subscriberId}:
+    parameters:
+      - $ref: '#/components/parameters/StatusPageIdParam'
+      - name: subscriberId
+        in: path
+        required: true
+        description: Subscriber UUID
+        schema:
+          type: string
+          format: uuid
+
+    delete:
+      tags:
+        - Subscribers
+      summary: Remove subscriber
+      description: Remove a subscriber from the status page
+      operationId: removeSubscriber
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Subscriber removed successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /status-pages/{id}/custom-domain:
+    parameters:
+      - $ref: '#/components/parameters/StatusPageIdParam'
+
+    post:
+      tags:
+        - Custom Domain
+      summary: Set custom domain
+      description: Configure a custom domain for the status page
+      operationId: setCustomDomain
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - domain
+              properties:
+                domain:
+                  type: string
+                  example: status.telemetryflow.id
+      responses:
+        '200':
+          description: Custom domain configured
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomDomain'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags:
+        - Custom Domain
+      summary: Remove custom domain
+      description: Remove the custom domain configuration
+      operationId: removeCustomDomain
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Custom domain removed successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /status-pages/{id}/custom-domain/verify:
+    parameters:
+      - $ref: '#/components/parameters/StatusPageIdParam'
+
+    post:
+      tags:
+        - Custom Domain
+      summary: Verify custom domain
+      description: Verify DNS configuration for custom domain
+      operationId: verifyCustomDomain
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Domain verification result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  verified:
+                    type: boolean
+                  message:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /public/status/{slug}:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: Status page slug
+        schema:
+          type: string
+
+    get:
+      tags:
+        - Public
+      summary: Get public status page
+      description: Retrieve public status page (no authentication required)
+      operationId: getPublicStatusPage
+      security: []
+      responses:
+        '200':
+          description: Public status page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicStatusPage'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /public/status/{slug}/subscribe:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: Status page slug
+        schema:
+          type: string
+
+    post:
+      tags:
+        - Public
+      summary: Subscribe to status page
+      description: Subscribe to status page updates (no authentication required)
+      operationId: subscribe
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubscribeRequest'
+      responses:
+        '200':
+          description: Subscription created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Confirmation email sent
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /public/status/confirm-subscription:
+    get:
+      tags:
+        - Public
+      summary: Confirm subscription
+      description: Confirm email subscription (no authentication required)
+      operationId: confirmSubscription
+      security: []
+      parameters:
+        - name: token
+          in: query
+          required: true
+          description: Confirmation token
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Subscription confirmed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Subscription confirmed
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /public/status/unsubscribe:
+    get:
+      tags:
+        - Public
+      summary: Unsubscribe
+      description: Unsubscribe from status page (no authentication required)
+      operationId: unsubscribe
+      security: []
+      parameters:
+        - name: token
+          in: query
+          required: true
+          description: Unsubscribe token
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Unsubscribed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Unsubscribed successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+components:
+  parameters:
+    StatusPageIdParam:
+      name: id
+      in: path
+      required: true
+      description: Status page ID or slug
+      schema:
+        type: string
+
+  schemas:
+    OverallStatus:
+      type: string
+      enum:
+        - operational
+        - degraded_performance
+        - partial_outage
+        - major_outage
+        - under_maintenance
+
+    IncidentStatus:
+      type: string
+      enum:
+        - investigating
+        - identified
+        - monitoring
+        - resolved
+        - scheduled
+        - in_progress
+        - completed
+
+    IncidentImpact:
+      type: string
+      enum:
+        - none
+        - minor
+        - major
+        - critical
+
+    StatusPage:
+      type: object
+      required:
+        - id
+        - title
+        - slug
+        - overallStatus
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        workspaceId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+          nullable: true
+        isPublic:
+          type: boolean
+        overallStatus:
+          $ref: '#/components/schemas/OverallStatus'
+        branding:
+          $ref: '#/components/schemas/Branding'
+        display:
+          $ref: '#/components/schemas/DisplaySettings'
+        customDomain:
+          type: string
+          nullable: true
+        customDomainVerified:
+          type: boolean
+        monitors:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusPageMonitor'
+        subscriberCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Branding:
+      type: object
+      properties:
+        logoUrl:
+          type: string
+          nullable: true
+        faviconUrl:
+          type: string
+          nullable: true
+        brandColor:
+          type: string
+          nullable: true
+        customCss:
+          type: string
+          nullable: true
+        headerText:
+          type: string
+          nullable: true
+        footerText:
+          type: string
+          nullable: true
+        supportUrl:
+          type: string
+          nullable: true
+
+    DisplaySettings:
+      type: object
+      properties:
+        showUptimePercentage:
+          type: boolean
+          default: true
+        showResponseTime:
+          type: boolean
+          default: true
+        showIncidentHistory:
+          type: boolean
+          default: true
+        allowSubscriptions:
+          type: boolean
+          default: true
+
+    StatusPageMonitor:
+      type: object
+      properties:
+        monitorId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        description:
+          type: string
+          nullable: true
+        displayOrder:
+          type: integer
+        groupName:
+          type: string
+          nullable: true
+        isVisible:
+          type: boolean
+        status:
+          type: string
+        uptime24h:
+          type: number
+          format: float
+        avgResponseTime:
+          type: number
+          format: float
+
+    Incident:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        statusPageId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        status:
+          $ref: '#/components/schemas/IncidentStatus'
+        impact:
+          $ref: '#/components/schemas/IncidentImpact'
+        message:
+          type: string
+          nullable: true
+        affectedMonitorIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        isScheduledMaintenance:
+          type: boolean
+        scheduledStartAt:
+          type: string
+          format: date-time
+          nullable: true
+        scheduledEndAt:
+          type: string
+          format: date-time
+          nullable: true
+        startedAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type: string
+          format: date-time
+          nullable: true
+        updates:
+          type: array
+          items:
+            $ref: '#/components/schemas/IncidentUpdate'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    IncidentUpdate:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/IncidentStatus'
+        message:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    Subscriber:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        notificationType:
+          type: string
+          enum: [all, incidents_only, maintenance_only]
+        monitorIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        isConfirmed:
+          type: boolean
+        subscribedAt:
+          type: string
+          format: date-time
+
+    CustomDomain:
+      type: object
+      properties:
+        domain:
+          type: string
+        verified:
+          type: boolean
+        dnsRecords:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+              name:
+                type: string
+              value:
+                type: string
+
+    PublicStatusPage:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        overallStatus:
+          $ref: '#/components/schemas/OverallStatus'
+        branding:
+          $ref: '#/components/schemas/Branding'
+        monitors:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusPageMonitor'
+        activeIncidents:
+          type: array
+          items:
+            $ref: '#/components/schemas/Incident'
+        recentIncidents:
+          type: array
+          items:
+            $ref: '#/components/schemas/Incident'
+
+    CreateStatusPageRequest:
+      type: object
+      required:
+        - title
+        - slug
+      properties:
+        title:
+          type: string
+        slug:
+          type: string
+          pattern: '^[a-z0-9-]+$'
+        description:
+          type: string
+        isPublic:
+          type: boolean
+          default: true
+        branding:
+          $ref: '#/components/schemas/Branding'
+        display:
+          $ref: '#/components/schemas/DisplaySettings'
+
+    UpdateStatusPageRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        isPublic:
+          type: boolean
+        branding:
+          $ref: '#/components/schemas/Branding'
+        display:
+          $ref: '#/components/schemas/DisplaySettings'
+
+    AddMonitorRequest:
+      type: object
+      required:
+        - monitorId
+      properties:
+        monitorId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        description:
+          type: string
+        displayOrder:
+          type: integer
+        groupName:
+          type: string
+        isVisible:
+          type: boolean
+          default: true
+
+    UpdateMonitorRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+        description:
+          type: string
+        displayOrder:
+          type: integer
+        groupName:
+          type: string
+        isVisible:
+          type: boolean
+
+    CreateIncidentRequest:
+      type: object
+      required:
+        - title
+        - impact
+      properties:
+        title:
+          type: string
+        impact:
+          $ref: '#/components/schemas/IncidentImpact'
+        message:
+          type: string
+        affectedMonitorIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        isScheduledMaintenance:
+          type: boolean
+          default: false
+        scheduledStartAt:
+          type: string
+          format: date-time
+        scheduledEndAt:
+          type: string
+          format: date-time
+
+    UpdateIncidentRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        impact:
+          $ref: '#/components/schemas/IncidentImpact'
+        message:
+          type: string
+
+    IncidentUpdateRequest:
+      type: object
+      required:
+        - status
+        - message
+      properties:
+        status:
+          $ref: '#/components/schemas/IncidentStatus'
+        message:
+          type: string
+
+    SubscribeRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+        notificationType:
+          type: string
+          enum: [all, incidents_only, maintenance_only]
+          default: all
+        monitorIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    Error:
+      type: object
+      properties:
+        statusCode:
+          type: integer
+        message:
+          type: string
+        error:
+          type: string
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+security:
+  - bearerAuth: []

@@ -1,0 +1,103 @@
+@import "@/styles/tfo-line-number.scss";
+
+.n-modal.n-card {
+  .n-card__footer {
+    padding-top: 0 !important;
+  }
+}
+
+.rotate-keys-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  margin-bottom: 10px;
+  background: rgba(234, 179, 8, 0.12);
+  border: 1px solid rgba(234, 179, 8, 0.4);
+  border-radius: 4px;
+
+  &__icon {
+    flex-shrink: 0;
+    font-size: 16px;
+    color: #f59e0b;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--n-text-color);
+    line-height: 1.4;
+  }
+
+  &__content {
+    font-size: 11px;
+    color: var(--n-text-color-2);
+    line-height: 1.4;
+  }
+}
+
+.key-display-card {
+  border: 1px solid var(--n-border-color);
+  border-radius: 6px;
+  margin-bottom: 8px;
+  overflow: hidden;
+
+  &__header {
+    padding: 4px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--n-text-color);
+    background: var(--n-color-modal);
+    border-bottom: 1px solid var(--n-border-color);
+    line-height: 1.4;
+  }
+
+  &__content {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px 5px 12px;
+    background: var(--n-color-embedded);
+  }
+
+  &__value {
+    flex: 1;
+    font-family:
+      "SF Mono", Monaco, "Cascadia Code", Consolas, "Courier New", monospace;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.4;
+    word-break: break-all;
+    color: #059669;
+    background: none;
+    border: none;
+    padding: 0;
+
+    [data-tfo-theme="dark"] & {
+      color: #34d399;
+    }
+  }
+}
+
+/* ==================== MODAL RESPONSIVE STYLES ==================== */
+:deep(.n-modal) {
+  max-width: 95vw !important;
+  margin: 16px auto;
+}
+
+@media (max-width: 768px) {
+  :deep(.n-modal .n-card) {
+    padding: 12px !important;
+  }
+
+  :deep(.n-modal .n-card .n-text[code]) {
+    font-size: 12px !important;
+    word-break: break-all;
+  }
+}

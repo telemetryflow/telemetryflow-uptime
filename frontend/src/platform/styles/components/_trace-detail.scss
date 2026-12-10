@@ -1,0 +1,906 @@
+// Trace Detail page — layout, stat rows, node-graph, waterfall, flamegraph.
+// =============================================================================
+// Trace Detail page — layout, stat rows, node-graph, waterfall, flamegraph
+// =============================================================================
+.trace-detail-page {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  @media (max-width: 768px) {
+    padding: 12px 16px;
+  }
+}
+
+// Stat card rows (trace stats 4-up, log stats 2-up)
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+
+  @media (max-width: 900px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+// Trace header supplements
+.trace-id.mono {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.78rem;
+  color: var(--text-tertiary);
+  letter-spacing: 0.02em;
+  display: block;       // force new line in page-subtitle flex
+  word-break: break-all;
+  margin-bottom: 4px;
+}
+
+.operation {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  max-width: 400px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-left: 6px;
+}
+
+// Layout tab label (icon + text inline)
+.layout-tab-label {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+// Expand button inside the NTabs #suffix slot — matches segment tab styling
+.layout-expand-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  padding: 0 10px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  border-left: 1px solid var(--border);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s, background 0.15s;
+
+  &:hover {
+    color: var(--primary);
+    background: rgba(var(--primary-rgb, 13 148 136) / 0.06);
+  }
+
+  &:active {
+    color: var(--primary);
+  }
+}
+
+// Node graph card actions wrapper — ensures Related Logs / Full Detail / badge are all vertically centered
+.node-graph-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// Node graph card
+.node-graph-card {
+  // Single-line title row: icon + chevron + label — all in one flex row
+  .node-graph-card-title {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .header-icon {
+    color: var(--text-tertiary);
+    flex-shrink: 0;
+  }
+
+  .collapse-icon {
+    color: var(--text-secondary);
+    transition: transform 0.2s;
+    flex-shrink: 0;
+  }
+
+  .header-title {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+// Node graph canvas
+.trace-detail-page .node-graph-wrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.trace-detail-page .layout-toolbar {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-tertiary);
+}
+
+.trace-detail-page .layout-buttons {
+  flex: 1;
+}
+
+.trace-detail-page .node-graph-container {
+  position: relative;
+  width: 100%;
+  height: 360px;
+  overflow: hidden;
+  background: var(--bg-primary);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
+.trace-detail-page .node-graph-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+// Node graph tooltip — fixed positioning so it uses viewport coords
+.trace-detail-page .node-graph-tooltip {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  background: var(--surface-invert, #1e293b);
+  border: 1px solid var(--border-strong, #334155);
+  border-radius: 8px;
+  padding: 8px 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+
+  [data-tfo-theme='light'] & {
+    background: #1e293b;
+    border-color: #334155;
+    color: #f1f5f9;
+  }
+}
+
+.trace-detail-page .tooltip-table {
+  border-collapse: collapse;
+  min-width: 220px;
+
+  tr + tr td {
+    padding-top: 4px;
+  }
+}
+
+.trace-detail-page .tooltip-label {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  padding-right: 8px;
+  white-space: nowrap;
+}
+
+.trace-detail-page .tooltip-value {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+// Node graph legend (scoped to the trace-detail page so its column layout does
+// NOT leak into other node graphs — tenancy/api-keys use their own row legend).
+.trace-detail-page .legend {
+  position: absolute;
+  top: auto;
+  right: auto;
+  bottom: 24px;
+  left: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--surface-2, rgba(15, 23, 42, 0.85));
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  backdrop-filter: blur(4px);
+
+  [data-tfo-theme='light'] & {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: #e2e8f0;
+  }
+}
+
+.trace-detail-page .legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.trace-detail-page .legend-color {
+  display: inline-block;
+  width: 14px;
+  height: 6px;
+  border-radius: 2px;
+  flex-shrink: 0;
+
+  &.total-time {
+    background: #f59e0b;
+  }
+
+  &.self-time {
+    background: #ef4444;
+  }
+}
+
+// Zoom controls overlay
+.trace-detail-page .zoom-controls {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  bottom: auto;
+  left: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: fit-content;
+  height: fit-content;
+  background: var(--surface-2, rgba(15, 23, 42, 0.85));
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px;
+  backdrop-filter: blur(4px);
+
+  [data-tfo-theme='light'] & {
+    background: rgba(255, 255, 255, 0.9);
+  }
+}
+
+// Trace visualization card
+.trace-visualization-card {
+  .trace-tabs {
+    .tab-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+
+      .tab-icon {
+        font-size: 1rem;
+      }
+    }
+  }
+
+  .badge-count {
+    font-weight: 700;
+    margin-right: 3px;
+  }
+}
+
+// =============================================================================
+// Waterfall view
+// Colors driven by CSS custom props set inline by TfoTraceWaterfall (wfCssVars).
+// Fallback values = dark-mode defaults.
+// =============================================================================
+.waterfall-container {
+  display: flex;
+  flex-direction: column;
+  min-height: 240px;
+  overflow-x: auto;
+  background: #162032 !important;
+  color: #c9d1d9 !important;
+}
+
+[data-tfo-theme='light'] .waterfall-container {
+  background: #f8fafc !important;
+  color: #1e293b !important;
+}
+
+.timeline-header {
+  display: flex;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 2px solid #0ea5e9;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #0f1929 !important;
+}
+
+[data-tfo-theme='light'] .timeline-header {
+  background: #dbeafe !important;
+  border-bottom-color: #3b82f6;
+}
+
+.timeline-info-spacer {
+  width: var(--wf-col, 280px);
+  min-width: 180px;
+  flex-shrink: 0;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+// Drag handle between info column and timeline column
+.wf-col-resize-handle {
+  flex-shrink: 0;
+  width: 6px;
+  align-self: stretch;
+  cursor: col-resize;
+  background: transparent;
+  border-right: 2px solid rgba(148, 163, 184, 0.2);
+  transition: border-color 0.15s;
+  margin-right: 4px;
+
+  &:hover { border-color: #0ea5e9; }
+  &.is-dragging { border-color: #0ea5e9; }
+}
+
+.tree-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  .n-button {
+    color: var(--wf-text, #c9d1d9) !important;
+
+    &:hover {
+      color: var(--wf-text2, #7dd3fc) !important;
+      background: rgba(255, 255, 255, 0.08) !important;
+    }
+  }
+}
+
+.timeline-grid-area {
+  flex: 1;
+  min-width: 0;
+}
+
+.timeline-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.62rem;
+  padding: 0 4px;
+  font-family: 'JetBrains Mono', 'SF Mono', Monaco, 'Courier New', monospace;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: #7dd3fc !important;
+}
+
+[data-tfo-theme='light'] .timeline-labels {
+  color: #1d4ed8 !important;
+}
+
+.timeline-duration-spacer {
+  width: 88px;
+  flex-shrink: 0;
+}
+
+// Span rows
+.spans-list {
+  display: flex;
+  flex-direction: column;
+  background: #162032 !important;
+  color: #c9d1d9 !important;
+}
+
+[data-tfo-theme='light'] .spans-list {
+  background: #f8fafc !important;
+  color: #1e293b !important;
+}
+
+.span-row {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  background: transparent;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  transition: background 0.12s, border-left-color 0.12s;
+  border-left: 3px solid transparent;
+
+  &:nth-child(even) { background: rgba(255, 255, 255, 0.025); }
+
+  &:hover {
+    background: rgba(14, 165, 233, 0.10) !important;
+    border-left-color: #0ea5e9;
+  }
+
+  &.error {
+    border-left-color: rgba(239, 68, 68, 0.7);
+    background: rgba(239, 68, 68, 0.05);
+
+    &:hover { background: rgba(239, 68, 68, 0.10) !important; }
+  }
+}
+
+[data-tfo-theme='light'] .span-row {
+  border-bottom-color: #e2e8f0;
+
+  &:nth-child(even) { background: rgba(0, 0, 0, 0.03); }
+  &:hover { background: #eff6ff !important; border-left-color: #3b82f6; }
+  &.error { background: rgba(239, 68, 68, 0.05); &:hover { background: rgba(239, 68, 68, 0.08) !important; } }
+}
+
+.span-info {
+  width: var(--wf-col, 280px);
+  min-width: 180px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  overflow: hidden;
+}
+
+.tree-connector {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+.tree-toggle {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  color: #64748b;
+  transition: color 0.15s;
+
+  &:hover { color: #0ea5e9; }
+
+  .toggle-icon { font-size: 0.75rem; }
+}
+
+.tree-leaf-spacer { width: 16px; }
+
+.service-badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 0.03em;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.span-name {
+  font-size: 0.73rem;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-weight: 500;
+  color: #c9d1d9 !important;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.4;
+  transition: color 0.12s;
+
+  &:hover { color: #38bdf8 !important; }
+}
+
+[data-tfo-theme='light'] .span-name {
+  color: #1e293b !important;
+  &:hover { color: #2563eb !important; }
+}
+
+.child-count-badge {
+  flex-shrink: 0;
+  font-size: 0.62rem !important;
+
+  &.collapsed { opacity: 0.6; }
+}
+
+.span-timeline {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  height: 36px;
+  cursor: pointer;
+}
+
+.timeline-grid-lines {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: space-between;
+}
+
+.grid-line {
+  width: 1px;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+[data-tfo-theme='light'] .grid-line {
+  background: rgba(0, 0, 0, 0.07);
+}
+
+.span-marker-line {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 1px;
+  border-left: 1px dashed rgba(14, 165, 233, 0.35);
+  pointer-events: none;
+}
+
+.span-bar {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 20px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  min-width: 3px;
+  transition: filter 0.12s, box-shadow 0.12s;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+
+  &:hover {
+    filter: brightness(1.18);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  }
+}
+
+.span-bar-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.95);
+  padding: 0 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  letter-spacing: 0.01em;
+}
+
+.span-duration {
+  width: 88px;
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  font-family: 'JetBrains Mono', 'SF Mono', Monaco, 'Courier New', monospace;
+  font-weight: 600;
+  color: #7dd3fc !important;
+  text-align: right;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+[data-tfo-theme='light'] .span-duration {
+  color: #1d4ed8 !important;
+}
+
+// =============================================================================
+// Flame graph — revamped
+// =============================================================================
+.flamegraph-container {
+  padding: 16px 0 20px;
+  background: #162032 !important;
+  color: #c9d1d9 !important;
+  min-height: 120px;
+}
+
+[data-tfo-theme='light'] .flamegraph-container {
+  background: #f8fafc !important;
+  color: #1e293b !important;
+}
+
+.flamegraph-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0 12px;
+  background: #162032 !important;
+  color: #c9d1d9 !important;
+}
+
+[data-tfo-theme='light'] .flamegraph-stack {
+  background: #f8fafc !important;
+  color: #1e293b !important;
+}
+
+.flamegraph-level {
+  position: relative;
+  height: 28px;
+  display: flex;
+}
+
+.flame-bar-wrapper {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0 1px;
+}
+
+.flame-marker-line {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 1px;
+  background: rgba(14, 165, 233, 0.2);
+  pointer-events: none;
+
+  &.start-line { left: 0; }
+  &.end-line { right: 0; }
+}
+
+.flame-bar {
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  cursor: pointer;
+  transition: filter 0.12s, box-shadow 0.12s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+
+  &.total-bar {
+    background: linear-gradient(90deg, #6366f1, #818cf8);
+    opacity: 0.75;
+    cursor: default;
+    width: 100%;
+    box-shadow: none;
+  }
+
+  &.self-time-bar {
+    background: repeating-linear-gradient(
+      45deg,
+      rgba(148, 163, 184, 0.12),
+      rgba(148, 163, 184, 0.12) 3px,
+      transparent 3px,
+      transparent 8px
+    );
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    box-shadow: none;
+  }
+
+  &.hovered {
+    filter: brightness(1.2);
+    box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4);
+  }
+}
+
+.flame-bar-text {
+  font-size: 0.63rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.95);
+  padding: 0 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  letter-spacing: 0.01em;
+}
+
+// Node graph zoom modal — layout segment tabs: widen each button
+.modal-layout-tabs {
+  .n-tabs-tab {
+    min-width: 88px;
+    justify-content: center;
+  }
+}
+
+// Span drawer & log drawer badge count
+.badge-count {
+  font-weight: 700;
+  margin-right: 3px;
+}
+
+// Node graph zoom modal canvas
+.modal-graph-container {
+  position: relative;
+  width: 100%;
+  height: calc(90vh - 100px);
+  overflow: hidden;
+  background: var(--surface-2, var(--surface));
+}
+
+.modal-graph-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.modal-title-section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  .modal-title-icon {
+    color: var(--primary);
+  }
+
+  .modal-title {
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--text-primary);
+  }
+
+  .modal-subtitle {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+  }
+}
+
+.modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+// Popup/modal overlays. NModal teleports to <body>, OUTSIDE .trace-detail-page,
+// so the scoped rules above do NOT reach it — these UNSCOPED rules carry the
+// full box + position for the popup. Legend = bottom-left, zoom = top-right,
+// each pinned on a SINGLE vertical axis (top:auto / bottom:auto) so the box
+// never stretches top-to-bottom.
+.modal-legend {
+  position: absolute;
+  top: auto;
+  right: auto;
+  bottom: 24px;
+  left: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 10px;
+  background: var(--surface-2, rgba(15, 23, 42, 0.85));
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  backdrop-filter: blur(4px);
+  z-index: 5;
+
+  [data-tfo-theme='light'] & {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: #e2e8f0;
+  }
+}
+
+// Legend rows + colour swatches for the teleported popup. Scoped rules
+// (.node-graph-wrapper .legend-color / .trace-detail-page .legend-color) don't
+// reach the modal, so the swatches lose their colour — mirror them here.
+.modal-legend .legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.modal-legend .legend-color {
+  width: 20px;
+  height: 4px;
+  border-radius: 2px;
+  flex-shrink: 0;
+
+  &.total-time {
+    background: #f59e0b;
+  }
+
+  &.self-time {
+    background: #ef4444;
+  }
+}
+
+.modal-zoom-controls {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  bottom: auto;
+  left: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: fit-content;
+  height: fit-content;
+  padding: 4px;
+  background: var(--surface-2, rgba(15, 23, 42, 0.85));
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  backdrop-filter: blur(4px);
+  z-index: 5;
+
+  [data-tfo-theme='light'] & {
+    background: rgba(255, 255, 255, 0.9);
+  }
+}
+
+
+// Stack Traces — call-stack frame cell (Call Stacks table below the flame graph).
+.stack-frame {
+  display: inline-block;
+  max-width: 100%;
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 12px;
+  // Long operation names / labels WRAP onto multiple lines instead of being
+  // truncated — break even long unbroken tokens so nothing overflows the column.
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+// Merged Call-Stack group label (rowSpanned): render as a wrapping block so the
+// "<service> · <operation>" label reads on multiple lines within the column.
+.stack-frame--group {
+  display: block;
+  line-height: 1.5;
+}
+
+.stack-frame--error {
+  color: #ef4444;
+  font-weight: 700;
+}
+
+// Span cell rendered as a colored tag matching the TRC10017 series color.
+// Wraps long operation names (the column word-wraps) and uses the mono font so
+// it reads like the operation label it represents.
+.stack-span-tag {
+  height: auto;
+  max-width: 100%;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  font-family: "JetBrains Mono", "Fira Code", monospace;
+  font-size: 12px;
+  white-space: normal;
+  line-height: 1.45;
+
+  .n-tag__content {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+}
+
+// Error span: keep the operation color but flag it with a red ring + weight.
+.stack-span-tag--error {
+  box-shadow: inset 0 0 0 1px #ef4444;
+  font-weight: 700;
+}
+
+// The two rowSpan-merged columns (Timestamp + Call Stack): top-align the merged
+// cell content so it sits at the first row of the group, not floating in the
+// vertical middle of a tall merged cell.
+.stack-merged-cell {
+  vertical-align: top;
+}

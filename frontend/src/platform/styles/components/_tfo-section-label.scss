@@ -1,0 +1,66 @@
+/* =============================================================================
+   TfoSectionLabel — the SINGLE standard detail Right-Panel section header.
+   Revamped to the GLOBAL "tfo-desc-box" header form: a self-contained rounded
+   box using the shared section-head tint (--bg-section-head) — the same surface
+   language as TfoDescBox, TfoRawJsonSection, TfoKeyValueColor and the modal /
+   right-panel foot strips — so every right-panel section heading reads as one
+   system. This is the general boxed-section-header form, NOT the narrow
+   <pre>-only body treatment. Light + dark aware. Loaded via <style scoped src>
+   on TfoSectionLabel.vue.
+   ============================================================================= */
+
+.tfo-section-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* Now that the label is a solid bordered box, the content that follows it in
+   * plain (non-gap) containers sat flush and read as OVERLAPPING. A small
+   * bottom margin gives every consumer clean separation from the following
+   * media/table/timeline. Consumers that already place this label inside a
+   * flex-gap column (e.g. .tfo-history) neutralize this to avoid double-spacing. */
+  margin-bottom: 6px;
+  padding: 6px 12px;
+  background: var(--bg-section-head, var(--bg-secondary, rgba(30, 41, 59, 0.65)));
+  border: 1px solid var(--border-subtle, rgba(51, 65, 85, 0.6));
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary, #cbd5e1);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tfo-section-label__icon {
+  color: var(--primary, #14b8a6);
+  flex-shrink: 0;
+}
+
+.tfo-section-label__text {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tfo-section-label__count {
+  flex-shrink: 0;
+  min-width: 18px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary, #14b8a6) 16%, transparent);
+  color: var(--primary, #14b8a6);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+.tfo-section-label__actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: none;
+  letter-spacing: normal;
+}

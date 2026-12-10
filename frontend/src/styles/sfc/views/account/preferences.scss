@@ -1,0 +1,11 @@
+@import './settings-shared';
+
+.select-control {
+  width: 260px;
+}
+
+@media (max-width: 768px) {
+  .select-control {
+    width: 100%;
+  }
+}

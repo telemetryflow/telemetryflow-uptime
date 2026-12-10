@@ -1,0 +1,13 @@
+/* Theme: TELEMETRY HUD — corner brackets + monospace title/value. */
+.tfo-stat-classic.is-theme-telemetry-hud {
+  border-radius: 6px;
+
+  .tfo-stat-classic__label { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c); }
+  .tfo-stat-classic__value { font-family: var(--font-mono); font-weight: 600; }
+
+  .tfo-stat-classic__bk {
+    position: absolute; z-index: 2; width: 11px; height: 11px; border: 2px solid var(--c); opacity: 0.7;
+    &.is-b3 { bottom: 6px; left: 6px; border-right: 0; border-top: 0; }
+    &.is-b4 { bottom: 6px; right: 6px; border-left: 0; border-top: 0; }
+  }
+}

@@ -1,0 +1,72 @@
+// =============================================================================
+// Platform Settings — colorful-card design language.
+// Reuses the shared Account "colorful settings card" system and layers a few
+// settings-only extras (theme picker, About brand, Platform Status ingest).
+// =============================================================================
+@import "../account/settings-shared";
+
+// Theme radio buttons (icon + label)
+.theme-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.toggle-label {
+  font-size: 13px;
+  color: var(--n-text-color-3);
+}
+
+// ── About card ──────────────────────────────────────────────────────────────
+.about-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 24px;
+}
+
+.about-brand__logo {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+
+.about-brand__text {
+  min-width: 0;
+
+  h3 {
+    margin: 0 0 4px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--n-text-color);
+  }
+
+  p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--n-text-color-3);
+  }
+}
+
+// ── Platform Status ingest values ─────────────────────────────────────────────
+.ingest-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  color: var(--n-text-color);
+
+  &.is-error {
+    color: var(--error-color, #ef4444);
+  }
+}
+
+// Endpoint input inside a stacked setting row
+.setting-control-full {
+  width: 100%;
+}

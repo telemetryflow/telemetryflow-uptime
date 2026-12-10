@@ -1,0 +1,174 @@
+// ─── Edit Roles Tab ─────────────────────────────────────────────────────────
+.edit-roles-section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-color);
+
+  :deep(svg) {
+    font-size: 16px;
+  }
+}
+
+.edit-roles-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.edit-role-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--border-color);
+  border-radius: 10px;
+  transition: all 0.2s;
+
+  &.assigned {
+    background: rgba(34, 197, 94, 0.04);
+    border-color: rgba(34, 197, 94, 0.3);
+  }
+
+  &.available {
+    background: var(--n-card-color);
+  }
+
+  &:hover {
+    border-color: var(--primary-color);
+    box-shadow: 0 2px 8px rgba(99, 102, 241, 0.1);
+  }
+}
+
+.edit-role-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.edit-role-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.edit-role-name {
+  font-weight: 600;
+  font-size: 0.875rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.edit-role-desc {
+  font-size: 0.75rem;
+  color: var(--n-text-color-3);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.edit-roles-empty {
+  text-align: center;
+  padding: 24px 0;
+  color: var(--n-text-color-3);
+  font-size: 0.8125rem;
+}
+
+// ── Channel-style Modal ───────────────────────────────────────────────────
+.form-row {
+  display: flex;
+  gap: 12px;
+
+  > :deep(.n-form-item) {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.toggle-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+
+  .n-switch {
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+}
+
+.toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toggle-title {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--n-text-color);
+}
+
+.toggle-desc {
+  font-size: 0.75rem;
+  color: var(--n-text-color-3);
+  line-height: 1.4;
+}
+
+.generate-icon {
+  font-size: 16px;
+  cursor: pointer;
+  color: var(--n-text-color-3);
+  transition: color 0.2s;
+
+  &:hover {
+    color: var(--n-primary-color);
+  }
+}
+
+.password-strength {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: -8px;
+  margin-bottom: 8px;
+}
+
+.strength-bar {
+  flex: 1;
+  height: 4px;
+  background: var(--n-border-color);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.strength-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition:
+    width 0.3s ease,
+    background 0.3s ease;
+}
+
+.strength-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  min-width: 44px;
+  text-align: right;
+}
+
+.tfo-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

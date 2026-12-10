@@ -1,0 +1,23 @@
+import { IsDateString, IsOptional, IsUUID } from 'class-validator';
+
+export class GetQueryResponseTimeQuery {
+  @IsUUID()
+  instanceId: string;
+
+  @IsOptional()
+  @IsDateString()
+  from?: Date;
+
+  @IsOptional()
+  @IsDateString()
+  to?: Date;
+
+  organizationId: string;
+
+  constructor(instanceId: string, organizationId: string, from?: Date, to?: Date) {
+    this.instanceId = instanceId;
+    this.organizationId = organizationId;
+    this.from = from || new Date(Date.now() - 3600_000);
+    this.to = to || new Date();
+  }
+}

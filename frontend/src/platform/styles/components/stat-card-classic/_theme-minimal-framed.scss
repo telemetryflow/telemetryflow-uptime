@@ -1,0 +1,11 @@
+/* Theme: MINIMAL FRAMED — a borderless header rule, quiet and editorial. */
+.tfo-stat-classic.is-theme-minimal-framed {
+  .tfo-stat-classic__label {
+    margin: 0 0 11px;
+    padding: 0 0 10px;
+    border-bottom: 1px solid var(--border);
+    text-transform: none;
+    color: var(--text-primary);
+  }
+  .tfo-stat-classic__tile { background: transparent; color: var(--text-secondary); }
+}

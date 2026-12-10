@@ -1,0 +1,211 @@
+/* =============================================================================
+   TfoStatCardClassic — BASE. The structural shell shared by every theme:
+   card surface, content layer, atoms (tile/title/badge/value/delta/hint),
+   background-graph layers (line/bar/donut) and the small-size overrides.
+   Colour is driven by `--c` (set from accent classes or an inline tone); each
+   theme file restyles the chrome on top of this. Real sizes: normal 118px
+   min-height / 16px pad, small 86px / 10–12px pad.
+   ============================================================================= */
+
+.tfo-stat-classic {
+  --c: var(--primary);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 118px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+
+  // accent → --c (tone prop overrides via an inline --c)
+  &.is-primary { --c: var(--primary); }
+  &.is-success { --c: var(--tfo-success); }
+  &.is-warning { --c: var(--tfo-warning); }
+  &.is-error   { --c: var(--tfo-error); }
+  &.is-info    { --c: var(--tfo-info); }
+
+  &.is-small { min-height: 86px; }
+}
+
+/* content layer (sits above the background graph) */
+.tfo-stat-classic__inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 8px;
+  padding: 16px;
+}
+.tfo-stat-classic.is-small .tfo-stat-classic__inner { padding: 10px 12px; gap: 4px; }
+
+/* label row */
+.tfo-stat-classic__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+.tfo-stat-classic.is-small .tfo-stat-classic__label { font-size: 0.68rem; gap: 4px; }
+
+/* icon tile — inline (no box) by default; themes turn it into a tinted tile */
+.tfo-stat-classic__tile {
+  display: inline-grid;
+  place-items: center;
+  // Use the accent colour (--c), not a faint tertiary tone — the tertiary icon
+  // was near-invisible on the stat card, especially in DARK mode. The accent
+  // matches the card's left rail + value and stays legible in both themes.
+  color: var(--c);
+  flex: none;
+}
+
+.tfo-stat-classic__labeltext {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* info affordance */
+.tfo-stat-classic__info { color: var(--text-tertiary); opacity: 0.7; flex: none; }
+
+/* status dot (status-rail theme) */
+.tfo-stat-classic__dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--c); box-shadow: 0 0 8px var(--c); flex: none;
+}
+
+/* status badge — hidden by default/classic, shown by the 10 themes */
+.tfo-stat-classic__badge {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
+  border-radius: 999px;
+  padding: 3px 7px;
+  flex: none;
+}
+.tfo-stat-classic__badge .tfo-stat-classic__badgedot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--c); box-shadow: 0 0 7px var(--c);
+}
+.tfo-stat-classic.is-small .tfo-stat-classic__badge { font-size: 0.54rem; padding: 2px 6px; }
+
+/* value */
+.tfo-stat-classic__value {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  color: var(--text-primary);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.tfo-stat-classic__value .tfo-stat-classic__unit { color: var(--text-tertiary); font-size: 0.95rem; font-weight: 600; margin-left: 4px; }
+.tfo-stat-classic.is-small .tfo-stat-classic__value { font-size: 1.3rem; }
+
+/* Colorful value — GLOBAL across every theme (incl. hero-number). Accent maps
+   to the 5 semantic colors; a resolved tone (status/severity/priority/log) wins
+   via --c. An explicit `valueColor` inline style still overrides both. */
+.tfo-stat-classic.is-primary .tfo-stat-classic__value { color: var(--primary); }
+.tfo-stat-classic.is-success .tfo-stat-classic__value { color: var(--tfo-success); }
+.tfo-stat-classic.is-warning .tfo-stat-classic__value { color: var(--tfo-warning); }
+.tfo-stat-classic.is-error   .tfo-stat-classic__value { color: var(--tfo-error); }
+.tfo-stat-classic.is-info    .tfo-stat-classic__value { color: var(--tfo-info); }
+.tfo-stat-classic.has-tone   .tfo-stat-classic__value { color: var(--c); }
+
+/* delta */
+.tfo-stat-classic__delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  &.is-up { color: var(--tfo-success); }
+  &.is-down { color: var(--tfo-error); }
+  &.is-flat { color: var(--text-tertiary); }
+}
+.tfo-stat-classic__delta-label { color: var(--text-tertiary); font-weight: 500; margin-left: 4px; }
+.tfo-stat-classic.is-small .tfo-stat-classic__delta { font-size: 0.7rem; }
+
+/* click hint */
+.tfo-stat-classic__foot { margin-top: auto; padding-top: 6px; }
+.tfo-stat-classic__hint {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 0.64rem; font-weight: 500; color: var(--text-tertiary);
+  transition: color 0.18s ease;
+}
+.tfo-stat-classic:hover .tfo-stat-classic__hint { color: var(--c); }
+
+/* sparkline slot */
+.tfo-stat-classic__spark { height: 36px; margin-top: auto; }
+.tfo-stat-classic.is-small .tfo-stat-classic__spark { height: 24px; }
+
+/* ── background graph layers ─────────────────────────────────────────────── */
+.tfo-stat-classic__bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--c);
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 30%, #000 66%);
+          mask-image: linear-gradient(180deg, transparent 0, transparent 30%, #000 66%);
+}
+.tfo-stat-classic__bg-area { fill: currentColor; fill-opacity: 0.15; }
+.tfo-stat-classic__bg-line { fill: none; stroke: currentColor; stroke-width: 2; stroke-opacity: 0.55; }
+.tfo-stat-classic__bg-bar { fill: currentColor; fill-opacity: 0.26; }
+
+/* donut background: a large faint ring on the right; % label stays high-contrast */
+.tfo-stat-classic__bg--donut {
+  -webkit-mask-image: none; mask-image: none;
+  display: grid; place-items: center; justify-items: end; padding-right: 10px;
+}
+.tfo-stat-classic__ring {
+  position: relative;
+  width: 110px; height: 110px; border-radius: 50%; opacity: 0.22;
+  background: conic-gradient(var(--c) calc(var(--p, 62) * 1%), color-mix(in srgb, var(--c) 12%, transparent) 0);
+}
+.tfo-stat-classic__ring::after { content: ""; position: absolute; inset: 20px; border-radius: 50%; background: var(--bg-card); }
+.tfo-stat-classic.is-small .tfo-stat-classic__ring { width: 80px; height: 80px; }
+.tfo-stat-classic.is-small .tfo-stat-classic__ring::after { inset: 14px; }
+.tfo-stat-classic__dval {
+  position: absolute; z-index: 1; right: 30px; top: 50%; transform: translateY(-50%);
+  font-family: var(--font-display); font-weight: 700; font-size: 0.95rem; color: var(--text-primary);
+}
+.tfo-stat-classic.is-small .tfo-stat-classic__dval { right: 20px; font-size: 0.78rem; }
+
+/* hover lift (shared) */
+.tfo-stat-classic { transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
+
+/* ── shared chrome for the 10 themed designs (NOT default/classic) ────────── */
+.tfo-stat-classic:not(.is-theme-default):not(.is-theme-classic) {
+  border-radius: var(--radius-lg);
+
+  &:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); border-color: color-mix(in srgb, var(--c) 45%, var(--border)); }
+
+  // icon becomes a tinted tile
+  .tfo-stat-classic__tile {
+    width: 26px; height: 26px; border-radius: 8px;
+    color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent);
+  }
+  &.is-small .tfo-stat-classic__tile { width: 22px; height: 22px; }
+
+  // themed labels read as a quieter title (not the uppercase default)
+  .tfo-stat-classic__label { text-transform: none; letter-spacing: 0.02em; color: var(--text-secondary); font-weight: 600; }
+}

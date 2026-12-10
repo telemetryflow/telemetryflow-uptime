@@ -1,0 +1,861 @@
+// =============================================================================
+// TFO Layout — app shell, sidebar, topbar, content, detail panel
+// Built with CSS grid + the brand tokens. Composes cleanly with Tailwind
+// utility classes inside slots.
+// =============================================================================
+
+.app-shell {
+  height: 100vh; /* fallback for older browsers */
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+
+  // Collapsed sidebar state
+  &.is-collapsed {
+    --sidebar-w: var(--sidebar-w-collapsed);
+
+    .sidebar__brand .brand-text,
+    .nav-domain__head .label,
+    .nav-domain__head .caret,
+    .nav-item .label,
+    .nav-item .pill,
+    .nav-item .sub-caret,
+    .sidebar__toggle .tfo-collapse-label,
+    .sidebar__toggle .sidebar__toggle-label,
+    .nav-divider {
+      display: none !important;
+    }
+
+    .sidebar__brand,
+    .nav-domain__head,
+    .nav-item,
+    .sidebar__toggle {
+      justify-content: center;
+    }
+
+    .sidebar {
+      min-width: 64px;
+    }
+
+    .nav-item {
+      padding: 8px 0;
+    }
+
+    .nav-domain__head {
+      padding: 8px 0;
+      background-color: transparent;
+    }
+  }
+}
+
+// Sidebar --------------------------------------------------------------------
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-w);
+  min-width: 240px;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border);
+  z-index: var(--tfo-z-sidebar);
+  display: flex;
+  flex-direction: column;
+  transition: width var(--tfo-t-slow);
+  overflow: hidden;
+}
+
+.sidebar__brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: var(--topbar-h);
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  text-decoration: none;
+  width: 100%;
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+  }
+
+  .brand-text {
+    font-family: var(--font-brand);
+    font-weight: 700;
+    font-size: 1.08rem;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    white-space: nowrap;
+  }
+}
+
+.sidebar__nav {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+  padding: 12px 10px;
+}
+
+.sidebar__foot {
+  border-top: 1px solid var(--border);
+  padding: 8px;
+  flex-shrink: 0;
+}
+
+/* When collapsed, make the toggle button fill the foot area for easy clicking */
+.app-shell.is-collapsed .sidebar__foot {
+  padding: 4px;
+}
+
+.app-shell.is-collapsed .sidebar__toggle {
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  border-radius: var(--radius-sm);
+}
+
+.sidebar__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text-tertiary);
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-align: left;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--bg-tertiary);
+    color: var(--primary);
+  }
+}
+
+.nav-divider {
+  border-top: 1px dotted var(--border-hover);
+  margin: 10px 12px;
+  height: 0;
+}
+
+// Capability-domain group head
+.nav-domain {
+  margin-bottom: 4px;
+
+  /* NO divider between groups per user directive.
+     Only the expand (flyout) menu may contain dotted dividers — see
+     nav-flyout__divider below. Group separation comes from the distinct
+     background color of the group header itself. */
+  & + .nav-domain {
+    margin-top: 6px;
+  }
+}
+
+.nav-domain__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 10px;
+  border-radius: var(--radius-sm);
+  /* NEUTRAL slate-tint background — intentionally DIFFERENT from item-hover
+     (which uses solid var(--bg-tertiary)) and item-active (which uses teal
+     tint). Semi-transparent slate reads as a "section title" treatment and
+     stays clearly visible on BOTH dark and light surfaces. */
+  background-color: rgba(148, 163, 184, 0.14);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+  border: none;
+  margin-bottom: 2px;
+  transition: background-color var(--tfo-t-fast);
+
+  .iconify {
+    color: var(--primary);
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .label {
+    margin-right: auto;
+    color: var(--text-primary);
+  }
+
+  .caret {
+    transition: transform var(--tfo-t-normal);
+    color: var(--text-tertiary);
+  }
+
+  /* HOVER: clearly stronger slate tint — always visible against the sidebar
+     background. Works on dark slate-800 AND light slate-50 surfaces. */
+  &:hover {
+    background-color: rgba(148, 163, 184, 0.26);
+    color: var(--text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+}
+
+/* Active domain (has an active product inside) — keep neutral but slightly
+   stronger so users can see which domain owns the current page. */
+.nav-domain.is-active > .nav-domain__head {
+  background-color: rgba(148, 163, 184, 0.32);
+  color: var(--text-primary);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.nav-domain.is-open .caret {
+  transform: rotate(90deg);
+}
+
+/* NOTE: No theme-specific overrides needed — the neutral surface tokens
+   (--bg-tertiary, --bg-section-head) already swap correctly per theme via
+   _root.scss. Group header bg stays distinct from item hover/active in
+   both themes. */
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 34px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--tfo-t-fast);
+  position: relative;
+  background: transparent;
+  border: none;
+  width: 100%;
+  text-align: left;
+
+  .iconify {
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+  }
+
+  &.is-active {
+    background: color-mix(in srgb, var(--primary, #0d9488) 14%, transparent);
+    color: var(--primary);
+    font-weight: 600;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 6px;
+      bottom: 6px;
+      width: 3px;
+      background: var(--primary);
+      border-radius: 0 3px 3px 0;
+    }
+  }
+
+  .pill {
+    margin-left: auto;
+    font-size: 0.62rem;
+    padding: 1px 6px;
+    border-radius: 10px;
+    background: var(--secondary);
+    color: #fff;
+    font-weight: 700;
+  }
+
+  .sub-caret {
+    margin-left: auto;
+    opacity: 0.3;
+    transition: opacity var(--tfo-t-fast);
+  }
+
+  &:hover .sub-caret {
+    opacity: 1;
+    color: var(--primary);
+  }
+
+  &.has-children .pill {
+    margin-right: 0;
+  }
+}
+
+/* Dark theme: brand violet (#44218d) is nearly invisible on dark slate —
+   render selected/hover-affordance nav text in white for contrast. */
+html[data-tfo-theme='dark'] .nav-item.is-active {
+  color: #fff;
+}
+
+html[data-tfo-theme='dark'] .nav-item:hover .sub-caret {
+  color: #fff;
+}
+
+.nav-domain:not(.is-open) .nav-item {
+  display: none;
+}
+
+// Flyout (expand menu) — positioned to the RIGHT of the side menu.
+// Per NEW-MENUS.md §9: ALWAYS 1 column (sorted vertical by menu number).
+// Per NEW-MENUS.md: dotted dividers ONLY appear inside this flyout, never
+// in the sidebar itself.
+// Viewport-safe: max-height ensures scroll, max-width prevents overflow.
+.nav-flyout {
+  position: fixed;
+  z-index: var(--tfo-z-dropdown);
+  min-width: 240px;
+  max-width: 320px;
+  max-height: 480px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: 6px;
+}
+
+.nav-flyout__header {
+  padding: 8px 12px 6px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-tertiary);
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 4px;
+}
+
+.nav-flyout__grid {
+  column-gap: 20px;
+  padding: 4px;
+  /* §9 NEW-MENUS.md: ALWAYS 1 column (sorted vertical by menu number) */
+  columns: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.nav-flyout__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-decoration: none;
+  transition: all var(--tfo-t-fast);
+  white-space: nowrap;
+  break-inside: avoid;
+  -webkit-column-break: avoid;
+  page-break-inside: avoid;
+  background: transparent;
+  border: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+
+  .iconify {
+    font-size: 14px;
+    opacity: 0.5;
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    background: var(--bg-tertiary);
+    color: var(--primary);
+
+    .iconify {
+      opacity: 1;
+    }
+  }
+}
+
+.nav-flyout__divider {
+  border-top: 1px dotted var(--border-hover);
+  margin: 4px 0;
+  break-inside: avoid;
+}
+
+// Main column + topbar
+.main {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: margin-left var(--tfo-t-slow);
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--tfo-z-topbar);
+  height: var(--topbar-h);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 24px;
+}
+
+.topbar__left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.topbar__heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.topbar__title-icon {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.topbar__title {
+  font-size: 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar__actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  transition: all var(--tfo-t-fast);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    border-color: var(--border);
+  }
+
+  .iconify {
+    font-size: 18px;
+  }
+}
+
+.cmd-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-tertiary);
+  font-size: 0.82rem;
+  min-width: 220px;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--border-hover);
+  }
+
+  .kbd {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    padding: 2px 6px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+}
+
+.time-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  background: var(--primary);
+  color: #fff;
+  border-radius: 18px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+}
+
+.conn-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tfo-success);
+  box-shadow: 0 0 0 3px var(--tfo-success-bg);
+
+  &.is-error {
+    background: var(--tfo-error);
+    box-shadow: 0 0 0 3px var(--tfo-error-bg);
+  }
+}
+
+// Content + page header — this is the only scroll container in the app shell
+.content {
+  padding: var(--content-pad);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  /* Divider below every page header + bottom padding so content below has
+     clear breathing room. Applies to every page that uses <TfoPageHeader>
+     (or .page-header directly) — per directive "div-page-header harus ada
+     divider dan padding bottom sebelum ke page". */
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.page-header__titles {
+  min-width: 0;
+}
+
+.page-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  .iconify {
+    font-size: 26px;
+    color: var(--primary);
+  }
+}
+
+.page-subtitle {
+  color: var(--text-tertiary);
+  font-size: 0.86rem;
+  margin-top: 2px;
+}
+
+.page-header__actions {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+// Right detail panel (drawer) — min-width 1028px per directive #9
+.detail-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  min-width: var(--detail-min-w);
+  width: var(--detail-min-w);
+  max-width: 100vw;
+  background: var(--bg-secondary);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--shadow-xl);
+  z-index: var(--tfo-z-detail);
+  transform: translateX(100%);
+  transition: transform var(--tfo-t-slow);
+  display: flex;
+  flex-direction: column;
+
+  &.is-open {
+    transform: translateX(0);
+  }
+}
+
+/* ── Naive UI side drawers: uniform 1028px, matching .detail-panel ───────────
+   Every right/left drawer (QAN check, invoice, notification-channel, …) shares
+   the same width token as the custom detail panel, so all right panels are
+   1028px on desktop and full-width (100vw) on mobile via --detail-min-w.
+   `!important` overrides the per-drawer `:width` prop Naive applies inline. */
+.n-drawer--right-placement,
+.n-drawer--left-placement,
+.n-drawer--right-placement .n-drawer-content-wrapper,
+.n-drawer--left-placement .n-drawer-content-wrapper {
+  width: var(--detail-min-w) !important;
+  max-width: 100vw !important;
+}
+
+.detail-panel__backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: calc(var(--tfo-z-detail) - 1);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--tfo-t-slow);
+
+  &.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.detail-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+
+  .iconify,
+  .tfo-icon {
+    color: var(--primary);
+    flex-shrink: 0;
+  }
+
+  .title-group {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // Caption line (Right Panel standard: title + subtitle). Muted, single-line
+  // with ellipsis + native title tooltip; distinct from the code-chip below.
+  .subtitle {
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--text-secondary, var(--text-tertiary));
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // Second header line — request/query context as a bordered code chip
+  // (monospace, muted, full-width ellipsis; native title tooltip on hover).
+  .title-extra {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 1px 8px;
+    border: 1px solid var(--border-subtle, rgba(128, 140, 170, 0.35));
+    border-radius: 4px;
+    background: var(--bg-tertiary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--text-tertiary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: default;
+
+    // When the second header line is a self-styled status chip (TfoBadge / NTag)
+    // rather than code/ID text, DON'T wrap it in the code-chip chrome — that drew
+    // a redundant border + tinted box around the badge (e.g. K8s Topology,
+    // Service-Map detail drawers). Let the badge carry its own styling.
+    &:has(.tfo-badge, .n-tag) {
+      padding: 0;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      overflow: visible;
+    }
+  }
+}
+
+.detail-panel__stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr); // ≤4 direct cards → 2×2 (the minimum)
+  gap: 12px;
+  padding: 16px 24px;
+
+  // Grow columns with the direct-card count but NEVER exceed 2 rows
+  // (max 4×2 = 8 cards); card widths shrink as columns grow. Columns =
+  // ceil(count / 2), capped at 4:
+  //   ≤4 cards → 2 cols (2×2)   5–6 cards → 3 cols (3×2)   7–8 cards → 4 cols (4×2)
+  // minmax(0, 1fr) lets cards shrink below their intrinsic min-width so they
+  // never overflow at 3/4 columns. Order matters: the 7-child rule follows the
+  // 5-child rule so it wins when both match.
+  &:has(> :nth-child(5)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  &:has(> :nth-child(7)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  // When the slot content is a .grid--stats wrapper (e.g. QAN 8-card panel),
+  // collapse the shell to a single full-width cell so the wrapper's own
+  // 4-column grid drives the layout — otherwise the whole block squeezes
+  // into one cell of the 2-col shell (cards stacked on the LEFT half).
+  &:has(> .grid--stats) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// Global 4-col stat grid for detail-panel #stats strips (QAN / service-map
+// standard). Previously defined only in per-view scoped SCSS, so panels without
+// their own stylesheet (e.g. Service Intelligence) rendered the 8 stat cards as a
+// 1-per-row vertical tower. Defining it globally gives every detail panel the
+// correct 4×2 layout; scoped per-view copies remain harmless.
+.grid--stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+// Inline title that embeds a TfoModelLabel after a caption (e.g. "Completion: [icon] model").
+.completion-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.detail-panel__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  // The body is a fixed-height flex column (flex:1 inside the panel). Without
+  // this, its flex children default to flex-shrink:1 and COMPRESS to fit the
+  // body height instead of overflowing — which clips fixed-height chart canvases
+  // (a 200px TfoChart shows only ~50px) and stops overflow-y:auto from scrolling.
+  // Pinning children to their natural height makes the body scroll as intended.
+  > * {
+    flex-shrink: 0;
+  }
+
+  // A TfoSectionLabel is the HEADER of the block right below it (metadata
+  // key-value table, datatable, raw-json, etc.) — the two read as ONE section.
+  // The 20px body gap + the label's own 6px bottom margin pushed that content
+  // ~26px away, so the header floated detached from its table. Collapse the
+  // pair to a tight ~4px: zero the label's bottom margin and pull the
+  // immediately-following block up by (gap − 4px) so only a hairline separates
+  // a header from its content, while unrelated sections keep the full 20px.
+  > .tfo-section-label {
+    margin-bottom: 0;
+  }
+  > .tfo-section-label + * {
+    margin-top: -16px;
+  }
+}
+
+// Footer — Agent Right Panel standard: tinted background strip (theme-aware,
+// same token the modal footers use), exactly ONE top divider, FIXED 78px
+// height so every right-panel footer aligns app-wide. Buttons inside follow
+// the global action-button standard (primary filled brand/white, others
+// ghost outline; 38px height, 140px min-width).
+.detail-panel__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 78px;
+  height: 78px;
+  box-sizing: border-box;
+  padding: 0 24px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-section-head, rgba(30, 41, 59, 0.65));
+  flex-shrink: 0;
+
+  // Standard footer action button: ALWAYS 140×38 with a VISIBLE border color —
+  // regardless of any per-panel size="sm" (compound selectors below outrank
+  // .tfo-btn.is-sm). Ghost's default transparent border is made visible here so
+  // every right-panel footer button reads as an outlined action.
+  .tfo-btn,
+  .tfo-btn.is-sm {
+    min-width: 140px;
+    height: 38px;
+    padding: 0 16px;
+    font-size: 0.86rem;
+    gap: 8px;
+  }
+  .tfo-btn.is-ghost {
+    border-color: var(--border);
+  }
+}
+
+// Mobile slide-in sidebar
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: calc(var(--tfo-z-sidebar) - 1);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--tfo-t-slow);
+
+  &.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}

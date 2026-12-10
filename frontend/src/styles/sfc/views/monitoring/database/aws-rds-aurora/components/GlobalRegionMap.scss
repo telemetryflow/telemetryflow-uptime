@@ -1,0 +1,46 @@
+.global-map {
+  margin-bottom: 16px;
+  overflow-x: auto;
+}
+.region-list {
+  display: flex;
+  flex-direction: column;
+}
+.region-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 8px;
+  padding: 8px 12px;
+  align-items: center;
+  font-size: 13px;
+}
+.region-header {
+  font-size: 11px;
+  color: #8a8a8a;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  border-bottom: 1px solid var(--n-border-color);
+  padding-bottom: 6px;
+}
+.primary-row {
+  background: rgba(24, 160, 88, 0.05);
+  border-radius: 4px;
+}
+.secondary-row {
+  border-top: 1px solid var(--n-border-color);
+}
+.region-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.primary-dot {
+  background: #18a058;
+}
+.secondary-dot {
+  background: #2080f0;
+}
+.lag-value {
+  font-weight: 600;
+  font-size: 13px;
+}

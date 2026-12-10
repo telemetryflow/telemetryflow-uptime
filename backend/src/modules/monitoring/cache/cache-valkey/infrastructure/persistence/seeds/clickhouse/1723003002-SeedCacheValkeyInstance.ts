@@ -1,0 +1,107 @@
+import { BaseClickHouseSeed } from '@/database/shared/BaseClickHouseSeed';
+import {
+  resolveSeedOrgIdSync,
+  SEED_WORKSPACE_ID as WORKSPACE_ID,
+  SEED_TENANT_ID as TENANT_ID,
+} from '@/database/shared/seed-constants';
+const INSTANCE_ID = 'a1000003-0001-0000-0000-000000000001';
+const HOST = 'valkey-primary.local';
+
+const METRIC_NAMES = [
+  'db.valkey.connected_clients',
+  'db.valkey.used_memory_bytes',
+  'db.valkey.used_memory_rss_bytes',
+  'db.valkey.memory_fragmentation_ratio',
+  'db.valkey.ops_per_sec',
+  'db.valkey.hit_ratio',
+  'db.valkey.evicted_keys_total',
+  'db.valkey.expired_keys_total',
+  'db.valkey.keyspace_hits',
+  'db.valkey.keyspace_misses',
+  'db.valkey.total_commands_processed',
+  'db.valkey.uptime_seconds',
+];
+
+function generateMetricValue(metricName: string, hour: number): number {
+  // Simulate daily traffic cycle: peak at 10am-2pm, low at 2am-6am
+  const hourFactor = Math.sin(((hour - 6) * Math.PI) / 12) * 0.5 + 0.5;
+
+  if (metricName === 'db.valkey.connected_clients')
+    return Math.round(45 + hourFactor * 110 + Math.random() * 8);
+  if (metricName === 'db.valkey.used_memory_bytes')
+    return Math.round(55_000_000 + hourFactor * 75_000_000 + Math.random() * 4_000_000);
+  if (metricName === 'db.valkey.used_memory_rss_bytes')
+    return Math.round(72_000_000 + hourFactor * 88_000_000 + Math.random() * 7_000_000);
+  if (metricName === 'db.valkey.memory_fragmentation_ratio')
+    return Math.round((1 + hourFactor * 0.4 + Math.random() * 0.1) * 100) / 100;
+  if (metricName === 'db.valkey.ops_per_sec')
+    return Math.round(550 + hourFactor * 3450 + Math.random() * 180);
+  if (metricName === 'db.valkey.hit_ratio')
+    return Math.round((86 + hourFactor * 11 + Math.random() * 2) * 100) / 100;
+  if (metricName === 'db.valkey.evicted_keys_total')
+    return Math.random() > 0.9 ? Math.round(Math.random() * 18) : 0;
+  if (metricName === 'db.valkey.expired_keys_total')
+    return Math.round(12 + hourFactor * 88 + Math.random() * 9);
+  if (metricName === 'db.valkey.keyspace_hits')
+    return Math.round(1100 + hourFactor * 8900 + Math.random() * 450);
+  if (metricName === 'db.valkey.keyspace_misses')
+    return Math.round(55 + hourFactor * 290 + Math.random() * 45);
+  if (metricName === 'db.valkey.total_commands_processed')
+    return Math.round(2200 + hourFactor * 17800 + Math.random() * 750);
+  if (metricName === 'db.valkey.uptime_seconds')
+    return Math.round(86400 + hourFactor * 3600);
+  return Math.round(Math.random() * 100);
+}
+
+export class CacheValkeyClickHouseMetricsSeed extends BaseClickHouseSeed {
+  name = 'CacheValkeyMetricsSeed';
+  moduleName = 'monitoring-cache-valkey';
+  order = 1;
+
+  async run(chClient: any, database: string): Promise<void> {
+    this.log('Seeding Valkey cache metrics...');
+    const ORG_ID = resolveSeedOrgIdSync();
+    const now = new Date();
+    const rows: any[] = [];
+
+    const toChTs = (d: Date) =>
+      d.toISOString().replace('T', ' ').replace('Z', '');
+
+    // Generate 7 days of hourly data
+    for (let day = 6; day >= 0; day--) {
+      for (let hour = 0; hour < 24; hour++) {
+        const timestamp = new Date(
+          now.getTime() - day * 86400000 - (23 - hour) * 3600000,
+        );
+        const tsStr = toChTs(timestamp);
+
+        for (const metricName of METRIC_NAMES) {
+          rows.push({
+            timestamp: tsStr,
+            tenant_id: TENANT_ID,
+            organization_id: ORG_ID,
+            workspace_id: WORKSPACE_ID,
+            instance_id: INSTANCE_ID,
+            host: HOST,
+            metric_name: metricName,
+            value: generateMetricValue(metricName, hour),
+            labels: JSON.stringify({ node: 'primary', role: 'master' }),
+          });
+        }
+      }
+    }
+
+    // Insert in batches of 5000
+    const BATCH_SIZE = 5000;
+    for (let i = 0; i < rows.length; i += BATCH_SIZE) {
+      const batch = rows.slice(i, i + BATCH_SIZE);
+      await chClient.insert({
+        table: `${database}.db_valkey_metrics`,
+        values: batch,
+        format: 'JSONEachRow',
+      });
+    }
+
+    this.log(`Seeded ${rows.length} metric points for Valkey instance`);
+  }
+}

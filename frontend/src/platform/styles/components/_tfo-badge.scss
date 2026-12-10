@@ -1,0 +1,9 @@
+/* =============================================================================
+   TfoBadge — pulse animation modifier. Base `.tfo-badge` lives in
+   _components.scss; only the pulse keyframe hookup is scoped.
+   Loaded via <style scoped src="..."> in TfoBadge.vue.
+   ============================================================================= */
+
+.is-pulse {
+  animation: tfo-pulse 1.6s ease-in-out infinite;
+}

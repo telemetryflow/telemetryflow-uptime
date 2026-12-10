@@ -1,0 +1,19 @@
+/* =============================================================================
+   TfoStatCardClassic — aggregated stylesheet. Base shell + every theme in its
+   own file (default + classic + the 10 named designs). Loaded via
+   <style scoped src> on TfoStatCardClassic.vue (and, through it, the Small
+   wrapper). Each theme lives in its OWN partial so themes stay isolated.
+   ============================================================================= */
+@use "base";
+@use "theme-default";
+@use "theme-classic";
+@use "theme-header-bar";
+@use "theme-overline";
+@use "theme-icon-tile";
+@use "theme-glass";
+@use "theme-spectrum-edge";
+@use "theme-telemetry-hud";
+@use "theme-gradient-header";
+@use "theme-minimal-framed";
+@use "theme-status-rail";
+@use "theme-hero-number";

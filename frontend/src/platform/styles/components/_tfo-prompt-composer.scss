@@ -1,0 +1,142 @@
+/* =============================================================================
+   TfoPromptComposer — a chatbox-style prompt composer that mirrors the
+   "Ask TFO-Assistant" chat input (ChatSurface / _tfo-chat-surface.scss):
+   a rounded surface holding an inline model picker, an auto-growing prompt
+   textarea, and a gradient send/run affordance. Reused wherever a page needs
+   the same composer look (AI-Obs Playground, …). Loaded via
+   <style scoped src="..."> on TfoPromptComposer.vue — no styles in the SFC.
+   ============================================================================= */
+
+.tfo-prompt-composer {
+  /* Full-width composer: fills its container (incl. a TfoFilterSection flex
+     body, where a bare child would otherwise shrink to content width). */
+  width: 100%;
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg, 14px);
+  background: var(--bg-card);
+  transition: border-color var(--duration-fast, 150ms) ease;
+}
+
+.tfo-prompt-composer:focus-within {
+  border-color: var(--primary, #6366f1);
+}
+
+/* ── Picker row (inline model multi-select, like the chat context picker) ───── */
+.tfo-prompt-composer__picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Cap-reached notice — full width below the select row. */
+.tfo-prompt-composer__picker-limit {
+  flex-basis: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--warning-color, #d97706);
+}
+
+.tfo-prompt-composer__picker-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.tfo-prompt-composer__picker-select {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ── Prompt field: full-width RichTextInput (toolbar + textarea) ────────────── */
+.tfo-prompt-composer__field {
+  width: 100%;
+  min-width: 0;
+}
+
+.tfo-prompt-composer__send-btn {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #fff;
+  cursor: pointer;
+  transition:
+    filter var(--duration-fast, 150ms) ease,
+    opacity var(--duration-fast, 150ms) ease;
+}
+
+.tfo-prompt-composer__send-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.tfo-prompt-composer__send-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.tfo-prompt-composer__send-spin {
+  animation: tfo-spin 0.9s linear infinite;
+}
+
+/* ── Meta row (hint + inline model count, like chat-surface__meta) ─────────── */
+.tfo-prompt-composer__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.tfo-prompt-composer__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Right cluster of the footer row: selected-model count + send/run button. */
+.tfo-prompt-composer__meta-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.tfo-prompt-composer__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.tfo-prompt-composer__count strong {
+  color: var(--text-primary);
+}
+
+.tfo-prompt-composer__count-max {
+  color: var(--text-muted);
+}
+
+.tfo-prompt-composer__count--limit strong,
+.tfo-prompt-composer__count--limit .tfo-prompt-composer__count-max {
+  color: var(--warning-color, #d97706);
+}

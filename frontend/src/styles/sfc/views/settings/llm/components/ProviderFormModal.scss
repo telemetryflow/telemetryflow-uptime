@@ -1,0 +1,257 @@
+// Rail + boxed panel come from the global TfoVerticalTabs (boxed variant).
+// The Test-tab rail item shows a status dot via the #rail-item-extra slot.
+.test-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-left: auto;
+
+  &.testing {
+    background: #f59e0b;
+    animation: pulse 1s ease-in-out infinite;
+  }
+
+  &.success {
+    background: #10b981;
+  }
+
+  &.error {
+    background: #ef4444;
+  }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+:deep(.tfo-vtabs__panel) {
+  .n-form-item {
+    margin-bottom: 12px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  .n-form-item-label {
+    font-weight: 500;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+
+  :deep(.n-input) {
+
+    .n-input__input-el,
+    .n-input__placeholder {
+      font-size: 14px;
+    }
+  }
+}
+
+.form-hint {
+  font-size: 11px;
+  color: var(--n-text-color-3);
+  margin-top: 4px;
+}
+
+.checkbox-wrapper {
+  height: 34px;
+  display: flex;
+  align-items: center;
+}
+
+// ===== TEST TAB STYLES =====
+
+.test-summary {
+  border: 1px solid var(--n-border-color);
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  background: var(--n-action-color);
+}
+
+.test-summary-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+
+  & + & {
+    border-top: 1px solid rgba(0, 0, 0, 0.04);
+
+    [data-tfo-theme="dark"] & {
+      border-color: rgba(255, 255, 255, 0.05);
+    }
+  }
+}
+
+.test-summary-label {
+  font-size: 12px;
+  color: var(--n-text-color-3);
+  font-weight: 500;
+  min-width: 80px;
+}
+
+.test-summary-value {
+  font-size: 13px;
+  color: var(--n-text-color);
+
+  &.key-hint {
+    font-family: 'Monaco', 'Courier New', monospace;
+    font-size: 12px;
+    background: rgba(0, 0, 0, 0.06);
+    padding: 2px 8px;
+    border-radius: 4px;
+
+    [data-tfo-theme="dark"] & {
+      background: rgba(255, 255, 255, 0.08);
+    }
+  }
+}
+
+.test-result {
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-top: 16px;
+
+  &.success {
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.25);
+
+    .result-icon { color: #10b981; }
+    .result-title { color: #10b981; }
+  }
+
+  &.error {
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.25);
+
+    .result-icon { color: #ef4444; }
+    .result-title { color: #ef4444; }
+  }
+}
+
+.test-result-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+
+  .result-icon {
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  .result-title {
+    font-weight: 600;
+    font-size: 14px;
+    flex: 1;
+  }
+}
+
+.result-message {
+  margin: 0;
+  font-size: 13px;
+  color: var(--n-text-color-2);
+  line-height: 1.5;
+  padding-left: 28px;
+}
+
+// ===== INFO BOX =====
+
+.info-box {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+  background: rgba(99, 102, 241, 0.1);
+  border-radius: 8px;
+  margin-top: 16px;
+  font-size: 13px;
+
+  &.warning {
+    background: rgba(245, 158, 11, 0.1);
+
+    .info-icon {
+      color: #f59e0b;
+    }
+  }
+
+  .info-icon {
+    font-size: 20px;
+    color: var(--n-primary-color);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .info-content {
+    flex: 1;
+    color: var(--n-text-color-2);
+    line-height: 1.6;
+
+    strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--n-text-color);
+    }
+
+    ul {
+      margin: 8px 0 0 0;
+      padding-left: 20px;
+
+      li {
+        margin: 4px 0;
+      }
+    }
+  }
+}
+
+// ===== FOOTER =====
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  padding-top: 15px;
+
+  :deep(.n-button) {
+    height: 36px !important;
+    line-height: 34px;
+    padding: 0 20px !important;
+    box-sizing: border-box;
+  }
+}
+
+// ===== RESPONSIVE =====
+
+@media (max-width: 768px) {
+  .modal-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+
+    :deep(.n-button) {
+      flex: 1;
+      min-width: 100px;
+    }
+  }
+}
+
+// Dark mode fixes (unscoped)
+[data-tfo-theme="dark"] {
+  .tfo-vtabs__panel {
+
+    .n-input,
+    .n-input-number {
+      --n-color: rgba(255, 255, 255, 0.08) !important;
+      --n-color-focus: rgba(255, 255, 255, 0.12) !important;
+      background-color: rgba(255, 255, 255, 0.08) !important;
+    }
+
+    .n-input:focus-within,
+    .n-input-number:focus-within {
+      background-color: rgba(255, 255, 255, 0.12) !important;
+    }
+  }
+}
