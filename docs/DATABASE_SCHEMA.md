@@ -1,6 +1,6 @@
-# TelemetryFlow-Uptime Database Schema
+# TelemetryFlow Uptime -- Database Schema
 
-- **Version:** 1.4.0
+- **Version:** 2.6.0
 - **API Prefix:** `/api/v2`
 - **License:** Apache-v2.0 -- Telemetri Data Indonesia
 
@@ -8,10 +8,13 @@
 
 ## Overview
 
-The TelemetryFlow-Uptime platform uses a dual-database architecture:
+TelemetryFlow Uptime uses a dual-database architecture:
 
-- **PostgreSQL 16** -- Transactional data (monitors, status pages, IAM entities)
-- **ClickHouse** -- Time-series data (uptime checks, audit logs, analytics)
+- **PostgreSQL 18** -- Transactional data (monitors, status pages, IAM entities, alert rules)
+- **ClickHouse** -- Time-series data (uptime checks, audit logs, LLM usage, analytics)
+
+Redis (cache + session) and Valkey (L2 cache and the BullMQ job queue) hold no
+durable schema and are documented in [DOCKER_SETUP.md](DOCKER_SETUP.md).
 
 ```mermaid
 graph LR
@@ -703,3 +706,36 @@ Audit event log stored in ClickHouse for analytical queries. 90-day TTL.
 | -------------- | --------------- | ------------ |
 | `idx_action`   | `action`        | bloom_filter |
 | `idx_resource` | `resource_type` | bloom_filter |
+
+### llm_usage_raw (ClickHouse)
+
+Per-request usage metering for the bring-your-own-LLM (BYOLLM) assistant.
+Each row records one provider call made by **Ask TFO-Assistant** or an
+**AI-Agent**, used to attribute token spend per organization and provider.
+Rolled up into usage materialized views for dashboards and billing.
+
+**Key columns:** `timestamp`, `organization_id`, `workspace_id`, `provider`,
+`model`, `prompt_tokens`, `completion_tokens`, `total_tokens`, `latency_ms`,
+`status`.
+
+**Engine:** MergeTree · **Partition:** `toYYYYMM(timestamp)` ·
+**Order:** `(organization_id, provider, timestamp)`
+
+Usage rollup materialized views aggregate these rows by hour/day per
+organization and provider.
+
+---
+
+## Other PostgreSQL Tables
+
+Alerting and notification configuration is persisted in PostgreSQL. Exact
+columns are owned by their respective modules; the tables are:
+
+- **Alerting** -- condition-based alert rules, alert-rule templates, and alert
+  instances (fired/resolved state). See [UPTIME_ALERTING.md](UPTIME_ALERTING.md).
+- **Notification** -- notification channels, notification settings, and
+  delivery records.
+
+> **Note:** This build ingests no OTLP telemetry. There are no metrics, logs,
+> traces, Kubernetes, VM, service-map or network-map tables; only the
+> uptime-check, audit, and LLM-usage families above exist in ClickHouse.

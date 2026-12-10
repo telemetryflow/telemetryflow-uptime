@@ -1,6 +1,6 @@
-# TelemetryFlow-Uptime API Reference
+# TelemetryFlow Uptime -- API Reference
 
-- **Version:** 1.4.0
+- **Version:** 2.6.0
 - **API Prefix:** `/api/v2`
 - **License:** Apache-v2.0 -- Telemetri Data Indonesia
 
@@ -228,8 +228,6 @@ Base path: `/api/v2/auth`
 | POST   | `/password-reset/confirm` | No            | Confirm password reset with token           |
 | POST   | `/oauth/login`            | No            | Initiate OAuth login (Google/GitHub)        |
 | POST   | `/oauth/callback`         | No            | Handle OAuth callback                       |
-| POST   | `/sso/login`              | No            | Initiate SSO login (SAML/OIDC)              |
-| POST   | `/sso/callback`           | No            | Handle SSO callback                         |
 | GET    | `/devices`                | Yes           | List known devices                          |
 | DELETE | `/devices/:id`            | Yes           | Revoke device                               |
 | GET    | `/sessions`               | Yes           | List active sessions                        |
@@ -349,28 +347,33 @@ Base path: `/api/v2/iam`
 
 ## Alerting
 
-Base path: `/api/v2/alerting`
+Alert rules are **condition-based** and scoped to Uptime and Status Page
+sources. Rule templates provide ready-made rule definitions for common uptime
+scenarios (monitor down, high latency, SSL expiry).
 
-### Alert Rules (`/alerting/rules`)
+### Alert Rules (`/api/v2/alert-rules`)
 
-| Method | Path   | Permission            | Description       |
-| ------ | ------ | --------------------- | ----------------- |
-| GET    | `/`    | `alerting:rule:read`  | List alert rules  |
-| GET    | `/:id` | `alerting:rule:read`  | Get alert rule    |
-| POST   | `/`    | `alerting:rule:write` | Create alert rule |
-| PUT    | `/:id` | `alerting:rule:write` | Update alert rule |
-| DELETE | `/:id` | `alerting:rule:write` | Delete alert rule |
+| Method | Path             | Permission            | Description                 |
+| ------ | ---------------- | --------------------- | --------------------------- |
+| GET    | `/`              | `alerting:rule:read`  | List alert rules            |
+| GET    | `/:id`           | `alerting:rule:read`  | Get alert rule              |
+| POST   | `/`              | `alerting:rule:write` | Create alert rule           |
+| PUT    | `/:id`           | `alerting:rule:write` | Update alert rule           |
+| DELETE | `/:id`           | `alerting:rule:write` | Delete alert rule           |
+| GET    | `/templates`     | `alerting:rule:read`  | List alert rule templates   |
+| POST   | `/from-template` | `alerting:rule:write` | Create a rule from template |
 
-### Alert Instances (`/alerting/instances`)
+### Alert Instances (`/api/v2/alert-instances`)
 
-| Method | Path               | Permission                | Description          |
-| ------ | ------------------ | ------------------------- | -------------------- |
-| GET    | `/`                | `alerting:instance:read`  | List alert instances |
-| GET    | `/:id`             | `alerting:instance:read`  | Get alert instance   |
-| POST   | `/:id/acknowledge` | `alerting:instance:write` | Acknowledge alert    |
-| POST   | `/:id/resolve`     | `alerting:instance:write` | Resolve alert        |
+| Method | Path               | Permission                | Description                   |
+| ------ | ------------------ | ------------------------- | ----------------------------- |
+| GET    | `/`                | `alerting:instance:read`  | List alert instances          |
+| GET    | `/stats`           | `alerting:instance:read`  | Alert instance statistics     |
+| GET    | `/:id`             | `alerting:instance:read`  | Get alert instance            |
+| POST   | `/:id/acknowledge` | `alerting:instance:write` | Acknowledge alert             |
+| POST   | `/:id/resolve`     | `alerting:instance:write` | Resolve alert                 |
 
-### Notification Channels (`/alerting/channels`)
+### Notification Channels (`/api/v2/notification-channels`)
 
 | Method | Path        | Permission               | Description                |
 | ------ | ----------- | ------------------------ | -------------------------- |
@@ -385,23 +388,6 @@ Base path: `/api/v2/alerting`
 
 ## System
 
-### API Keys (`/api/v2/api-keys`)
-
-| Method | Path   | Permission | Description    |
-| ------ | ------ | ---------- | -------------- |
-| GET    | `/`    | --         | List API keys  |
-| POST   | `/`    | --         | Create API key |
-| DELETE | `/:id` | --         | Revoke API key |
-
-### SSO Configuration (`/api/v2/sso`)
-
-| Method | Path             | Permission | Description         |
-| ------ | ---------------- | ---------- | ------------------- |
-| GET    | `/providers`     | --         | List SSO providers  |
-| POST   | `/providers`     | --         | Create SSO provider |
-| PUT    | `/providers/:id` | --         | Update SSO provider |
-| DELETE | `/providers/:id` | --         | Delete SSO provider |
-
 ### Audit Logs (`/api/v2/audit`)
 
 | Method | Path          | Permission       | Description          |
@@ -409,39 +395,34 @@ Base path: `/api/v2/alerting`
 | GET    | `/logs`       | `platform:audit` | Query audit logs     |
 | GET    | `/logs/stats` | `platform:audit` | Audit log statistics |
 
-### Data Masking (`/api/v2/data-masking`)
+### AI Assistant / BYOLLM (`/api/v2/llm`)
 
-| Method | Path         | Permission          | Description         |
-| ------ | ------------ | ------------------- | ------------------- |
-| GET    | `/rules`     | `data-masking:read` | List masking rules  |
-| POST   | `/rules`     | --                  | Create masking rule |
-| PUT    | `/rules/:id` | --                  | Update masking rule |
-| DELETE | `/rules/:id` | --                  | Delete masking rule |
+Powers **Ask TFO-Assistant** (chat) and **AI-Agents** (bring-your-own-LLM
+provider configuration). Provider API keys are stored encrypted at rest.
 
-### Retention Policies (`/api/v2/retention`)
+| Method | Path                  | Permission | Description                 |
+| ------ | --------------------- | ---------- | --------------------------- |
+| GET    | `/providers`          | --         | List BYOLLM providers       |
+| POST   | `/providers`          | --         | Add BYOLLM provider         |
+| PUT    | `/providers/:id`      | --         | Update provider             |
+| DELETE | `/providers/:id`      | --         | Remove provider             |
+| POST   | `/chat`               | --         | Send a chat message         |
+| GET    | `/chat/conversations` | --         | List chat conversations     |
+| GET    | `/insights`           | --         | Get AI insights             |
 
-| Method | Path            | Permission | Description             |
-| ------ | --------------- | ---------- | ----------------------- |
-| GET    | `/policies`     | --         | List retention policies |
-| PUT    | `/policies/:id` | --         | Update retention policy |
-
-### LLM Providers (`/api/v2/llm`)
-
-| Method | Path             | Permission | Description        |
-| ------ | ---------------- | ---------- | ------------------ |
-| GET    | `/providers`     | --         | List LLM providers |
-| POST   | `/providers`     | --         | Add LLM provider   |
-| PUT    | `/providers/:id` | --         | Update provider    |
-| DELETE | `/providers/:id` | --         | Remove provider    |
-| POST   | `/chat`          | --         | Send chat message  |
-| GET    | `/insights`      | --         | Get AI insights    |
-
-### Notification Settings (`/api/v2/notifications`)
+### Notifications (`/api/v2/notifications`)
 
 | Method | Path        | Permission | Description                  |
 | ------ | ----------- | ---------- | ---------------------------- |
 | GET    | `/settings` | --         | Get notification settings    |
 | PUT    | `/settings` | --         | Update notification settings |
+
+### Admin / Queues
+
+| Method | Path            | Auth        | Description                         |
+| ------ | --------------- | ----------- | ----------------------------------- |
+| GET    | `/admin/queues` | Basic auth  | Bull Board dashboard (fail-closed)  |
+| GET    | `/version`      | No          | Build version information           |
 
 ---
 

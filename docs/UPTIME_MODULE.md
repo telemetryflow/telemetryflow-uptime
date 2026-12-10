@@ -1,6 +1,6 @@
 # Uptime Module -- Deep Dive
 
-- **Version:** 1.4.0
+- **Version:** 2.6.0
 - **API Prefix:** `/api/v2`
 - **License:** Apache-v2.0 -- Telemetri Data Indonesia
 
@@ -275,7 +275,6 @@ flowchart TB
         SAVE_MON["IMonitorRepository<br/>.save(monitor)"]
         SAVE_PG["IUptimeCheckRepository<br/>.save(check)"]
         SAVE_CH["IUptimeCheckClickHouseRepository<br/>.insertCheck(check, ctx)"]
-        SAVE_LOGS["ClickHouseService<br/>.insertUptimeLogsToMainLogs()"]
     end
 
     subgraph Checker["HttpChecker"]
@@ -310,7 +309,6 @@ flowchart TB
     RECORD --> SAVE_MON
     RECORD --> SAVE_PG
     SAVE_PG --> SAVE_CH
-    SAVE_CH --> SAVE_LOGS
     SAVE_MON -->|"status changed"| NOTIFY
     NOTIFY --> VALIDATE
 ```

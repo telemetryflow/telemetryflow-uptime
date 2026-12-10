@@ -1,13 +1,18 @@
 # TelemetryFlow Uptime -- System Architecture
 
-- **Version:** 1.4.0
+- **Version:** 2.6.0
 - **API Prefix:** `/api/v2`
 - **License:** Apache-v2.0 -- Telemetri Data Indonesia
 
-**TelemetryFlow Uptime (TelemetryFlow-Uptime)** is a full-stack monorepo providing Uptime
-Monitoring, Status Pages, Identity and Access Management (IAM), Alerting, and
-Audit management. The backend follows Domain-Driven Design with CQRS, and the
-frontend is a Vue 3 SPA served through Nginx.
+**TelemetryFlow Uptime** is a full-stack monorepo providing Uptime
+Monitoring, Status Pages, Identity and Access Management (IAM), Alerting,
+Notifications, an AI Assistant (BYOLLM), and Audit management. The backend
+follows Domain-Driven Design with CQRS, and the frontend is a Vue 3 SPA served
+through Nginx.
+
+> TelemetryFlow Uptime does **not** ingest OTLP telemetry. There is no
+> collector, no agent, no tracing backend, and no gRPC ingest port. Uptime
+> checks are performed by the backend's own scheduler.
 
 ---
 
@@ -16,8 +21,9 @@ frontend is a Vue 3 SPA served through Nginx.
 The system is a containerised full-stack application. A browser communicates
 with an Nginx reverse-proxy that serves the Vue 3 SPA and forwards API requests
 to the NestJS backend. The backend persists relational data in PostgreSQL,
-time-series / analytics data in ClickHouse, uses Redis for caching and BullMQ
-job queues, and publishes cross-module domain events over NATS JetStream.
+time-series / analytics data in ClickHouse, uses Valkey for the L2 cache and a
+dedicated Valkey instance for BullMQ job queues, with Redis available for
+sessions.
 
 ```mermaid
 flowchart TB
@@ -25,13 +31,14 @@ flowchart TB
         User["User / Browser"]
     end
 
-    subgraph Docker Network["Docker Network (172.145.0.0/16)"]
+    subgraph DockerNet["Docker Network (172.151.0.0/16)"]
         Nginx["Nginx<br/>:8080<br/>Frontend SPA"]
         Backend["NestJS API<br/>:3000"]
         PG["PostgreSQL<br/>:5432"]
         CH["ClickHouse<br/>:8123 / :9000"]
         Redis["Redis<br/>:6379"]
-        NATS["NATS JetStream<br/>:4222"]
+        Valkey["Valkey (L2 cache)<br/>:6380"]
+        QueueValkey["Queue-Valkey (BullMQ)<br/>:6381"]
     end
 
     User --> Nginx
@@ -40,12 +47,13 @@ flowchart TB
     Backend --> PG
     Backend --> CH
     Backend --> Redis
-    Backend --> NATS
+    Backend --> Valkey
+    Backend --> QueueValkey
 ```
 
 All services run on a dedicated Docker bridge network
-(`telemetryflow_uptime_net`, subnet `172.145.0.0/16`) and are orchestrated via
-`docker-compose` with profile-based activation (`uptime`, `tools`, `all`).
+(`telemetryflow_platform_net`, subnet `172.151.0.0/16`) and are orchestrated via
+`docker compose` with profile-based activation (`core`, `tools`).
 
 ---
 
@@ -67,25 +75,19 @@ telemetryflow-uptime/
 │   │   │   └── typeorm.config.ts
 │   │   ├── health/                 # Health-check module
 │   │   ├── logger/                 # Winston-based structured logging
-│   │   ├── modules/                # Domain modules (15 modules)
+│   │   ├── modules/                # Domain modules
 │   │   │   ├── alerting/
-│   │   │   ├── api-keys/
 │   │   │   ├── audit/
 │   │   │   ├── auth/
-│   │   │   ├── cache/
-│   │   │   ├── data-masking/
 │   │   │   ├── iam/
-│   │   │   ├── llm/
+│   │   │   ├── llm/                 # BYOLLM providers + Ask-TFO-Assistant
 │   │   │   ├── monitoring/
-│   │   │   │   ├── uptime/         # Uptime Monitoring (HTTP/TCP/Ping)
-│   │   │   │   └── status-page/    # Status Pages & Incidents
+│   │   │   │   ├── uptime/          # Uptime Monitoring (HTTP/TCP/Ping)
+│   │   │   │   └── status-page/     # Status Pages & Incidents
 │   │   │   ├── notification/
-│   │   │   ├── query/
-│   │   │   ├── retention/
-│   │   │   ├── sso/
 │   │   │   └── tenancy/
 │   │   └── shared/                 # Cross-cutting infrastructure
-│   │       ├── cache/              # Redis cache module
+│   │       ├── cache/              # Cache module (Valkey/Redis)
 │   │       ├── clickhouse/         # ClickHouse client module
 │   │       ├── domain/             # DDD base classes
 │   │       ├── dto/                # Shared DTOs
@@ -93,6 +95,7 @@ telemetryflow-uptime/
 │   │       ├── filters/            # HTTP exception filters
 │   │       ├── pipes/              # Custom validation pipes
 │   │       ├── queue/              # BullMQ queue module
+│   │       ├── secrets/            # SecretsService (env / AWS SSM)
 │   │       ├── security/           # Security utilities
 │   │       ├── utils/
 │   │       └── validation/
@@ -101,62 +104,58 @@ telemetryflow-uptime/
 │   └── package.json
 ├── frontend/                       # Vue 3 SPA (Vite + UnoCSS)
 │   ├── src/
-│   │   ├── api/                    # API client layer
+│   │   ├── api/                    # API client layer (/api/v2)
 │   │   ├── components/             # Reusable UI components
 │   │   ├── composables/            # Vue composition functions
-│   │   ├── layouts/                # Page layouts
+│   │   ├── platform/              # Shared platform UI (nav, charts, i18n)
 │   │   ├── plugins/                # Vue plugins
-│   │   ├── router/                 # Vue Router configuration
-│   │   ├── services/               # Frontend services
+│   │   ├── router/                 # Vue Router (default -> Uptime)
 │   │   ├── store/                  # Pinia stores
 │   │   │   ├── auth.ts
 │   │   │   ├── uptime.ts
 │   │   │   ├── alerts.ts
 │   │   │   ├── llm.ts
-│   │   │   ├── data-masking.ts
 │   │   │   └── app.ts
 │   │   ├── views/                  # Page-level views
 │   │   │   ├── account/
 │   │   │   ├── alerts/
+│   │   │   ├── ai/                 # Ask TFO-Assistant
 │   │   │   ├── audit/
 │   │   │   ├── auth/
-│   │   │   ├── error/
-│   │   │   ├── home/
 │   │   │   ├── iam/
 │   │   │   ├── monitoring/
-│   │   │   ├── settings/
+│   │   │   │   ├── uptime/
+│   │   │   │   └── status-page/
+│   │   │   ├── public/             # Public status page
+│   │   │   ├── settings/           # Setup + Notifications + AI-Agents
 │   │   │   └── tenancy/
 │   │   └── main.ts
 │   ├── vite.config.ts
 │   ├── uno.config.ts
 │   └── package.json
 ├── config/                         # External configuration
-│   ├── nginx/                      # Nginx config
-│   │   ├── nginx.conf
-│   │   └── conf.d/
-│   │       └── default.conf
+│   ├── nginx/
 │   ├── postgresql/
 │   └── clickhouse/
 ├── scripts/                        # Operational scripts
 │   ├── bootstrap.sh
 │   ├── db-cleanup.sh
 │   ├── generate-secrets.js
-│   ├── init-volumes.sh
-│   └── test-build.sh
+│   └── init-volumes.sh
 ├── docker-compose.yml
 ├── Dockerfile.backend
 ├── Dockerfile.frontend
-├── turbo.json                      # Turborepo pipeline config
+├── turbo.json
 ├── pnpm-workspace.yaml
 ├── Makefile
-└── package.json                    # Root workspace manifest
+└── package.json
 ```
 
 ---
 
 ## 3. Backend Module Architecture
 
-The backend is composed of 15 domain modules registered in `AppModule`. Each
+The backend is composed of the domain modules registered in `AppModule`. Each
 module encapsulates its own presentation, application, domain, and
 infrastructure layers. The diagram below shows module imports (dependencies).
 
@@ -173,63 +172,46 @@ flowchart BT
         AuthModule["AuthModule"]
         IAMModule["IAMModule"]
         TenancyModule["TenancyModule"]
-        SsoModule["SsoModule"]
-        ApiKeysModule["ApiKeysModule"]
     end
 
     subgraph Domain["Domain Feature Layer"]
         UptimeModule["UptimeModule"]
         StatusPageModule["StatusPageModule"]
         AlertingModule["AlertingModule"]
-        QueryModule["QueryModule"]
         NotificationModule["NotificationModule<br/>(Global)"]
     end
 
     subgraph Platform["Platform Services Layer"]
-        LLMModule["LLMModule"]
-        DataMaskingModule["DataMaskingModule"]
-        RetentionModule["RetentionModule"]
+        LLMModule["LLMModule<br/>(BYOLLM / Ask-TFO-Assistant)"]
     end
 
     AuthModule --> AuditModule
     AuthModule --> CacheModule
-    AuthModule --> SsoModule
     AuthModule --> IAMModule
-    AuthModule --> ApiKeysModule
 
     IAMModule --> AuditModule
 
-    DataMaskingModule --> CacheModule
-
     UptimeModule --> AlertingModule
-
-    AlertingModule --> QueryModule
-
-    QueryModule --> ClickHouseModule
 
     StatusPageModule -.-> NotificationModule
     AlertingModule -.-> NotificationModule
+    LLMModule --> CacheModule
 ```
 
 ### Module Summary
 
 | Module                 | Responsibility                                                             | Key Controllers                                                                      |
 | ---------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| **AuthModule**         | Authentication, JWT, MFA, sessions, password reset, OAuth/SSO login        | `AuthController`, `MfaController`, `PasswordResetController`                         |
-| **IAMModule**          | Users, roles, permissions, groups, tenants, orgs, workspaces, regions      | `UserController`, `RoleController`, `PermissionController`, `TenantController`       |
+| **AuthModule**         | Authentication, JWT, MFA, sessions, password reset, OAuth login            | `AuthController`, `MfaController`, `PasswordResetController`                         |
+| **IAMModule**          | Users, roles, permissions, groups (scoped to Uptime/Status Page)           | `UserController`, `RoleController`, `PermissionController`                           |
 | **TenancyModule**      | Region, Organization, Workspace, Tenant provisioning                       | `RegionsController`, `OrganizationsController`, `WorkspacesController`               |
-| **UptimeModule**       | HTTP uptime monitors, check scheduling, result persistence                 | `MonitorController`                                                                  |
+| **UptimeModule**       | HTTP/TCP/Ping uptime monitors, check scheduling, result persistence        | `MonitorController`                                                                  |
 | **StatusPageModule**   | Public status pages, incidents, subscriber management                      | `StatusPageController`, `PublicStatusPageController`                                 |
-| **AlertingModule**     | Alert rules, alert instances, notification channels, evaluation scheduling | `AlertRulesController`, `AlertInstancesController`, `NotificationChannelsController` |
-| **QueryModule**        | ClickHouse query builder, TFQL validation, stats aggregation               | `SignalsQueryController`                                                             |
-| **NotificationModule** | Email delivery (SMTP), notification logs, templates (Global module)        | --                                                                                   |
-| **ApiKeysModule**      | API key CRUD, encryption, ingestion rate limiting                          | `ApiKeysController`                                                                  |
-| **SsoModule**          | SSO/OAuth2 provider configuration                                          | `SsoController`                                                                      |
+| **AlertingModule**     | Condition-based alert rules, rule templates, alert instances, evaluation   | `AlertRulesController`, `AlertInstancesController`                                   |
+| **NotificationModule** | Notification channels + settings, email delivery (SMTP) (Global module)    | `NotificationChannelsController`, `NotificationsController`                          |
 | **AuditModule**        | Audit log persistence and retrieval, audit interceptor                     | `AuditController`                                                                    |
-| **DataMaskingModule**  | Data masking policy CRUD, runtime masking service                          | `DataMaskingController`                                                              |
-| **LLMModule**          | Multi-provider AI chat, insights, conversation history                     | `LLMProvidersController`, `ChatController`, `InsightsController`                     |
-| **RetentionModule**    | Retention policy CRUD, enforcement scheduling                              | `RetentionPolicyController`                                                          |
-| **CacheModule**        | Redis-backed caching service                                               | --                                                                                   |
+| **LLMModule**          | BYOLLM providers, Ask-TFO-Assistant chat + conversations, insights         | `LLMProvidersController`, `ChatController`, `InsightsController`                     |
+| **CacheModule**        | Valkey/Redis-backed caching service                                        | --                                                                                   |
 
 ---
 
@@ -310,7 +292,7 @@ module-name/
 │   │   ├── seeds/             # Seed data
 │   │   └── *Repository.ts     # Repository implementations
 │   ├── schedulers/            # Cron-based schedulers
-│   ├── checkers/              # Health checkers (e.g., HttpChecker)
+│   ├── checkers/              # Uptime checkers (e.g., HttpChecker)
 │   ├── services/              # Infrastructure services
 │   ├── providers/             # External provider adapters
 │   ├── guards/                # Custom guards
@@ -354,7 +336,7 @@ sequenceDiagram
     participant Repository
     participant Database
 
-    Client->>Controller: POST /api/v2/monitors
+    Client->>Controller: POST /api/v2/uptime/monitors
     Controller->>CommandBus: execute(new CreateMonitorCommand(...))
     CommandBus->>CommandHandler: handle(command)
     CommandHandler->>Repository: save(aggregate)
@@ -371,7 +353,7 @@ sequenceDiagram
     participant QueryHandler
     participant ReadModel
 
-    Client->>Controller: GET /api/v2/monitors
+    Client->>Controller: GET /api/v2/uptime/monitors
     Controller->>QueryBus: execute(new ListMonitorsQuery(...))
     QueryBus->>QueryHandler: handle(query)
     QueryHandler->>ReadModel: find(query)
@@ -396,16 +378,17 @@ sequenceDiagram
 ## 6. Uptime Check Flow
 
 The `UptimeModule` uses `@nestjs/schedule` to run periodic health checks. The
-`UptimeCheckerScheduler` triggers `HttpChecker` for each active monitor. Results
-are written to both PostgreSQL (entity state) and ClickHouse (time-series
-analytics). If a status change is detected, the `AlertingModule` is notified.
+`UptimeCheckerScheduler` triggers the appropriate checker for each active
+monitor. Results are written to both PostgreSQL (entity state) and ClickHouse
+(time-series analytics). If a status change is detected, the `AlertingModule`
+evaluates the relevant alert rules.
 
 ```mermaid
 sequenceDiagram
     participant Scheduler as UptimeCheckerScheduler
     participant HttpChecker as HttpChecker
     participant Monitor as Monitor (Aggregate)
-    participant PGRepo as UptimeCheckRepository<br/>(PostgreSQL)
+    participant PGRepo as MonitorRepository<br/>(PostgreSQL)
     participant CHRepo as UptimeCheckClickHouseRepository<br/>(ClickHouse)
     participant Alerting as AlertingModule
 
@@ -417,15 +400,15 @@ sequenceDiagram
     Scheduler->>Monitor: recordCheckResult(CheckResult)
     Monitor->>Monitor: Detect status change (up/down/degraded)
 
-    Scheduler->>PGRepo: save(UptimeCheck)
-    PGRepo->>PGRepo: INSERT into PostgreSQL
+    Scheduler->>PGRepo: save(Monitor state)
+    PGRepo->>PGRepo: UPDATE PostgreSQL
 
-    Scheduler->>CHRepo: save(UptimeCheck)
+    Scheduler->>CHRepo: insert(uptime_checks)
     CHRepo->>CHRepo: INSERT into ClickHouse
 
     alt Status changed
         Monitor->>Alerting: Evaluate alert rules
-        Alerting->>Alerting: Check alert conditions (TFQL)
+        Alerting->>Alerting: Check alert conditions
         Alerting->>Alerting: Create AlertInstance if triggered
         Alerting->>Alerting: Send notification via NotificationModule
     end
@@ -433,21 +416,18 @@ sequenceDiagram
 
 ### Key Infrastructure Components
 
-| Component                         | File                                                                             | Purpose                                          |
-| --------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `UptimeCheckerScheduler`          | `monitoring/uptime/infrastructure/schedulers/UptimeChecker.scheduler.ts`          | Cron-based scheduler for all active monitors     |
-| `HttpChecker`                     | `monitoring/uptime/infrastructure/checkers/HttpChecker.ts`                        | Performs HTTP health check requests              |
-| `UptimeCheckRepository`           | `monitoring/uptime/infrastructure/persistence/UptimeCheckRepository.ts`           | PostgreSQL persistence for check results         |
-| `UptimeCheckClickHouseRepository` | `monitoring/uptime/infrastructure/persistence/UptimeCheckClickHouseRepository.ts` | ClickHouse persistence for time-series analytics |
-| `MonitorRepository`               | `monitoring/uptime/infrastructure/persistence/MonitorRepository.ts`               | PostgreSQL persistence for monitor configuration |
-| `MonitorGroupRepository`          | `monitoring/uptime/infrastructure/persistence/MonitorGroupRepository.ts`          | PostgreSQL persistence for monitor groups        |
+| Component                         | Purpose                                          |
+| --------------------------------- | ------------------------------------------------ |
+| `UptimeCheckerScheduler`          | Cron-based scheduler for all active monitors     |
+| `HttpChecker` / TCP / Ping        | Performs the configured health check             |
+| `MonitorRepository`               | PostgreSQL persistence for monitor configuration |
+| `UptimeCheckClickHouseRepository` | ClickHouse persistence for time-series analytics |
 
 ### Domain Aggregates
 
 | Aggregate      | Description                                                                          |
 | -------------- | ------------------------------------------------------------------------------------ |
 | `Monitor`      | Root aggregate representing a single uptime monitor with its configuration and state |
-| `MonitorGroup` | Groups monitors for organisational purposes                                          |
 | `UptimeCheck`  | Represents a single check result with timing, status, and response details           |
 
 ---
@@ -455,8 +435,8 @@ sequenceDiagram
 ## 7. Status Page Public Flow
 
 The `StatusPageModule` exposes an unauthenticated public endpoint at
-`/public/status/:slug` that renders the current status page along with active
-incidents and associated monitors.
+`/api/v2/public/status/:slug` that renders the current status page along with
+active incidents and associated monitors.
 
 ```mermaid
 sequenceDiagram
@@ -464,9 +444,8 @@ sequenceDiagram
     participant API as PublicStatusPageController
     participant SPRepo as StatusPageRepository
     participant IncRepo as IncidentRepository
-    participant SubRepo as SubscriberRepository
 
-    Browser->>API: GET /public/status/:slug
+    Browser->>API: GET /api/v2/public/status/:slug
     API->>SPRepo: findBySlug(slug)
     SPRepo-->>API: StatusPage entity
 
@@ -502,7 +481,7 @@ tenant isolation.
 
 ```mermaid
 flowchart TB
-    subgraph Tenancy Hierarchy
+    subgraph Hierarchy["Tenancy Hierarchy"]
         Region["Region<br/><i>e.g. asia-southeast1</i>"]
         Tenant["Tenant<br/><i>Top-level billing entity</i>"]
         Organization["Organization<br/><i>Data isolation boundary</i>"]
@@ -513,19 +492,17 @@ flowchart TB
     Tenant --> Organization
     Organization --> Workspace
 
-    subgraph Scoped Resources
+    subgraph Scoped["Scoped Resources"]
         Monitors["Uptime Monitors"]
         StatusPages["Status Pages"]
         AlertRules["Alert Rules"]
         Users["Users / Roles / Permissions"]
-        APIKeys["API Keys"]
     end
 
     Workspace --> Monitors
     Workspace --> StatusPages
     Organization --> AlertRules
     Organization --> Users
-    Organization --> APIKeys
 ```
 
 ### Tenancy Domain Model
@@ -546,7 +523,7 @@ permissions within each organizational scope.
 ## 9. Data Flow Diagram
 
 This diagram illustrates how data flows through the system, from the user
-request to the various storage backends, and how cross-module events propagate.
+request to the various storage backends.
 
 ```mermaid
 flowchart LR
@@ -561,22 +538,20 @@ flowchart LR
     subgraph API["NestJS Backend :3000"]
         Controllers["Controllers"]
         Handlers["CQRS Handlers"]
-        Schedulers["Schedulers"]
+        Schedulers["Uptime Schedulers"]
     end
 
     subgraph Storage["Data Stores"]
         PG["PostgreSQL<br/>Entities, Relations,<br/>Configuration"]
-        CH["ClickHouse<br/>Time-Series Metrics,<br/>Audit Logs"]
-        RD["Redis<br/>Cache (DB 0)<br/>BullMQ Queues (DB 1)"]
-    end
-
-    subgraph Messaging
-        NATS["NATS JetStream<br/>Domain Events"]
+        CH["ClickHouse<br/>uptime_checks,<br/>audit_logs, llm_usage"]
+        RD["Redis<br/>Sessions"]
+        VK["Valkey<br/>L2 cache"]
+        QVK["Queue-Valkey<br/>BullMQ jobs"]
     end
 
     subgraph External
         SMTP["SMTP Server<br/>Email Delivery"]
-        LLM["LLM Providers<br/>Claude, OpenAI, etc."]
+        LLM["BYOLLM Providers<br/>Claude, OpenAI, etc."]
     end
 
     FE --> Nginx
@@ -585,27 +560,26 @@ flowchart LR
     Handlers --> PG
     Handlers --> CH
     Handlers --> RD
+    Handlers --> VK
+    Handlers --> QVK
     Schedulers --> PG
     Schedulers --> CH
-    Handlers --> NATS
-    NATS --> Handlers
     Handlers --> SMTP
     Handlers --> LLM
 
     style Storage fill:#f9f,stroke:#333
-    style Messaging fill:#ff9,stroke:#333
     style External fill:#9ff,stroke:#333
 ```
 
 ### Storage Responsibility Matrix
 
-| Store              | Responsibility                                                     | Examples                                                    |
-| ------------------ | ------------------------------------------------------------------ | ----------------------------------------------------------- |
-| **PostgreSQL**     | Primary relational store for all entities, configuration, IAM data | Users, Roles, Monitors, Alert Rules, Status Pages, API Keys |
-| **ClickHouse**     | Time-series and analytics storage                                  | Uptime check results, audit logs, aggregated metrics        |
-| **Redis DB 0**     | Application cache                                                  | Session data, frequently queried entities, rate limiting    |
-| **Redis DB 1**     | BullMQ job queues                                                  | Background job processing, scheduled tasks                  |
-| **NATS JetStream** | Durable domain event messaging                                     | Cross-module event propagation (e.g., IAM events)           |
+| Store             | Responsibility                                                     | Examples                                                 |
+| ----------------- | ------------------------------------------------------------------ | -------------------------------------------------------- |
+| **PostgreSQL**    | Primary relational store for all entities, configuration, IAM data | Users, Roles, Monitors, Alert Rules, Status Pages        |
+| **ClickHouse**    | Time-series and analytics storage                                  | Uptime check results, audit logs, LLM usage analytics    |
+| **Redis**         | Session store + BullMQ fallback                                    | Session data, rate limiting                              |
+| **Valkey**        | L2 application cache (`allkeys-lru`)                               | Frequently queried entities, computed values            |
+| **Queue-Valkey**  | Dedicated BullMQ backing store (`noeviction`)                     | Uptime-check / alert / notification background jobs      |
 
 ---
 
@@ -613,7 +587,8 @@ flowchart LR
 
 Authentication uses JWT tokens issued by the `AuthModule`. Every request to a
 protected endpoint passes through `JwtAuthGuard` followed by `PermissionsGuard`.
-API key-based authentication is also supported via `ApiKeyGuard`.
+A global default-deny guard rejects any route that declares neither
+authentication nor `@Public`.
 
 ```mermaid
 sequenceDiagram
@@ -632,22 +607,12 @@ sequenceDiagram
 
     Note over Client,AuthService: Authenticated Request Phase
 
-    Client->>AuthGuard: GET /api/v2/monitors<br/>Authorization: Bearer {token}
+    Client->>AuthGuard: GET /api/v2/uptime/monitors<br/>Authorization: Bearer {token}
     AuthGuard->>AuthGuard: Verify JWT signature + expiry
     AuthGuard->>AuthGuard: Attach user to request
     AuthGuard->>PermGuard: Forward authenticated request
     PermGuard->>PermGuard: Check required permissions<br/>against user roles
     PermGuard->>Controller: Forward authorized request
-    Controller-->>Client: 200 OK
-
-    Note over Client,AuthService: API Key Authentication (alternative)
-
-    Client->>AuthGuard: GET /api/v2/monitors<br/>X-API-Key: {key}
-    AuthGuard->>AuthGuard: Detect API key header
-    AuthGuard->>AuthService: Validate API key + rate limit
-    AuthService-->>AuthGuard: Authenticated identity
-    AuthGuard->>PermGuard: Forward
-    PermGuard->>Controller: Forward
     Controller-->>Client: 200 OK
 ```
 
@@ -655,20 +620,17 @@ sequenceDiagram
 
 | Guard                 | Purpose                                                 |
 | --------------------- | ------------------------------------------------------- |
-| `JwtAuthGuard`        | Validates JWT Bearer tokens or API keys                 |
+| `DefaultDenyGuard`    | Global zero-trust guard; denies unguarded routes        |
+| `JwtAuthGuard`        | Validates JWT Bearer tokens                             |
 | `PermissionsGuard`    | Checks user permissions against required @Permissions() |
-| `RateLimitGuard`      | Enforces per-user rate limiting                         |
 | `SuperAdminGuard`     | Restricts access to super-admin endpoints               |
-| `ApiKeyGuard`         | Dedicated API key validation for ingestion endpoints    |
-| `IngestionAuthGuard`  | Auth for data ingestion endpoints with rate limiting    |
 | `LLMRateLimiterGuard` | Rate limiting specific to LLM/AI endpoints              |
 
 ### Supported Authentication Methods
 
 - Email + Password login
 - Multi-Factor Authentication (TOTP-based MFA)
-- OAuth2 / SSO (configurable providers)
-- API Key authentication (with encryption at rest)
+- OAuth2 login (configurable providers)
 - Password reset flow with email verification
 - Session management with device tracking
 
@@ -676,47 +638,47 @@ sequenceDiagram
 
 ## 11. Docker Network Architecture
 
-All services communicate over the `telemetryflow_uptime_net` bridge network
-with static IP assignments in the `172.145.0.0/16` subnet.
+All services communicate over the `telemetryflow_platform_net` bridge network
+with static IP assignments in the `172.151.0.0/16` subnet.
 
 ```mermaid
 flowchart TB
-    subgraph Docker["Docker Network: telemetryflow_uptime_net"]
-        subgraph Subnet["172.145.0.0/16"]
-            FE["frontend<br/>172.145.145.80<br/>:8080 (host) -> :80 (container)"]
-            BE["backend<br/>172.145.145.10<br/>:3000"]
-            PG["postgres<br/>172.145.145.20<br/>:5432"]
-            RD["redis<br/>172.145.145.30<br/>:6379"]
-            NT["nats<br/>172.145.145.55<br/>:4222 (client)<br/>:8222 (monitor)"]
-            CH["clickhouse<br/>172.151.151.40<br/>:8123 (HTTP)<br/>:9000 (native)"]
-        end
+    subgraph Docker["Docker Network: telemetryflow_platform_net (172.151.0.0/16)"]
+        FE["frontend<br/>172.151.151.15<br/>:8080 -> :80"]
+        BE["backend<br/>172.151.151.10<br/>:3000"]
+        PG["postgres<br/>172.151.151.20<br/>:5432"]
+        CH["clickhouse<br/>172.151.151.40<br/>:8123 / :9000"]
+        RD["redis<br/>172.151.151.50<br/>:6379"]
+        VK["valkey<br/>172.151.151.51<br/>:6380"]
+        QVK["queue-valkey<br/>172.151.151.52<br/>:6381"]
     end
 
     FE --> BE
     BE --> PG
-    BE --> RD
-    BE --> NT
     BE --> CH
+    BE --> RD
+    BE --> VK
+    BE --> QVK
 ```
 
 ### Container Details
 
-| Service        | Image                               | Host Port  | Container Port | Static IP      | Health Check     |
-| -------------- | ----------------------------------- | ---------- | -------------- | -------------- | ---------------- |
-| **frontend**   | Custom (Nginx)                      | 8080       | 80             | 172.145.145.80 | --               |
-| **backend**    | Custom (Node.js)                    | 3000       | 3000           | 172.145.145.10 | --               |
-| **postgres**   | postgres:16-alpine                  | 5432       | 5432           | 172.145.145.20 | `pg_isready`     |
-| **redis**      | redis:7-alpine                      | 6379       | 6379           | 172.145.145.30 | `redis-cli ping` |
-| **nats**       | nats:2-alpine                       | 4222, 8222 | 4222, 8222     | 172.145.145.55 | HTTP `/healthz`  |
-| **clickhouse** | clickhouse/clickhouse-server:latest | 8123, 9000 | 8123, 9000     | 172.151.151.40 | HTTP `/ping`     |
+| Service          | Image                                        | Host Port  | Static IP      | Health Check      |
+| ---------------- | -------------------------------------------- | ---------- | -------------- | ----------------- |
+| **frontend**     | telemetryflow/telemetryflow-uptime-frontend  | 8080       | 172.151.151.15 | HTTP `/health`    |
+| **backend**      | telemetryflow/telemetryflow-uptime           | 3000       | 172.151.151.10 | HTTP `/health`    |
+| **postgres**     | postgres:18-alpine                           | 5432       | 172.151.151.20 | `pg_isready`      |
+| **clickhouse**   | clickhouse/clickhouse-server:26.7            | 8123, 9000 | 172.151.151.40 | HTTP `/ping`      |
+| **redis**        | redis:8-alpine                               | 6379       | 172.151.151.50 | `redis-cli ping`  |
+| **valkey**       | valkey/valkey:9-alpine                       | 6380       | 172.151.151.51 | `valkey-cli ping` |
+| **queue-valkey** | valkey/valkey:9-alpine                       | 6381       | 172.151.151.52 | `valkey-cli ping` |
 
 ### Docker Compose Profiles
 
-| Profile  | Services                                             |
-| -------- | ---------------------------------------------------- |
-| `uptime` | postgres, clickhouse, redis, nats, backend, frontend |
-| `tools`  | portainer                                            |
-| `all`    | All of the above                                     |
+| Profile | Services                                                                   |
+| ------- | -------------------------------------------------------------------------- |
+| `core`  | postgres, clickhouse, redis, valkey, queue-valkey, backend, frontend       |
+| `tools` | portainer (optional management UI)                                         |
 
 ---
 
@@ -726,7 +688,7 @@ flowchart TB
 
 | Category          | Technology                          | Version |
 | ----------------- | ----------------------------------- | ------- |
-| Runtime           | Node.js                             | 23.x    |
+| Runtime           | Node.js                             | 24.x    |
 | Framework         | NestJS                              | 11.x    |
 | Language          | TypeScript                          | 5.9     |
 | ORM               | TypeORM                             | --      |
@@ -734,9 +696,8 @@ flowchart TB
 | Scheduling        | @nestjs/schedule                    | --      |
 | Authentication    | Passport.js, @nestjs/jwt            | --      |
 | Validation        | class-validator, class-transformer  | --      |
-| API Documentation | Swagger / OpenAPI (@nestjs/swagger) | 2.0     |
+| API Documentation | Swagger / OpenAPI (@nestjs/swagger) | --      |
 | Logging           | Winston                             | --      |
-| Tracing           | OpenTelemetry SDK                   | --      |
 | Queue             | BullMQ                              | --      |
 | Testing           | Jest                                | --      |
 
@@ -754,17 +715,12 @@ flowchart TB
 
 ### Data Stores
 
-| Store      | Purpose                             | Version     |
-| ---------- | ----------------------------------- | ----------- |
-| PostgreSQL | Primary relational database         | 16 (Alpine) |
-| ClickHouse | Time-series analytics, audit logs   | Latest      |
-| Redis      | Cache, session store, BullMQ queues | 7 (Alpine)  |
-
-### Messaging
-
-| Technology     | Purpose                        | Version    |
-| -------------- | ------------------------------ | ---------- |
-| NATS JetStream | Durable domain event messaging | 2 (Alpine) |
+| Store      | Purpose                              | Version     |
+| ---------- | ------------------------------------ | ----------- |
+| PostgreSQL | Primary relational database          | 18 (Alpine) |
+| ClickHouse | Time-series analytics, audit logs    | 26.7        |
+| Redis      | Session store, BullMQ fallback       | 8 (Alpine)  |
+| Valkey     | L2 cache + dedicated BullMQ queue    | 9 (Alpine)  |
 
 ### Infrastructure
 
@@ -782,8 +738,8 @@ flowchart TB
 | Integration       | Purpose                                                               |
 | ----------------- | --------------------------------------------------------------------- |
 | SMTP (Nodemailer) | Email delivery for notifications, verification, alerts                |
-| LLM Providers     | AI chat and insights (Claude, OpenAI, Gemini, DeepSeek, Qwen, Ollama) |
-| OAuth2 Providers  | SSO authentication                                                    |
+| BYOLLM Providers  | AI chat and insights (Claude, OpenAI, Gemini, Bedrock, Ollama, …)     |
+| OAuth2 Providers  | Social login                                                          |
 
 ---
 
@@ -796,7 +752,7 @@ interceptor pipeline before reaching a controller:
 flowchart TB
     A["Incoming Request"] --> B["RequestContextMiddleware<br/><i>Attaches correlation ID, request metadata</i>"]
     B --> C["ValidationPipe (global)<br/><i>Transforms + validates DTOs</i>"]
-    C --> D["JwtAuthGuard<br/><i>Validates JWT or API key</i>"]
+    C --> D["DefaultDenyGuard + JwtAuthGuard<br/><i>Zero-trust + JWT validation</i>"]
     D --> E["PermissionsGuard<br/><i>Checks role-based permissions</i>"]
     E --> F["Controller<br/><i>Handles request, dispatches CQRS</i>"]
     F --> G["AuditInterceptor (global)<br/><i>Logs action to audit trail</i>"]

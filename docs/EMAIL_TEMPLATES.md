@@ -1,6 +1,6 @@
 # Email Notification Template Customization
 
-- **Version:** 1.4.0
+- **Version:** 2.6.0
 - **API Prefix:** `/api/v2`
 - **Template Engine:** Handlebars
 - **Path:** `backend/src/modules/notification/infrastructure/templates/`
