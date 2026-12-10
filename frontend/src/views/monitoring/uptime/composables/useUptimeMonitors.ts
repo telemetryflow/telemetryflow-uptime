@@ -13,7 +13,7 @@
  *  - Selection state for the detail drawer (selectedMonitor, showDetailDrawer)
  *  - Form modal state (showFormModal, editingMonitor) and the create/edit save
  *    handler
- *  - Lifecycle actions: pause / resume / delete / view logs / CSV / JSON export
+ *  - Lifecycle actions: pause / resume / delete / CSV / JSON export
  *
  * The composable accepts the filter refs (owned by `useUptimeFilters`) and a
  * list of extra refresh callbacks so other composables (e.g. `useUptimeStats`
@@ -30,7 +30,6 @@ import {
   type Ref,
   type ComputedRef,
 } from "vue";
-import { useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { getApiErrorMessage } from "@/utils/api-error";
 import { useMessage } from "naive-ui";
@@ -148,7 +147,6 @@ export interface UseUptimeMonitorsReturn {
   handlePause: (monitor: Monitor) => Promise<void>;
   handleResume: (monitor: Monitor) => Promise<void>;
   handleDelete: (monitor: Monitor) => Promise<void>;
-  handleViewLogs: () => void;
   handleExportCSV: () => void;
   handleExportJSON: () => void;
 }
@@ -230,7 +228,6 @@ export function useUptimeMonitors(options: UseUptimeMonitorsOptions): UseUptimeM
     : [];
 
   const message = useMessage();
-  const router = useRouter();
   const appStore = useAppStore();
   const { t } = useI18n();
 
@@ -674,20 +671,6 @@ export function useUptimeMonitors(options: UseUptimeMonitorsOptions): UseUptimeM
     }
   }
 
-  function handleViewLogs() {
-    if (selectedMonitor.value) {
-      // Navigate to Logs Discover filtered to THIS monitor. Uptime checks are
-      // dual-written to the logs table with resource attr uptime.monitor_id, so
-      // `monitorId` maps (via tfql.ts) to the structured uptimeMonitorId filter —
-      // an exact, indexed match. Target by route NAME: path "/logs" is a string
-      // redirect that would strip the query.
-      router.push({
-        name: "Logs",
-        query: { monitorId: selectedMonitor.value.id },
-      });
-    }
-  }
-
   function handleExportCSV() {
     const filename = getExportFilename("uptime-monitors");
     exportToCSV(monitors.value as unknown as Record<string, unknown>[], filename);
@@ -748,7 +731,6 @@ export function useUptimeMonitors(options: UseUptimeMonitorsOptions): UseUptimeM
     handlePause,
     handleResume,
     handleDelete,
-    handleViewLogs,
     handleExportCSV,
     handleExportJSON,
   };
