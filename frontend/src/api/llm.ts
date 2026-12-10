@@ -9,76 +9,20 @@ import { config } from "@/config";
 import { getMockProviders } from "./llm-config";
 
 // Import mock data from separate files
-import { METRICS_MOCK_DATA, METRICS_CONVERSATION_TITLES } from "./llm-metrics";
-import { LOGS_MOCK_DATA, LOGS_CONVERSATION_TITLES } from "./llm-logs";
-import { TRACES_MOCK_DATA, TRACES_CONVERSATION_TITLES } from "./llm-traces";
 import {
   ALERTS_MOCK_DATA,
   ALERTS_CONVERSATION_TITLES,
   ALERT_RULES_MOCK_DATA,
   ALERT_RULES_CONVERSATION_TITLES,
 } from "./llm-alerts";
-import {
-  KUBERNETES_MOCK_DATA,
-  KUBERNETES_CONVERSATION_TITLES,
-  KUBERNETES_API_SERVER_MOCK_DATA,
-  KUBERNETES_API_SERVER_CONVERSATION_TITLES,
-  KUBERNETES_COREDNS_MOCK_DATA,
-  KUBERNETES_COREDNS_CONVERSATION_TITLES,
-} from "./llm-kubernetes";
-import { AGENTS_MOCK_DATA, AGENTS_CONVERSATION_TITLES } from "./llm-agents";
 import { UPTIME_MOCK_DATA, UPTIME_CONVERSATION_TITLES } from "./llm-uptime";
 import {
   STATUS_PAGE_MOCK_DATA,
   STATUS_PAGE_CONVERSATION_TITLES,
 } from "./llm-status-page";
-import {
-  CORRELATIONS_MOCK_DATA,
-  CORRELATIONS_CONVERSATION_TITLES,
-} from "./llm-correlations";
-import {
-  DASHBOARD_MOCK_DATA,
-  DASHBOARD_CONVERSATION_TITLES,
-} from "./llm-dashboard";
-import {
-  EXEMPLARS_MOCK_DATA,
-  EXEMPLARS_CONVERSATION_TITLES,
-} from "./llm-exemplars";
-import {
-  INFRA_CPU_MOCK_DATA,
-  INFRA_CPU_CONVERSATION_TITLES,
-  INFRA_MEMORY_MOCK_DATA,
-  INFRA_MEMORY_CONVERSATION_TITLES,
-  INFRA_STORAGE_MOCK_DATA,
-  INFRA_STORAGE_CONVERSATION_TITLES,
-  INFRA_NETWORK_MOCK_DATA,
-  INFRA_NETWORK_CONVERSATION_TITLES,
-  INFRA_OVERVIEW_CONVERSATION_TITLES,
-} from "./llm-infra";
-import {
-  SERVICE_MAP_MOCK_DATA,
-  SERVICE_MAP_CONVERSATION_TITLES,
-} from "./llm-service-map";
-import {
-  NETWORK_MAP_MOCK_DATA,
-  NETWORK_MAP_CONVERSATION_TITLES,
-} from "./llm-network-map";
-import { REPORTS_MOCK_DATA, REPORTS_CONVERSATION_TITLES } from "./llm-reports";
 import { IAM_MOCK_DATA, IAM_CONVERSATION_TITLES } from "./llm-iam";
 import { TENANCY_MOCK_DATA, TENANCY_CONVERSATION_TITLES } from "./llm-tenancy";
 import { AUDIT_MOCK_DATA, AUDIT_CONVERSATION_TITLES } from "./llm-audit";
-import {
-  RETENTION_MOCK_DATA,
-  RETENTION_CONVERSATION_TITLES,
-} from "./llm-retention";
-import {
-  SUBSCRIPTION_MOCK_DATA,
-  SUBSCRIPTION_CONVERSATION_TITLES,
-} from "./llm-subscription";
-import {
-  API_KEYS_MOCK_DATA,
-  API_KEYS_CONVERSATION_TITLES,
-} from "./llm-api-keys";
 import {
   NOTIFICATIONS_MOCK_DATA,
   NOTIFICATIONS_CONVERSATION_TITLES,
@@ -115,8 +59,6 @@ import {
   SYSTEM_CHANNELS_CONVERSATION_TITLES,
   AI_ASSISTANT_MOCK_DATA,
   AI_ASSISTANT_CONVERSATION_TITLES,
-  DATA_MASKING_MOCK_DATA,
-  DATA_MASKING_CONVERSATION_TITLES,
 } from "./llm-system";
 // Account sub-feature contexts
 import {
@@ -134,50 +76,10 @@ import {
   ACCOUNT_ORGANIZATION_CONVERSATION_TITLES,
 } from "./llm-account";
 // Cache Monitoring contexts
-import {
-  CACHE_REDIS_MOCK_DATA, CACHE_REDIS_CONVERSATION_TITLES,
-  CACHE_MEMCACHE_MOCK_DATA, CACHE_MEMCACHE_CONVERSATION_TITLES,
-  CACHE_VALKEY_MOCK_DATA, CACHE_VALKEY_CONVERSATION_TITLES,
-} from "./llm-cache-monitoring";
 // Queueing Monitoring contexts
-import {
-  QUEUEING_KAFKA_MOCK_DATA, QUEUEING_KAFKA_CONVERSATION_TITLES,
-  CONFLUENT_KAFKA_MOCK_DATA, CONFLUENT_KAFKA_CONVERSATION_TITLES,
-  RABBITMQ_MOCK_DATA, RABBITMQ_CONVERSATION_TITLES,
-} from "./llm-queueing-monitoring";
 // Pub/Sub Monitoring contexts
-import {
-  PUBSUB_REDIS_MOCK_DATA, PUBSUB_REDIS_CONVERSATION_TITLES,
-  PUBSUB_MQTT_MOCK_DATA, PUBSUB_MQTT_CONVERSATION_TITLES,
-  PUBSUB_GOOGLE_MOCK_DATA, PUBSUB_GOOGLE_CONVERSATION_TITLES,
-} from "./llm-pubsub-monitoring";
 // NATS Monitoring contexts
-import {
-  NATS_CORE_MOCK_DATA, NATS_CORE_CONVERSATION_TITLES,
-  NATS_JETSTREAM_MOCK_DATA, NATS_JETSTREAM_CONVERSATION_TITLES,
-} from "./llm-nats-monitoring";
 // Extracted inline mock contexts (modularized)
-import { ANOMALY_DETECTION_MOCK_DATA } from "./llm-anomaly-detection";
-import { CORRECTIVE_MAINTENANCE_MOCK_DATA } from "./llm-corrective-maintenance";
-import { PREDICTIVE_MAINTENANCE_MOCK_DATA } from "./llm-predictive-maintenance";
-import { DB_MONITORING_INVENTORY_MOCK_DATA } from "./llm-db-monitoring-inventory";
-import { COST_OPTIMIZATION_MOCK_DATA } from "./llm-cost-optimization";
-import { DB_MONITORING_TIMESCALEDB_MOCK_DATA } from "./llm-db-monitoring-timescaledb";
-import { DB_MONITORING_AURORA_MOCK_DATA } from "./llm-db-monitoring-aurora";
-import { DB_MONITORING_MYSQL_MOCK_DATA } from "./llm-db-monitoring-mysql";
-import { DB_MONITORING_CLICKHOUSE_MOCK_DATA } from "./llm-db-monitoring-clickhouse";
-import { DB_MONITORING_MARIADB_MOCK_DATA } from "./llm-db-monitoring-mariadb";
-import { DB_MONITORING_PERCONA_MOCK_DATA } from "./llm-db-monitoring-percona";
-import { DB_MONITORING_SQLITE3_MOCK_DATA } from "./llm-db-monitoring-sqlite3";
-import { DB_MONITORING_MSSQL_MOCK_DATA } from "./llm-db-monitoring-mssql";
-import { DB_MONITORING_POSTGRESQL_MOCK_DATA } from "./llm-db-monitoring-postgresql";
-import { DB_MONITORING_MONGODB_COMMUNITY_MOCK_DATA } from "./llm-db-monitoring-mongodb-community";
-import { DB_MONITORING_MONGODB_ATLAS_MOCK_DATA } from "./llm-db-monitoring-mongodb-atlas";
-import { DB_MONITORING_AWS_RDS_MYSQL_MOCK_DATA } from "./llm-db-monitoring-aws-rds-mysql";
-import { DB_MONITORING_AWS_RDS_AURORA_MOCK_DATA } from "./llm-db-monitoring-aws-rds-aurora";
-import { DB_MONITORING_AWS_DYNAMODB_MOCK_DATA } from "./llm-db-monitoring-aws-dynamodb";
-import { DB_MONITORING_COCKROACHDB_MOCK_DATA } from "./llm-db-monitoring-cockroachdb";
-import { DB_MONITORING_QAN_MOCK_DATA } from "./llm-db-monitoring-qan";
 
 import type {
   LLMProvider,
@@ -499,34 +401,10 @@ function generateMockProviders(): LLMProvider[] {
 // Partial: contexts without seeded titles are skipped — adding a ContextType
 // must never break the build over mock data.
 const MOCK_CONVERSATION_TITLES: Partial<Record<ContextType, string[]>> = {
-  metrics: METRICS_CONVERSATION_TITLES,
-  logs: LOGS_CONVERSATION_TITLES,
-  traces: TRACES_CONVERSATION_TITLES,
   alerts: ALERTS_CONVERSATION_TITLES,
   "alert-rules": ALERT_RULES_CONVERSATION_TITLES,
-  "infra-overview": INFRA_OVERVIEW_CONVERSATION_TITLES,
-  "kubernetes-overview": KUBERNETES_CONVERSATION_TITLES,
-  "kubernetes-clusters": KUBERNETES_CONVERSATION_TITLES,
-  "kubernetes-namespaces": KUBERNETES_CONVERSATION_TITLES,
-  "kubernetes-nodes": KUBERNETES_CONVERSATION_TITLES,
-  "kubernetes-pods": KUBERNETES_CONVERSATION_TITLES,
-  "kubernetes-deployments": KUBERNETES_CONVERSATION_TITLES,
-  "kubernetes-pv": KUBERNETES_CONVERSATION_TITLES,
-  "kubernetes-api-server": KUBERNETES_API_SERVER_CONVERSATION_TITLES,
-  "kubernetes-coredns": KUBERNETES_COREDNS_CONVERSATION_TITLES,
-  agents: AGENTS_CONVERSATION_TITLES,
   uptime: UPTIME_CONVERSATION_TITLES,
   "status-page": STATUS_PAGE_CONVERSATION_TITLES,
-  correlations: CORRELATIONS_CONVERSATION_TITLES,
-  dashboard: DASHBOARD_CONVERSATION_TITLES,
-  exemplars: EXEMPLARS_CONVERSATION_TITLES,
-  "infra-cpu": INFRA_CPU_CONVERSATION_TITLES,
-  "infra-memory": INFRA_MEMORY_CONVERSATION_TITLES,
-  "infra-storage": INFRA_STORAGE_CONVERSATION_TITLES,
-  "infra-network": INFRA_NETWORK_CONVERSATION_TITLES,
-  "service-map": SERVICE_MAP_CONVERSATION_TITLES,
-  "network-map": NETWORK_MAP_CONVERSATION_TITLES,
-  reports: REPORTS_CONVERSATION_TITLES,
   iam: IAM_CONVERSATION_TITLES,
   "iam-users": IAM_USERS_CONVERSATION_TITLES,
   "iam-roles": IAM_ROLES_CONVERSATION_TITLES,
@@ -538,11 +416,7 @@ const MOCK_CONVERSATION_TITLES: Partial<Record<ContextType, string[]>> = {
   "tenancy-organizations": TENANCY_ORGANIZATIONS_CONVERSATION_TITLES,
   "tenancy-workspaces": TENANCY_WORKSPACES_CONVERSATION_TITLES,
   "tenancy-tenants": TENANCY_TENANTS_CONVERSATION_TITLES,
-  "data-masking": DATA_MASKING_CONVERSATION_TITLES,
   audit: AUDIT_CONVERSATION_TITLES,
-  retention: RETENTION_CONVERSATION_TITLES,
-  subscription: SUBSCRIPTION_CONVERSATION_TITLES,
-  "api-keys": API_KEYS_CONVERSATION_TITLES,
   notifications: NOTIFICATIONS_CONVERSATION_TITLES,
   "system-setup": SYSTEM_SETUP_CONVERSATION_TITLES,
   "system-channels": SYSTEM_CHANNELS_CONVERSATION_TITLES,
@@ -553,207 +427,17 @@ const MOCK_CONVERSATION_TITLES: Partial<Record<ContextType, string[]>> = {
   "account-notifications": ACCOUNT_NOTIFICATIONS_CONVERSATION_TITLES,
   "account-preferences": ACCOUNT_PREFERENCES_CONVERSATION_TITLES,
   "account-organization": ACCOUNT_ORGANIZATION_CONVERSATION_TITLES,
-  "anomaly-detection": [
-    "Why is CPU spiking on node-01?",
-    "Explain the anomaly correlation between CPU and HTTP latency",
-    "What caused the memory pressure anomaly?",
-    "Show me anomaly trends for the last 24 hours",
-  ],
-  "corrective-maintenance": [
-    "Generate a remediation plan for the current CPU anomaly",
-    "What actions are in the latest proposed remediation plan?",
-    "Why was the last remediation plan rejected?",
-    "Show me completed remediations in the last 7 days",
-  ],
-  "predictive-maintenance": [
-    "Which resources have the highest failure probability?",
-    "Explain the health score trend for node-01 over the last 7 days",
-    "What is the predicted time to failure for disk storage?",
-    "Show me all high-risk predictions for the next 24 hours",
-  ],
-  "db-monitoring-inventory": [
-    "How many database instances are currently offline?",
-    "Show me the fleet composition by database type",
-    "Which instances are in a degraded state?",
-    "What is the distribution of database providers?",
-  ],
-  "cost-optimization": [
-    "What is my total cloud spend this month?",
-    "Which services are costing the most?",
-    "Show me cost trends across providers",
-    "What optimization recommendations are available?",
-    "How are my budgets performing?",
-  ],
-  "db-monitoring-timescaledb": [
-    "Show me hypertable compression status",
-    "What continuous aggregates are defined?",
-    "How are scheduled jobs performing?",
-    "What is the TimescaleDB disk usage?",
-  ],
-  "db-monitoring-aurora": [
-    "What is the topology of my Aurora cluster?",
-    "Show me Performance Insights for the writer instance",
-    "How is the Serverless v2 ACU scaling?",
-    "What is the global database replication lag?",
-    "Show me recent cluster events",
-  ],
-  "db-monitoring-mysql": [
-    "What is the InnoDB buffer pool hit ratio?",
-    "Show me slow queries for the last hour",
-    "How is replication lag on my read replicas?",
-    "What are the top queries by execution time?",
-    "Show me connection pool utilization",
-  ],
-  "db-monitoring-clickhouse": [
-    "How is the merge performance across tables?",
-    "Show me parts count per table",
-    "What is the memory usage trend?",
-    "Which queries have the highest latency?",
-    "Show me replication queue depth",
-  ],
-  "db-monitoring-mariadb": [
-    "What is the InnoDB buffer pool hit ratio?",
-    "Show me thread pool utilization",
-    "How is replication lag on replicas?",
-    "What are the top slow queries?",
-    "Show me connection statistics",
-  ],
-  "db-monitoring-percona": [
-    "How is the thread pool performing?",
-    "Show me XtraDB engine status",
-    "What are the top expensive queries?",
-    "How is the Percona Toolkit analysis?",
-    "Show me buffer pool statistics",
-  ],
-  "db-monitoring-sqlite3": [
-    "What is the page cache efficiency?",
-    "Show me WAL checkpoint statistics",
-    "Are there lock contention issues?",
-    "What queries are the slowest?",
-    "Show me database file size trends",
-  ],
-  "db-monitoring-mssql": [
-    "What is the buffer cache hit ratio?",
-    "Show me wait statistics",
-    "Which queries are the most expensive?",
-    "Are there any deadlocks?",
-    "Show me tempdb contention",
-  ],
-  "db-monitoring-postgresql": [
-    "What does pg_stat_statements show?",
-    "Show me vacuum and autovacuum status",
-    "Which tables have the most bloat?",
-    "How are replication slots performing?",
-    "What are the cache hit ratios?",
-  ],
-  "db-monitoring-mongodb-community": [
-    "What is the working set size?",
-    "Show me page fault rates",
-    "How is replication lag across replica set?",
-    "Which queries are the slowest?",
-    "Show me index efficiency stats",
-  ],
-  "db-monitoring-mongodb-atlas": [
-    "How is connection pooling performing?",
-    "Show me index usage statistics",
-    "What is the shard distribution?",
-    "How is Atlas Search performing?",
-    "Show me cluster health metrics",
-  ],
-  "db-monitoring-aws-rds-mysql": [
-    "Show me Performance Insights data",
-    "What is the ReplicaLag for read replicas?",
-    "How is the EBS BurstBalance?",
-    "Were there any failover events?",
-    "Show me parameter group recommendations",
-  ],
-  "db-monitoring-aws-rds-aurora": [
-    "What is the cluster topology?",
-    "Show me Performance Insights for the writer",
-    "How is Serverless ACU scaling?",
-    "What is the replication lag?",
-    "Show me recent failover events",
-  ],
-  "db-monitoring-aws-dynamodb": [
-    "What is the consumed capacity?",
-    "Are there any throttled requests?",
-    "Which partitions are hot?",
-    "How are GSIs performing?",
-    "What is the TTL deletion rate?",
-  ],
-  "db-monitoring-cockroachdb": [
-    "How are ranges distributed?",
-    "Show me replica unavailability metrics",
-    "How is lease balancing performing?",
-    "What are the SQL latency percentiles?",
-    "Show me node health status",
-  ],
-  "db-monitoring-qan": [
-    "What are the top slow queries across all databases?",
-    "Show me query load distribution by database",
-    "Which query fingerprints appear most frequently?",
-    "What queries have the highest total execution time?",
-    "Show me query optimization opportunities",
-  ],
   // Cache Monitoring
-  "cache-monitoring-redis": CACHE_REDIS_CONVERSATION_TITLES,
-  "cache-monitoring-memcache": CACHE_MEMCACHE_CONVERSATION_TITLES,
-  "cache-monitoring-valkey": CACHE_VALKEY_CONVERSATION_TITLES,
-  "cache-monitoring-inventory": [],
   // Queueing Monitoring
-  "queueing-monitoring-kafka": QUEUEING_KAFKA_CONVERSATION_TITLES,
-  "queueing-monitoring-confluent-kafka": CONFLUENT_KAFKA_CONVERSATION_TITLES,
-  "queueing-monitoring-rabbitmq": RABBITMQ_CONVERSATION_TITLES,
-  "queueing-monitoring-inventory": [],
   // Pub/Sub Monitoring
-  "pubsub-monitoring-redis": PUBSUB_REDIS_CONVERSATION_TITLES,
-  "pubsub-monitoring-mqtt": PUBSUB_MQTT_CONVERSATION_TITLES,
-  "pubsub-monitoring-google": PUBSUB_GOOGLE_CONVERSATION_TITLES,
   // NATS Monitoring
-  "messaging-monitoring-nats-core": NATS_CORE_CONVERSATION_TITLES,
-  "messaging-monitoring-nats-jetstream": NATS_JETSTREAM_CONVERSATION_TITLES,
   // Kubernetes extended sub-views — reuse Kubernetes titles
-  "kubernetes-hpa-vpa": KUBERNETES_CONVERSATION_TITLES,
-  "kubernetes-events": KUBERNETES_CONVERSATION_TITLES,
-  "kubernetes-services": KUBERNETES_CONVERSATION_TITLES,
-  "kubernetes-endpoints": KUBERNETES_CONVERSATION_TITLES,
-  "kubernetes-ingress": KUBERNETES_CONVERSATION_TITLES,
-  "kubernetes-topology": KUBERNETES_CONVERSATION_TITLES,
-  "kubernetes-resource-topology": KUBERNETES_CONVERSATION_TITLES,
-  "kubernetes-service-traffic-map": KUBERNETES_CONVERSATION_TITLES,
-  "kubernetes-traffic": KUBERNETES_CONVERSATION_TITLES,
-  "kubernetes-network-policy": KUBERNETES_CONVERSATION_TITLES,
-  "kubernetes-helm-releases": KUBERNETES_CONVERSATION_TITLES,
   // APM extended + Infra Host Map + AI Agents
-  "service-dependency-graph": SERVICE_MAP_CONVERSATION_TITLES,
-  "traces-red-monitor": TRACES_CONVERSATION_TITLES,
-  "infra-host-map": INFRA_OVERVIEW_CONVERSATION_TITLES,
-  "ai-agents": DASHBOARD_CONVERSATION_TITLES,
+  "ai-agents": AI_ASSISTANT_CONVERSATION_TITLES,
   // Operations / IRM
   "alert-rule-templates": ALERT_RULES_CONVERSATION_TITLES,
-  incidents: ALERTS_CONVERSATION_TITLES,
-  "operations-events": ALERTS_CONVERSATION_TITLES,
-  "rca-reports": ALERTS_CONVERSATION_TITLES,
-  postmortems: ALERTS_CONVERSATION_TITLES,
   // Network domain — reuse Network Map titles
-  "net-inventory": NETWORK_MAP_CONVERSATION_TITLES,
-  "network-overview": NETWORK_MAP_CONVERSATION_TITLES,
-  "network-infrastructure": NETWORK_MAP_CONVERSATION_TITLES,
-  "network-devices": NETWORK_MAP_CONVERSATION_TITLES,
-  "network-discovery": NETWORK_MAP_CONVERSATION_TITLES,
-  "network-sla": NETWORK_MAP_CONVERSATION_TITLES,
-  "network-snmp-traps": NETWORK_MAP_CONVERSATION_TITLES,
-  "network-firewall": NETWORK_MAP_CONVERSATION_TITLES,
-  "network-firewall-threats": NETWORK_MAP_CONVERSATION_TITLES,
-  "network-firewall-rules": NETWORK_MAP_CONVERSATION_TITLES,
-  "network-traffic": NETWORK_MAP_CONVERSATION_TITLES,
   // OT Industrial — reuse Network Map titles
-  "ot-industrial": NETWORK_MAP_CONVERSATION_TITLES,
-  "ot-devices": NETWORK_MAP_CONVERSATION_TITLES,
-  "ot-assets": NETWORK_MAP_CONVERSATION_TITLES,
-  "ot-tags": NETWORK_MAP_CONVERSATION_TITLES,
-  "ot-alarms": NETWORK_MAP_CONVERSATION_TITLES,
-  "ot-purdue": NETWORK_MAP_CONVERSATION_TITLES,
 };
 
 function generateMockConversations(): Conversation[] {
@@ -799,46 +483,13 @@ function generateMockConversations(): Conversation[] {
 const MOCK_AI_RESPONSES: Partial<
   Record<ContextType, { question: string; answer: string }[]>
 > = {
-  metrics: METRICS_MOCK_DATA,
-  logs: LOGS_MOCK_DATA,
-  traces: TRACES_MOCK_DATA,
   alerts: ALERTS_MOCK_DATA,
   "alert-rules": ALERT_RULES_MOCK_DATA,
-  "infra-overview": [
-    ...INFRA_CPU_MOCK_DATA,
-    ...INFRA_MEMORY_MOCK_DATA,
-    ...INFRA_STORAGE_MOCK_DATA,
-    ...INFRA_NETWORK_MOCK_DATA,
-  ],
-  "kubernetes-overview": KUBERNETES_MOCK_DATA,
-  "kubernetes-clusters": KUBERNETES_MOCK_DATA,
-  "kubernetes-namespaces": KUBERNETES_MOCK_DATA,
-  "kubernetes-nodes": KUBERNETES_MOCK_DATA,
-  "kubernetes-pods": KUBERNETES_MOCK_DATA,
-  "kubernetes-deployments": KUBERNETES_MOCK_DATA,
-  "kubernetes-pv": KUBERNETES_MOCK_DATA,
-  "kubernetes-api-server": KUBERNETES_API_SERVER_MOCK_DATA,
-  "kubernetes-coredns": KUBERNETES_COREDNS_MOCK_DATA,
-  agents: AGENTS_MOCK_DATA,
   uptime: UPTIME_MOCK_DATA,
   "status-page": STATUS_PAGE_MOCK_DATA,
-  correlations: CORRELATIONS_MOCK_DATA,
-  dashboard: DASHBOARD_MOCK_DATA,
-  exemplars: EXEMPLARS_MOCK_DATA,
-  "infra-cpu": INFRA_CPU_MOCK_DATA,
-  "infra-memory": INFRA_MEMORY_MOCK_DATA,
-  "infra-storage": INFRA_STORAGE_MOCK_DATA,
-  "infra-network": INFRA_NETWORK_MOCK_DATA,
-  "service-map": SERVICE_MAP_MOCK_DATA,
-  "network-map": NETWORK_MAP_MOCK_DATA,
-  reports: REPORTS_MOCK_DATA,
   iam: IAM_MOCK_DATA,
   tenancy: TENANCY_MOCK_DATA,
-  "data-masking": DATA_MASKING_MOCK_DATA,
   audit: AUDIT_MOCK_DATA,
-  retention: RETENTION_MOCK_DATA,
-  subscription: SUBSCRIPTION_MOCK_DATA,
-  "api-keys": API_KEYS_MOCK_DATA,
   notifications: NOTIFICATIONS_MOCK_DATA,
   // IAM sub-feature contexts
   "iam-users": IAM_USERS_MOCK_DATA,
@@ -862,48 +513,14 @@ const MOCK_AI_RESPONSES: Partial<
   "account-notifications": ACCOUNT_NOTIFICATIONS_MOCK_DATA,
   "account-preferences": ACCOUNT_PREFERENCES_MOCK_DATA,
   "account-organization": ACCOUNT_ORGANIZATION_MOCK_DATA,
-  "anomaly-detection": ANOMALY_DETECTION_MOCK_DATA,
-  "corrective-maintenance": CORRECTIVE_MAINTENANCE_MOCK_DATA,
-  "predictive-maintenance": PREDICTIVE_MAINTENANCE_MOCK_DATA,
-  "db-monitoring-inventory": DB_MONITORING_INVENTORY_MOCK_DATA,
-  "cost-optimization": COST_OPTIMIZATION_MOCK_DATA,
-  "db-monitoring-timescaledb": DB_MONITORING_TIMESCALEDB_MOCK_DATA,
-  "db-monitoring-aurora": DB_MONITORING_AURORA_MOCK_DATA,
-  "db-monitoring-mysql": DB_MONITORING_MYSQL_MOCK_DATA,
-  "db-monitoring-clickhouse": DB_MONITORING_CLICKHOUSE_MOCK_DATA,
-  "db-monitoring-mariadb": DB_MONITORING_MARIADB_MOCK_DATA,
-  "db-monitoring-percona": DB_MONITORING_PERCONA_MOCK_DATA,
-  "db-monitoring-sqlite3": DB_MONITORING_SQLITE3_MOCK_DATA,
-  "db-monitoring-mssql": DB_MONITORING_MSSQL_MOCK_DATA,
-  "db-monitoring-postgresql": DB_MONITORING_POSTGRESQL_MOCK_DATA,
-  "db-monitoring-mongodb-community": DB_MONITORING_MONGODB_COMMUNITY_MOCK_DATA,
-  "db-monitoring-mongodb-atlas": DB_MONITORING_MONGODB_ATLAS_MOCK_DATA,
-  "db-monitoring-aws-rds-mysql": DB_MONITORING_AWS_RDS_MYSQL_MOCK_DATA,
-  "db-monitoring-aws-rds-aurora": DB_MONITORING_AWS_RDS_AURORA_MOCK_DATA,
-  "db-monitoring-aws-dynamodb": DB_MONITORING_AWS_DYNAMODB_MOCK_DATA,
-  "db-monitoring-cockroachdb": DB_MONITORING_COCKROACHDB_MOCK_DATA,
-  "db-monitoring-qan": DB_MONITORING_QAN_MOCK_DATA,
   // Cache Monitoring
-  "cache-monitoring-redis": CACHE_REDIS_MOCK_DATA,
-  "cache-monitoring-memcache": CACHE_MEMCACHE_MOCK_DATA,
-  "cache-monitoring-valkey": CACHE_VALKEY_MOCK_DATA,
-  "cache-monitoring-inventory": [],
   // Queueing Monitoring
-  "queueing-monitoring-kafka": QUEUEING_KAFKA_MOCK_DATA,
-  "queueing-monitoring-confluent-kafka": CONFLUENT_KAFKA_MOCK_DATA,
-  "queueing-monitoring-rabbitmq": RABBITMQ_MOCK_DATA,
-  "queueing-monitoring-inventory": [],
   // Pub/Sub Monitoring
-  "pubsub-monitoring-redis": PUBSUB_REDIS_MOCK_DATA,
-  "pubsub-monitoring-mqtt": PUBSUB_MQTT_MOCK_DATA,
-  "pubsub-monitoring-google": PUBSUB_GOOGLE_MOCK_DATA,
   // NATS Monitoring
-  "messaging-monitoring-nats-core": NATS_CORE_MOCK_DATA,
-  "messaging-monitoring-nats-jetstream": NATS_JETSTREAM_MOCK_DATA,
 };
 
 // Guaranteed fallback QA (mock only) — never index Partial records directly.
-const FALLBACK_QA = DASHBOARD_MOCK_DATA[0];
+const FALLBACK_QA = UPTIME_MOCK_DATA[0];
 
 // Combine all mock data for cross-context search
 const ALL_MOCK_RESPONSES: {
@@ -911,66 +528,15 @@ const ALL_MOCK_RESPONSES: {
   answer: string;
   context: ContextType;
 }[] = [
-  ...METRICS_MOCK_DATA.map((m) => ({
-    ...m,
-    context: "metrics" as ContextType,
-  })),
-  ...LOGS_MOCK_DATA.map((m) => ({ ...m, context: "logs" as ContextType })),
-  ...TRACES_MOCK_DATA.map((m) => ({ ...m, context: "traces" as ContextType })),
   ...ALERTS_MOCK_DATA.map((m) => ({ ...m, context: "alerts" as ContextType })),
   ...ALERT_RULES_MOCK_DATA.map((m) => ({
     ...m,
     context: "alert-rules" as ContextType,
   })),
-  ...KUBERNETES_MOCK_DATA.map((m) => ({
-    ...m,
-    context: "kubernetes-overview" as ContextType,
-  })),
-  ...AGENTS_MOCK_DATA.map((m) => ({ ...m, context: "agents" as ContextType })),
   ...UPTIME_MOCK_DATA.map((m) => ({ ...m, context: "uptime" as ContextType })),
   ...STATUS_PAGE_MOCK_DATA.map((m) => ({
     ...m,
     context: "status-page" as ContextType,
-  })),
-  ...CORRELATIONS_MOCK_DATA.map((m) => ({
-    ...m,
-    context: "correlations" as ContextType,
-  })),
-  ...DASHBOARD_MOCK_DATA.map((m) => ({
-    ...m,
-    context: "dashboard" as ContextType,
-  })),
-  ...EXEMPLARS_MOCK_DATA.map((m) => ({
-    ...m,
-    context: "exemplars" as ContextType,
-  })),
-  ...INFRA_CPU_MOCK_DATA.map((m) => ({
-    ...m,
-    context: "infra-cpu" as ContextType,
-  })),
-  ...INFRA_MEMORY_MOCK_DATA.map((m) => ({
-    ...m,
-    context: "infra-memory" as ContextType,
-  })),
-  ...INFRA_STORAGE_MOCK_DATA.map((m) => ({
-    ...m,
-    context: "infra-storage" as ContextType,
-  })),
-  ...INFRA_NETWORK_MOCK_DATA.map((m) => ({
-    ...m,
-    context: "infra-network" as ContextType,
-  })),
-  ...SERVICE_MAP_MOCK_DATA.map((m) => ({
-    ...m,
-    context: "service-map" as ContextType,
-  })),
-  ...NETWORK_MAP_MOCK_DATA.map((m) => ({
-    ...m,
-    context: "network-map" as ContextType,
-  })),
-  ...REPORTS_MOCK_DATA.map((m) => ({
-    ...m,
-    context: "reports" as ContextType,
   })),
   ...IAM_MOCK_DATA.map((m) => ({
     ...m,
@@ -983,18 +549,6 @@ const ALL_MOCK_RESPONSES: {
   ...AUDIT_MOCK_DATA.map((m) => ({
     ...m,
     context: "audit" as ContextType,
-  })),
-  ...RETENTION_MOCK_DATA.map((m) => ({
-    ...m,
-    context: "retention" as ContextType,
-  })),
-  ...SUBSCRIPTION_MOCK_DATA.map((m) => ({
-    ...m,
-    context: "subscription" as ContextType,
-  })),
-  ...API_KEYS_MOCK_DATA.map((m) => ({
-    ...m,
-    context: "api-keys" as ContextType,
   })),
   ...NOTIFICATIONS_MOCK_DATA.map((m) => ({
     ...m,
@@ -1073,20 +627,9 @@ const ALL_MOCK_RESPONSES: {
     context: "account-preferences" as ContextType,
   })),
   // Cache Monitoring
-  ...CACHE_REDIS_MOCK_DATA.map((m) => ({ ...m, context: "cache-monitoring-redis" as ContextType })),
-  ...CACHE_MEMCACHE_MOCK_DATA.map((m) => ({ ...m, context: "cache-monitoring-memcache" as ContextType })),
-  ...CACHE_VALKEY_MOCK_DATA.map((m) => ({ ...m, context: "cache-monitoring-valkey" as ContextType })),
   // Queueing Monitoring
-  ...QUEUEING_KAFKA_MOCK_DATA.map((m) => ({ ...m, context: "queueing-monitoring-kafka" as ContextType })),
-  ...CONFLUENT_KAFKA_MOCK_DATA.map((m) => ({ ...m, context: "queueing-monitoring-confluent-kafka" as ContextType })),
-  ...RABBITMQ_MOCK_DATA.map((m) => ({ ...m, context: "queueing-monitoring-rabbitmq" as ContextType })),
   // Pub/Sub Monitoring
-  ...PUBSUB_REDIS_MOCK_DATA.map((m) => ({ ...m, context: "pubsub-monitoring-redis" as ContextType })),
-  ...PUBSUB_MQTT_MOCK_DATA.map((m) => ({ ...m, context: "pubsub-monitoring-mqtt" as ContextType })),
-  ...PUBSUB_GOOGLE_MOCK_DATA.map((m) => ({ ...m, context: "pubsub-monitoring-google" as ContextType })),
   // NATS Monitoring
-  ...NATS_CORE_MOCK_DATA.map((m) => ({ ...m, context: "messaging-monitoring-nats-core" as ContextType })),
-  ...NATS_JETSTREAM_MOCK_DATA.map((m) => ({ ...m, context: "messaging-monitoring-nats-jetstream" as ContextType })),
 ];
 
 // ============================================================================
@@ -1232,7 +775,7 @@ function enrichMockResponse(
 }
 
 function generateMockMessages(contextType?: ContextType): ChatMessage[] {
-  const context = contextType || "logs";
+  const context = contextType || "uptime";
   const mockData = MOCK_AI_RESPONSES[context]?.[0] ?? FALLBACK_QA;
 
   return [
@@ -1270,7 +813,7 @@ function getContextAwareResponse(
     return enrichMockResponse(
       FALLBACK_QA.question,
       FALLBACK_QA.answer,
-      "dashboard",
+      "uptime",
     );
   }
 
@@ -1329,7 +872,7 @@ function getContextAwareResponse(
   return enrichMockResponse(
     FALLBACK_QA.question,
     FALLBACK_QA.answer,
-    "dashboard",
+    "uptime",
   );
 }
 

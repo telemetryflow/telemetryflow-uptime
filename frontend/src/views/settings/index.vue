@@ -1,47 +1,29 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import TfoIcon from '@/platform/components/icons/TfoIcon.vue';
 import TfoPageHeader from '@/platform/components/layout/TfoPageHeader.vue';
 import TfoStatCard from '@/platform/components/cards/TfoStatCard.vue';
 import { TfoBadge, TfoButton } from '@/platform';
-import DataSourceSettings from './components/DataSourceSettings.vue';
 import AppearanceSettings from './components/AppearanceSettings.vue';
-import CollectorStatus from './components/CollectorStatus.vue';
 import AboutSection from './components/AboutSection.vue';
 import { useAlertsStore, useAppStore } from '@/store';
-import { useDataMaskingStore } from '@/store/data-masking';
-import { useApiKeysState } from './api-keys/useApiKeysState';
-import { retentionApi } from '@/api/retention';
 import { config } from '@/config';
 
 const router = useRouter();
 const { t } = useI18n();
 const alertsStore = useAlertsStore();
 const appStore = useAppStore();
-const dataMaskingStore = useDataMaskingStore();
-const { activeKeysCount } = useApiKeysState();
 
 const channelCount = computed(() => alertsStore.notificationChannels.length);
 const enabledCount = computed(() => alertsStore.notificationChannels.filter(c => c.enabled).length);
 
-// Retention policy count — no global store yet, so fetch the total from the
-// retention API on mount. Falls back to 0 on error.
-const retentionPolicyCount = ref(0);
-onMounted(async () => {
-  // Kick off the collector/platform status fetch so the Platform Status
-  // section and the System Health stat card have REAL data (mock=false).
-  void appStore.checkCollectorStatus();
-  try {
-    const policies = await retentionApi.listPolicies();
-    retentionPolicyCount.value = policies.length;
-  } catch {
-    retentionPolicyCount.value = 0;
-  }
+onMounted(() => {
+  // Probe backend reachability so the System Health stat card shows real data.
+  void appStore.checkBackendStatus();
 });
 
-// Overview stat cards — derived from live stores/state singletons.
 const systemHealthLabel = computed(() =>
   appStore.isConnected
     ? t('settings.overview.stats.systemHealthOk')
@@ -64,22 +46,16 @@ function goToChannels() {
     <!-- Overview stat cards (mandatory, first) -->
     <div class="grid grid--stats">
       <TfoStatCard
-        :label="t('settings.overview.stats.apiKeysActive')"
-        :value="activeKeysCount"
-        icon="carbon:api"
+        :label="t('settings.notifications.channels.title')"
+        :value="channelCount"
+        icon="carbon:notification"
         accent="primary"
       />
       <TfoStatCard
-        :label="t('settings.overview.stats.retentionPolicies')"
-        :value="retentionPolicyCount"
-        icon="carbon:rule"
-        accent="warning"
-      />
-      <TfoStatCard
-        :label="t('settings.overview.stats.dataMaskingPolicies')"
-        :value="dataMaskingStore.total"
-        icon="carbon:locked"
-        accent="info"
+        :label="t('settings.notifications.messages.enabledCount', { n: enabledCount })"
+        :value="enabledCount"
+        icon="carbon:checkmark-outline"
+        accent="success"
       />
       <TfoStatCard
         :label="t('settings.overview.stats.systemHealth')"
@@ -91,16 +67,10 @@ function goToChannels() {
 
     <!-- Stacked colorful-card sections -->
     <div class="settings-container">
-      <!-- 1. Platform Status -->
-      <CollectorStatus />
-
-      <!-- 2. Data Source -->
-      <DataSourceSettings />
-
-      <!-- 3. Appearance -->
+      <!-- 1. Appearance -->
       <AppearanceSettings />
 
-      <!-- 4. Notification Channels summary -->
+      <!-- 2. Notification Channels summary -->
       <n-card class="settings-card colorful-card">
         <template #header>
           <div class="card-header-content">
@@ -147,7 +117,7 @@ function goToChannels() {
         </div>
       </n-card>
 
-      <!-- 5. About -->
+      <!-- 3. About -->
       <AboutSection />
     </div>
   </div>

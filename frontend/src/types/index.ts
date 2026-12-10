@@ -2,11 +2,6 @@
  * TelemetryFlow-Viz Type Exports
  */
 
-export * from "./metric";
-export * from "./log";
-export * from "./trace";
-export * from "./exemplar";
-export * from "./dashboard";
 
 // Export api types (AlertSeverity, AlertStatus, PaginatedResponse have conflicts)
 export {
@@ -43,6 +38,10 @@ export {
   type NotificationChannel,
 } from "./api";
 
+export * from "./metric";
+export * from "./log";
+export * from "./trace";
+export * from "./exemplar";
 export * from "./iam";
 
 // Export statistics (exclude AlertSeverity, AlertStatus which conflict with api)
@@ -89,7 +88,4 @@ export * from "./audit";
 export * from "./apikey";
 export * from "./uptime";
 export * from "./statuspage";
-export * from "./retention";
-export * from "./subscription";
 export * from "./llm";
-export * from "./report";

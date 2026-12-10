@@ -1,9 +1,0 @@
-.metric-chart-placeholder { padding: 8px 0; }
-.metric-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; }
-.metric-label { font-size: 12px; color: #8a8a8a; }
-.metric-value { font-size: 13px; font-weight: 600; }
-.metric-bar { height: 6px; background: var(--n-border-color); border-radius: 3px; overflow: hidden; }
-.metric-bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
-.metric-bar-fill.cpu { background: #2080f0; }
-.metric-bar-fill.read { background: #2080f0; }
-.metric-bar-fill.write { background: #18a058; }

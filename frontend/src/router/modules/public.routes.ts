@@ -23,24 +23,4 @@ export const publicRoutes: RouteRecordRaw[] = [
       layout: "blank",
     },
   },
-  {
-    path: "/public/graphs/:token",
-    name: "PublicGraph",
-    component: () => import("@/views/public/graph.vue"),
-    meta: {
-      title: "Shared Graph",
-      requiresAuth: false,
-      layout: "blank",
-    },
-  },
-  {
-    path: "/s/:code",
-    name: "ShortGraphRedirect",
-    component: () => import("@/views/public/short-redirect.vue"),
-    meta: {
-      title: "Redirecting…",
-      requiresAuth: false,
-      layout: "blank",
-    },
-  },
 ];

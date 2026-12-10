@@ -113,44 +113,15 @@ export {
 export type { TagColor } from "./tag-colors";
 
 // OS icon utilities
-export { getOSInfo, normalizeOSName, OS_LIST } from "./osIcons";
-export type { OSInfo } from "./osIcons";
 
 // Cloud provider icon utilities
-export {
-  cloudProviders,
-  getCloudProviderInfo,
-  getCloudProviderIcon,
-  getCloudProviderColor,
-} from "./cloudProviderIcons";
-export type { CloudProviderInfo } from "./cloudProviderIcons";
 
 // Notification channel icon utilities
 export { getChannelIcon } from "./channelIcons";
 
 // Resource icon utilities
-export {
-  resourceIcons,
-  getResourceIcon,
-  getResourceIconString,
-  getResourceColor,
-  statPanelColors,
-} from "./resourceIcons";
-export type {
-  ResourceIconInfo,
-  ResourceIconType,
-  StatPanelColorType,
-} from "./resourceIcons";
 
 // Service icon utilities (50-service brand inventory)
-export {
-  SERVICE_TYPE_ICON_MAP,
-  SERVICE_NAME_ICON_MAP,
-  getServiceIcon,
-  getServiceColor,
-  getServiceIconEntry,
-} from "./serviceIcons";
-export type { ServiceIconEntry } from "./serviceIcons";
 
 // Status utilities
 export {
@@ -169,20 +140,6 @@ export {
 export type { StatusBadge, StatusThresholds } from "./status";
 
 // Field extractor utilities
-export {
-  STANDARD_LOG_FIELDS,
-  DEFAULT_SELECTED_FIELDS,
-  extractFieldsFromLogs,
-  groupFieldsByCategory,
-  getFieldValueByPath,
-  formatFieldValue,
-  detectFieldType,
-  getFieldCategory,
-  getFieldDisplayName,
-  isStandardField,
-  getFieldDescription,
-} from "./field-extractor";
-export type { FieldCategory } from "./field-extractor";
 
 // Time range utilities (matching header time picker dropdown)
 export {
@@ -285,7 +242,6 @@ export type {
 // ============================================
 // Telemetry Helpers (Mock, OTEL v1, TFO v2)
 // ============================================
-export * from "./telemetry";
 
 // ============================================
 // API Cache (TASK-06)

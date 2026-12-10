@@ -17,7 +17,6 @@ import { storeToRefs } from 'pinia'
 import { NAV, type NavProduct } from '@/platform/navigation/nav-manifest'
 import { navKey } from '@/platform/navigation/nav-i18n'
 import { useLayoutStore } from '@/platform/stores/layout'
-import { useEntitlementStore } from '@/store/entitlement'
 import { useAuthStore } from '@/store'
 import TfoLogo from '@/platform/components/logo/TfoLogo.vue'
 
@@ -29,16 +28,6 @@ const { t } = useI18n()
 const navT = (label: string): string => t(navKey(label), label)
 const layoutStore = useLayoutStore()
 const { state: layoutState, mobileSidebarOpen } = storeToRefs(layoutStore)
-
-// Entitlement-gated nav: products/children flagged with an `entitlement` code
-// are hidden unless the org's plan includes that subscription feature (e.g.
-// "incident_response" for the paid IRM section). Backend FeatureGuard is the
-// source of truth; this only hides the menu link.
-const entitlementStore = useEntitlementStore()
-onMounted(() => void entitlementStore.load())
-function isEntitled(code?: string): boolean {
-  return !code || entitlementStore.hasFeature(code)
-}
 
 // Permission-gated nav (RBAC): a menu item is hidden unless the current user
 // holds the "read" permission its route requires. The required permission is
@@ -60,10 +49,10 @@ function isAllowed(to?: string): boolean {
   const perms = requiredPermsFor(to)
   return perms.length === 0 || authStore.hasAnyPermission(perms)
 }
-type NavChildLike = { divider?: true; entitlement?: string; to?: string }
+type NavChildLike = { divider?: true; to?: string }
 function childVisible(c: NavChildLike): boolean {
   if ('divider' in c) return true
-  return isEntitled(c.entitlement) && isAllowed(c.to)
+  return isAllowed(c.to)
 }
 // Drop leading/trailing and consecutive dividers left behind after filtering.
 function cleanDividers<T extends NavChildLike>(children: T[]): T[] {
@@ -79,7 +68,6 @@ function cleanDividers<T extends NavChildLike>(children: T[]): T[] {
 const visibleNav = computed(() =>
   NAV.map((d) => {
     const products = d.products
-      .filter((p) => isEntitled(p.entitlement))
       .map((p) => {
         const filtered = p.children
           ? cleanDividers(p.children.filter((c) => childVisible(c as NavChildLike)))
@@ -413,13 +401,10 @@ function domainHasActive(domain: { products: NavProduct[] }): boolean {
 }
 // Distinct per-domain colors so the collapsed rail icons are easy to tell apart.
 const DOMAIN_COLORS: Record<string, string> = {
+  uptime: '#10b981', // green
+  alerts: '#f43f5e', // rose
   ai: '#8b5cf6', // violet
-  visualization: '#3b82f6', // blue
-  signals: '#0ea5a4', // teal
-  network: '#6366f1', // indigo
-  data: '#f59e0b', // amber
-  synthetic: '#10b981', // green
-  operations: '#f43f5e', // rose
+  notifications: '#f59e0b', // amber
   platform: '#64748b', // slate
 }
 function domainColor(id: string): string {
