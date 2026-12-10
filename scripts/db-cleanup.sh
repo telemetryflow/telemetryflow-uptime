@@ -56,7 +56,7 @@ PG_USER="$(env_val POSTGRES_USERNAME postgres)"
 PG_DB="$(env_val POSTGRES_DB telemetryflow_db)"
 
 echo "╔══════════════════════════════════════════════════════╗"
-echo "║       Database Cleanup - TelemetryFlow Uptime      ║"
+echo "║       Database Cleanup - TelemetryFlow Uptime        ║"
 echo "╚══════════════════════════════════════════════════════╝"
 echo ""
 echo "  This will DESTROY all data in:"
