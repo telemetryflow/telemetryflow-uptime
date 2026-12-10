@@ -98,12 +98,12 @@ build-frontend: ## Build frontend only (production)
 .PHONY: build-frontend-dev
 build-frontend-dev: ## Build frontend in development mode (with sourcemaps)
 	@echo "$(BLUE)Building frontend (development mode)...$(NC)"
-	pnpm --filter @telemetryflow/viz build:dev
+	pnpm --filter @telemetryflow/uptime-frontend build:dev
 
 .PHONY: build-frontend-typecheck
 build-frontend-typecheck: ## Build frontend with vue-tsc type-check
 	@echo "$(BLUE)Building frontend (with type-check)...$(NC)"
-	pnpm --filter @telemetryflow/viz build:prod
+	pnpm --filter @telemetryflow/uptime-frontend build:prod
 
 .PHONY: clean
 clean: ## Clean build artifacts and dependencies
@@ -127,7 +127,7 @@ lint-backend: ## Run ESLint for backend only
 .PHONY: lint-frontend
 lint-frontend: ## Run ESLint for frontend only
 	@echo "$(BLUE)Running ESLint (frontend)...$(NC)"
-	pnpm --filter @telemetryflow/viz lint
+	pnpm --filter @telemetryflow/uptime-frontend lint
 
 .PHONY: lint-fix
 lint-fix: lint-fix-backend lint-fix-frontend ## Run ESLint with auto-fix for backend + frontend
@@ -141,12 +141,12 @@ lint-fix-backend: ## Run ESLint with auto-fix for backend only
 .PHONY: lint-fix-frontend
 lint-fix-frontend: ## Run ESLint with auto-fix for frontend only
 	@echo "$(BLUE)Running ESLint with auto-fix (frontend)...$(NC)"
-	pnpm --filter @telemetryflow/viz lint
+	pnpm --filter @telemetryflow/uptime-frontend lint
 
 .PHONY: type-check
 type-check: ## Run TypeScript type checking (frontend)
 	@echo "$(BLUE)Running type check...$(NC)"
-	pnpm --filter @telemetryflow/viz type-check
+	pnpm --filter @telemetryflow/uptime-frontend type-check
 
 .PHONY: format
 format: lint-fix ## Alias for lint-fix
@@ -183,17 +183,17 @@ test-backend-coverage: ## Run backend tests with coverage
 .PHONY: test-frontend
 test-frontend: ## Run frontend unit tests (vitest)
 	@echo "$(BLUE)Running frontend unit tests...$(NC)"
-	pnpm --filter @telemetryflow/viz test
+	pnpm --filter @telemetryflow/uptime-frontend test
 
 .PHONY: test-frontend-watch
 test-frontend-watch: ## Run frontend tests in watch mode
 	@echo "$(BLUE)Running frontend tests in watch mode...$(NC)"
-	pnpm --filter @telemetryflow/viz test:watch
+	pnpm --filter @telemetryflow/uptime-frontend test:watch
 
 .PHONY: test-frontend-ui
 test-frontend-ui: ## Run frontend tests with Vitest UI
 	@echo "$(BLUE)Running frontend tests with UI...$(NC)"
-	pnpm --filter @telemetryflow/viz test:ui
+	pnpm --filter @telemetryflow/uptime-frontend test:ui
 
 .PHONY: test-watch
 test-watch: ## Run all tests in watch mode
@@ -512,7 +512,7 @@ ci-install: ## CI: Install dependencies (frozen lockfile)
 ci-lint: ## CI: Run linting (backend + frontend)
 	@echo "$(BLUE)CI: Running linting...$(NC)"
 	pnpm lint --quiet
-	pnpm --filter @telemetryflow/viz lint
+	pnpm --filter @telemetryflow/uptime-frontend lint
 
 .PHONY: ci-build
 ci-build: ## CI: Build application
@@ -523,7 +523,7 @@ ci-build: ## CI: Build application
 ci-test: ## CI: Run all tests with coverage (backend + frontend)
 	@echo "$(BLUE)CI: Running tests...$(NC)"
 	pnpm test:cov
-	pnpm --filter @telemetryflow/viz test
+	pnpm --filter @telemetryflow/uptime-frontend test
 
 .PHONY: ci-security
 ci-security: ## CI: Run security audit
@@ -642,7 +642,7 @@ health: ## Check application health
 .PHONY: preview
 preview: ## Preview frontend production build locally
 	@echo "$(BLUE)Starting preview server...$(NC)"
-	pnpm --filter @telemetryflow/viz preview
+	pnpm --filter @telemetryflow/uptime-frontend preview
 
 .PHONY: version
 version: ## Show version information
