@@ -29,6 +29,11 @@ MOCK_ROLES.forEach((role) => {
   rolePermissionMap[role.id] = role.permissions?.map((p) => p.id) || [];
 });
 
+// Roles reserved for internal management must never surface in any listing.
+const INTERNAL_ROLE_NAMES = new Set<string>(["Super Human"]);
+const isListableRole = (role: Role): boolean =>
+  !INTERNAL_ROLE_NAMES.has(role.name);
+
 interface RolesListResponse {
   data: Role[];
   total: number;
@@ -66,13 +71,13 @@ export const rolesApi = {
       );
 
       // Backend returns a plain array; guard against wrapped shape too
-      const roles = Array.isArray(raw) ? raw : ((raw as { data: Role[] }).data ?? []);
+      const roles = (Array.isArray(raw) ? raw : ((raw as { data: Role[] }).data ?? [])).filter(isListableRole);
       return { data: roles, total: roles.length };
     }
 
     await delay();
 
-    let result = [...mockRoles];
+    let result = [...mockRoles].filter(isListableRole);
 
     if (params?.search) {
       const search = params.search.toLowerCase();
