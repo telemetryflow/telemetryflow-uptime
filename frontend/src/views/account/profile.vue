@@ -9,6 +9,7 @@ import { TfoSelect, TfoTextInput, TfoButton } from "@/platform";
 import TfoPageHeader from '@/platform/components/layout/TfoPageHeader.vue';
 import TfoBadge from '@/platform/components/badges/TfoBadge.vue';
 import TfoIcon from '@/platform/components/icons/TfoIcon.vue';
+import { safeImageSrc } from '@/utils/url-safety';
 import { getApiErrorMessage } from '@/utils/api-error';
 
 const { t } = useI18n();
@@ -66,7 +67,7 @@ function loadUserData() {
     lastName.value = user.lastName || '';
     username.value = user.username || '';
     email.value = user.email || '';
-    avatar.value = user.avatar || null;
+    avatar.value = safeImageSrc(user.avatar) ?? null;
   }
 }
 
@@ -190,7 +191,7 @@ async function processFile(file: File) {
 
   try {
     const response = await profileApi.uploadAvatar(file);
-    avatar.value = response.avatarUrl;
+    avatar.value = safeImageSrc(response.avatarUrl) ?? null;
     await authStore.refreshUser();
     message.success(t('account.profile.messages.avatarUpdated'));
   } catch (err: unknown) {

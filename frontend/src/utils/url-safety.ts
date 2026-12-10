@@ -43,3 +43,20 @@ export function safeHref(url: unknown): string | undefined {
     return undefined;
   }
 }
+
+/**
+ * Return `url` only when it is safe to use as an `<img>` src: an http(s) URL, a
+ * same-origin relative path, or a base64 `data:image/(png|jpeg|gif|webp)` URI
+ * (e.g. a server-rendered MFA QR code or an avatar).
+ *
+ * Rejects `javascript:`, `data:text/html`, and `data:image/svg+xml` (SVG can
+ * carry script), so an attacker-influenced value cannot smuggle an active
+ * payload into the page. Returns `undefined` for anything else.
+ */
+export function safeImageSrc(url: unknown): string | undefined {
+  if (typeof url !== "string" || url.length === 0) return undefined;
+  if (/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=\s]+$/.test(url)) {
+    return url;
+  }
+  return safeHref(url);
+}
