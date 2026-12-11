@@ -27,4 +27,24 @@ export const settingsRoutes: RouteRecordRaw[] = [
       requiredPermissions: ["notifications:read"],
     },
   },
+  {
+    path: "platform/settings/notification-deliveries",
+    name: "NotificationDeliveries",
+    component: () => import("@/views/settings/notification-deliveries/index.vue"),
+    meta: {
+      title: "Notification Deliveries",
+      icon: "carbon:send-alt",
+      requiredPermissions: ["notifications:read"],
+    },
+  },
+  {
+    path: "platform/settings/notification-templates",
+    name: "NotificationTemplates",
+    component: () => import("@/views/settings/notification-templates/index.vue"),
+    meta: {
+      title: "Notification Templates",
+      icon: "carbon:template",
+      requiredPermissions: ["notifications:read"],
+    },
+  },
 ];
