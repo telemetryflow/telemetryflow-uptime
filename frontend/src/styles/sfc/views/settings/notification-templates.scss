@@ -102,6 +102,16 @@
     :deep(a) { color: var(--color-accent, #3b82f6); }
     :deep(ul) { margin: 0 0 10px; padding-left: 20px; }
   }
+
+  // Sandboxed iframe rendering the real .hbs email design (full HTML document).
+  // White canvas matches how the email actually renders in a mail client.
+  &__frame {
+    display: block;
+    width: 100%;
+    height: 520px;
+    border: 0;
+    background: #ffffff;
+  }
 }
 
 // Mock send acknowledgement strip.

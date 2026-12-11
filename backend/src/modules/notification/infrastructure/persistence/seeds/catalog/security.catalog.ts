@@ -38,10 +38,4 @@ export const SECURITY_TEMPLATES: CatalogEntry[] = [
     variables: ["firstName", "lastName", "deactivatedBy", "reason", "timestamp", "supportLink"],
     enabled: true, isDefault: false, timesSent: 22, lastSentHoursAgo: 120,
   },
-  {
-    key: "api-key-expiring", name: "API Key Expiring", category: "security", channel: "email",
-    subject: "[{{appName}}] An API key is expiring soon",
-    variables: ["firstName", "lastName", "keyName", "keyPrefix", "expiresAt", "daysRemaining", "rotateLink"],
-    enabled: true, isDefault: false, timesSent: 134, lastSentHoursAgo: 36,
-  },
 ];

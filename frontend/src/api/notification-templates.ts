@@ -1,13 +1,19 @@
 /**
  * Notification email TEMPLATES — the message bodies/subjects TelemetryFlow (TDID)
- * renders when a notification is sent (alert firing/resolved, incident lifecycle,
- * digests, escalation, on-call handoff, maintenance, account emails).
+ * renders when a notification is sent (account/auth, security, alert, and uptime
+ * monitor lifecycle emails).
  *
  * Distinct from notification-channels.ts (WHERE a message goes) and the delivery
  * log (WHAT was sent). This is the template catalog (the content + tokens).
  *
  * Brand: TFO = Telemetri Data (TDID) only — mock data is TDID-branded
  * (@telemetryflow.id). Mock is deterministic (no Math.random) for stable snapshots.
+ *
+ * MOCK FOLLOWS THE SEED: this catalog mirrors the TFO-Uptime backend seed catalog
+ * (`backend/.../persistence/seeds/catalog/*`) — scoped to the uptime/status-page
+ * product (auth → security → alert → uptime; no report/billing). The preview
+ * renders the REAL `.hbs` design — the identical bodies the seed stores and live
+ * mode serves — loaded lazily from `notification-template-bodies/`.
  */
 import { config } from "@/config";
 import { iamClient } from "./iam";
@@ -26,14 +32,8 @@ export const NOTIFICATION_TEMPLATE_ENDPOINTS = {
 
 export type TemplateChannel = "email" | "slack" | "webhook";
 
-// Six categories mirroring the TelemetryFlow email-template library v1.1.
-export type TemplateCategory =
-  | "auth"
-  | "security"
-  | "alert"
-  | "uptime"
-  | "report"
-  | "billing";
+// Categories present in the TFO-Uptime catalog (uptime/status-page scope).
+export type TemplateCategory = "auth" | "security" | "alert" | "uptime";
 
 export interface NotificationTemplate {
   id: string;
@@ -70,12 +70,11 @@ interface Seed {
   category: TemplateCategory;
   channel: TemplateChannel;
   subject: string;
-  /** Short mock-mode intro line (real mode serves the full .hbs body). */
+  /** Short gist of the template (mock-only metadata; not shown in the preview). */
   intro: string;
-  /** Optional mock CTA button label + the token holding its link. */
+  /** Legacy mock-CTA hints — retained as documentation, no longer rendered. */
   ctaLabel?: string;
   ctaToken?: string;
-  /** Accent for the mock CTA/box. */
   accent?: string;
   tokens: string[];
   enabled?: boolean;
@@ -86,23 +85,22 @@ interface Seed {
 }
 
 /**
- * Build a branded mock body preview. Mirrors the look of the real .hbs family
- * (teal header rule, intro, optional CTA) without shipping the full 300-line
- * template into the bundle — real mode fetches the actual template body.
+ * Lazy raw loader for the REAL `.hbs` template bodies — the exact files the
+ * backend EmailService renders and the seed stores verbatim, copied under
+ * `notification-template-bodies/`. `eager: false` keeps the email HTML out of the
+ * main bundle: a body is fetched only when a template preview is opened, so mock
+ * mode shows the IDENTICAL design to live mode (mock = seed).
  */
-function mockBodyFor(s: Seed): string {
-  const accent = s.accent ?? "#0d9488";
-  const cta =
-    s.ctaLabel && s.ctaToken
-      ? `<p style="margin:18px 0 4px;"><a href="{{${s.ctaToken}}}" style="background:${accent};color:#fff;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:600;">${s.ctaLabel}</a></p>`
-      : "";
-  return (
-    `<div style="border-top:3px solid ${accent};padding:14px 2px;">` +
-    `<h2 style="margin:0 0 8px;color:#0f172a;font-size:18px;">${s.name}</h2>` +
-    `<p style="margin:0 0 6px;color:#475569;line-height:1.55;">${s.intro}</p>` +
-    cta +
-    `</div>`
-  );
+const TEMPLATE_BODY_LOADERS = import.meta.glob(
+  "./notification-template-bodies/*.hbs",
+  { query: "?raw", import: "default" },
+) as Record<string, () => Promise<string>>;
+
+/** Load the real `.hbs` body for a template key, or "" when absent. */
+async function loadTemplateBody(key: string): Promise<string> {
+  const loader =
+    TEMPLATE_BODY_LOADERS[`./notification-template-bodies/${key}.hbs`];
+  return loader ? ((await loader()) ?? "") : "";
 }
 
 const SEEDS: Seed[] = [
@@ -192,50 +190,14 @@ const SEEDS: Seed[] = [
     ctaLabel: "Contact Support", ctaToken: "supportLink", accent: "#ef4444",
     tokens: ["firstName", "lastName", "deactivatedBy", "reason", "timestamp", "supportLink"],
     editedDaysAgo: 14, lastSentHoursAgo: 120, timesSent: 22 },
-  { key: "api-key-expiring", name: "API Key Expiring", category: "security", channel: "email",
-    subject: "[{{appName}}] An API key is expiring soon",
-    intro: "An API key is approaching expiry — rotate it to avoid downtime.",
-    ctaLabel: "Rotate Key", ctaToken: "rotateLink", accent: "#f59e0b",
-    tokens: ["firstName", "lastName", "keyName", "keyPrefix", "expiresAt", "daysRemaining", "rotateLink"],
-    editedDaysAgo: 6, lastSentHoursAgo: 36, timesSent: 134 },
 
-  // ── ALERT / INCIDENT ──────────────────────────────────────────────────────────
+  // ── ALERT ──────────────────────────────────────────────────────────────────
   { key: "alert-notification", name: "Alert Notification", category: "alert", channel: "email",
     subject: "[{{appName}}] Alert Notification",
     intro: "An alert has fired in your environment.",
     ctaLabel: "View Alert", ctaToken: "alertLink", accent: "#f97316",
     tokens: ["alertTitle", "alertRuleName", "description", "severity", "severityColor", "severityClass", "statusLabel", "currentValue", "threshold", "startsAt", "endsAt", "labelsFormatted", "fingerprint", "alertLink"],
     isDefault: true, editedDaysAgo: 3, lastSentHoursAgo: 1, timesSent: 3771 },
-  { key: "metrics-alert", name: "Metrics Alert", category: "alert", channel: "email",
-    subject: "[{{appName}}] Metric Alert",
-    intro: "A metric crossed its configured threshold.",
-    ctaLabel: "View in Dashboard", ctaToken: "dashboardLink", accent: "#f97316",
-    tokens: ["alertTitle", "alertRuleName", "metricName", "currentValue", "threshold", "unit", "severity", "severityColor", "statusLabel", "service", "environment", "description", "startsAt", "dashboardLink", "alertLink"],
-    editedDaysAgo: 2, lastSentHoursAgo: 2, timesSent: 2187 },
-  { key: "logs-alert", name: "Logs Alert", category: "alert", channel: "email",
-    subject: "[{{appName}}] Log Alert",
-    intro: "A log pattern or error-rate threshold was breached.",
-    ctaLabel: "Explore Logs", ctaToken: "logsLink", accent: "#f97316",
-    tokens: ["alertTitle", "alertRuleName", "logQuery", "matchCount", "threshold", "severity", "severityColor", "statusLabel", "service", "environment", "sampleMessage", "startsAt", "logsLink", "alertLink"],
-    editedDaysAgo: 2, lastSentHoursAgo: 4, timesSent: 1043 },
-  { key: "traces-alert", name: "Traces Alert", category: "alert", channel: "email",
-    subject: "[{{appName}}] Trace Alert",
-    intro: "A trace latency or error-rate threshold was breached.",
-    ctaLabel: "View Trace", ctaToken: "traceLink", accent: "#f97316",
-    tokens: ["alertTitle", "alertRuleName", "operation", "service", "p95Latency", "errorRate", "threshold", "severity", "severityColor", "statusLabel", "environment", "startsAt", "traceLink", "alertLink"],
-    editedDaysAgo: 2, lastSentHoursAgo: 5, timesSent: 756 },
-  { key: "postmortem-draft", name: "Postmortem Draft", category: "alert", channel: "email",
-    subject: "[{{appName}}] Postmortem draft ready for review",
-    intro: "An AI-assisted postmortem draft is ready for review.",
-    ctaLabel: "Review Draft", ctaToken: "reviewLink", accent: "#8b5cf6",
-    tokens: ["incidentTitle", "summary", "detection", "response", "severity", "severityColor", "severityClass", "statusLabel", "firedAt", "reviewLink"],
-    editedDaysAgo: 3, lastSentHoursAgo: 26, timesSent: 47 },
-  { key: "rca-completed", name: "RCA Completed", category: "alert", channel: "email",
-    subject: "[{{appName}}] Root cause analysis completed",
-    intro: "The root-cause analysis for your incident is complete.",
-    ctaLabel: "View RCA", ctaToken: "reviewLink", accent: "#8b5cf6",
-    tokens: ["incidentTitle", "analysisType", "model", "excerpt", "severity", "severityColor", "severityClass", "statusLabel", "firedAt", "reviewLink"],
-    editedDaysAgo: 4, lastSentHoursAgo: 52, timesSent: 33 },
 
   // ── UPTIME ───────────────────────────────────────────────────────────────────
   { key: "uptime-down", name: "Uptime Down", category: "uptime", channel: "email",
@@ -256,70 +218,6 @@ const SEEDS: Seed[] = [
     ctaLabel: "Open Report", ctaToken: "reportLink",
     tokens: ["organizationName", "periodRange", "overallUptimeDisplay", "monitorCount", "upCount", "degradedCount", "downCount", "avgResponseTime", "reportLink"],
     editedDaysAgo: 6, lastSentHoursAgo: 120, timesSent: 61 },
-
-  // ── REPORT ───────────────────────────────────────────────────────────────────
-  { key: "report-summary", name: "Report Summary", category: "report", channel: "email",
-    subject: "[{{appName}}] Report Summary",
-    intro: "Your observability summary for the period is ready.",
-    ctaLabel: "View Full Report", ctaToken: "reportLink", accent: "#8b5cf6",
-    tokens: ["firstName", "lastName", "reportTitle", "periodLabel", "periodRange", "uptimePercentage", "incidentCount", "avgResponseTime", "alertCount", "logsIngested", "activeMonitors", "reportLink"],
-    editedDaysAgo: 5, lastSentHoursAgo: 18, timesSent: 512 },
-  { key: "report-daily", name: "Report Daily", category: "report", channel: "email",
-    subject: "[{{appName}}] Daily Observability Report",
-    intro: "Your daily observability report with uptime and incidents.",
-    ctaLabel: "Open Daily Report", ctaToken: "reportLink", accent: "#8b5cf6",
-    tokens: ["firstName", "lastName", "periodRange", "generatedAt", "uptimePercentageDisplay", "monitorsUp", "monitorsDegraded", "monitorsDown", "reportLink"],
-    editedDaysAgo: 2, lastSentHoursAgo: 12, timesSent: 356 },
-  { key: "report-weekly", name: "Report Weekly", category: "report", channel: "email",
-    subject: "[{{appName}}] Weekly Observability Report",
-    intro: "Your weekly observability report with 7-day trends.",
-    ctaLabel: "Open Weekly Report", ctaToken: "reportLink", accent: "#8b5cf6",
-    tokens: ["firstName", "lastName", "periodRange", "generatedAt", "thisWeek", "lastWeek", "changePercent", "incidentCount", "avgResponseTime", "reportLink"],
-    editedDaysAgo: 5, lastSentHoursAgo: 90, timesSent: 92 },
-  { key: "report-monthly", name: "Report Monthly", category: "report", channel: "email",
-    subject: "[{{appName}}] Monthly Executive Report",
-    intro: "Your monthly executive report with SLA performance.",
-    ctaLabel: "Open Monthly Report", ctaToken: "reportLink", accent: "#8b5cf6",
-    tokens: ["firstName", "lastName", "periodRange", "generatedAt", "currentMonth", "uptimePercentageDisplay", "slaTarget", "slaActual", "changePercent", "reportLink"],
-    editedDaysAgo: 8, lastSentHoursAgo: 240, timesSent: 24 },
-
-  // ── BILLING ──────────────────────────────────────────────────────────────────
-  { key: "subscription-activated", name: "Subscription Activated", category: "billing", channel: "email",
-    subject: "Your {{appName}} subscription is active",
-    intro: "Your plan is now active. Here are the details.",
-    ctaLabel: "Go to Dashboard", ctaToken: "dashboardLink", accent: "#16a34a",
-    tokens: ["firstName", "lastName", "planName", "billingPeriod", "amount", "nextBillingDate", "featuresIncluded", "dashboardLink"],
-    editedDaysAgo: 11, lastSentHoursAgo: 30, timesSent: 203 },
-  { key: "subscription-expiring", name: "Subscription Expiring", category: "billing", channel: "email",
-    subject: "Your {{appName}} subscription is expiring soon",
-    intro: "Your plan expires soon — renew to avoid interruption.",
-    ctaLabel: "Renew Now", ctaToken: "renewLink", accent: "#f97316",
-    tokens: ["firstName", "lastName", "planName", "expirationDate", "daysRemaining", "renewLink"],
-    editedDaysAgo: 11, lastSentHoursAgo: 48, timesSent: 167 },
-  { key: "subscription-expired", name: "Subscription Expired", category: "billing", channel: "email",
-    subject: "Your {{appName}} subscription has expired",
-    intro: "Your plan expired. Reactivate to restore full access.",
-    ctaLabel: "Reactivate", ctaToken: "reactivateLink", accent: "#0d9488",
-    tokens: ["firstName", "lastName", "planName", "expiredDate", "reactivateLink"],
-    editedDaysAgo: 11, lastSentHoursAgo: 72, timesSent: 88 },
-  { key: "payment-receipt", name: "Payment Receipt", category: "billing", channel: "email",
-    subject: "Your {{appName}} payment receipt",
-    intro: "Your payment was processed successfully — here's your receipt.",
-    ctaLabel: "View Invoice", ctaToken: "invoiceLink", accent: "#16a34a",
-    tokens: ["firstName", "lastName", "planName", "invoiceNumber", "amount", "paymentMethod", "billingPeriod", "paidAt", "nextBillingDate", "invoiceLink"],
-    editedDaysAgo: 7, lastSentHoursAgo: 22, timesSent: 421 },
-  { key: "payment-failed", name: "Payment Failed", category: "billing", channel: "email",
-    subject: "Payment failed — action required for your {{appName}} account",
-    intro: "We couldn't process your payment. Please update your method.",
-    ctaLabel: "Update Payment Method", ctaToken: "updatePaymentLink", accent: "#ef4444",
-    tokens: ["firstName", "lastName", "planName", "amount", "paymentMethod", "failureReason", "retryDate", "updatePaymentLink"],
-    editedDaysAgo: 7, lastSentHoursAgo: 44, timesSent: 73 },
-  { key: "trial-ending", name: "Trial Ending", category: "billing", channel: "email",
-    subject: "Your {{appName}} trial is ending soon",
-    intro: "Your trial is ending soon — upgrade to keep your features.",
-    ctaLabel: "Upgrade Now", ctaToken: "upgradeLink", accent: "#f97316",
-    tokens: ["firstName", "lastName", "planName", "trialEndsAt", "daysRemaining", "featuresAtRisk", "upgradeLink"],
-    editedDaysAgo: 9, lastSentHoursAgo: 16, timesSent: 256 },
 ];
 
 const EDITORS = [
@@ -338,7 +236,9 @@ const MOCK_TEMPLATES: NotificationTemplate[] = SEEDS.map((s, i) => ({
   category: s.category,
   channel: s.channel,
   subject: s.subject,
-  bodyPreview: mockBodyFor(s),
+  // Lean list (mirrors the live list endpoint, which omits the body); the real
+  // .hbs body is loaded on demand by previewTemplate()/getTemplate().
+  bodyPreview: "",
   tokens: s.tokens,
   enabled: s.enabled ?? true,
   isDefault: s.isDefault ?? false,
@@ -519,6 +419,9 @@ const SAMPLE_CONTEXT: Record<string, string> = {
   metricName: "system.cpu.utilization",
   unit: "%",
   severityClass: "critical",
+  labelsFormatted: "service=api-gateway, env=production",
+  fingerprint: "a1b2c3d4e5f6",
+  endsAt: "—",
   logQuery: "level:error AND service:api-gateway",
   matchCount: "128",
   sampleMessage: "ERROR connection pool exhausted (max=50) on api-gateway-3",
@@ -527,15 +430,6 @@ const SAMPLE_CONTEXT: Record<string, string> = {
   p95Latency: "1,240 ms",
   errorRate: "4.8%",
   traceLink: "https://telemetryflow.id/telemetry/traces",
-  // ── Incident (postmortem / RCA) ─────────────────────────────────────────────
-  summary: "Elevated error rate on the checkout path after a deploy.",
-  detection: "Alert fired on 5xx error-rate SLO burn.",
-  response: "Rolled back the deploy; error rate recovered within 12 minutes.",
-  firedAt: "2026-11-26 10:38:00",
-  reviewLink: "https://telemetryflow.id/incidents/INC-2041",
-  analysisType: "AI-assisted RCA",
-  model: "claude-opus",
-  excerpt: "Connection-pool exhaustion after a deploy regression.",
   // ── Report extras ───────────────────────────────────────────────────────────
   generatedAt: "2026-11-26 06:00:00",
   uptimePercentageDisplay: "99.94%",
@@ -547,20 +441,6 @@ const SAMPLE_CONTEXT: Record<string, string> = {
   upCount: "17",
   degradedCount: "1",
   downCount: "0",
-  currentMonth: "November 2026",
-  thisWeek: "99.94%",
-  lastWeek: "99.91%",
-  // ── Billing extras ──────────────────────────────────────────────────────────
-  invoiceNumber: "INV-2026-11-0042",
-  paymentMethod: "Visa •••• 4242",
-  paidAt: "2026-11-26 09:12:00",
-  invoiceLink: "https://telemetryflow.id/billing/invoices/INV-2026-11-0042",
-  failureReason: "Card declined (insufficient funds).",
-  retryDate: "2026-11-29",
-  updatePaymentLink: "https://telemetryflow.id/billing/payment-method",
-  trialEndsAt: "2026-12-03",
-  featuresAtRisk: "Unlimited monitors, 1-year retention, SSO",
-  upgradeLink: "https://telemetryflow.id/billing/upgrade",
 };
 
 function fillTokens(text: string): string {
@@ -575,7 +455,9 @@ function fillTokens(text: string): string {
  * content is kept.
  */
 function stripHandlebars(text: string): string {
-  return text.replace(/\{\{[^}]*\}\}/g, "");
+  return text
+    .replace(/\{\{\{[^}]*\}\}\}/g, "") // triple-stache raw output ({{{x}}})
+    .replace(/\{\{[^}]*\}\}/g, ""); // tokens, block tags ({{#if}}/{{/if}}/{{#each}}/{{else}}), helpers
 }
 
 /** Pure, deterministic render of a template with the sample context. */
@@ -605,7 +487,12 @@ export const notificationTemplatesApi = {
   },
 
   async getTemplate(id: string): Promise<NotificationTemplate | null> {
-    if (config.useMock) return MOCK_TEMPLATES.find((t) => t.id === id) ?? MOCK_TEMPLATES[0] ?? null;
+    if (config.useMock) {
+      const tpl = MOCK_TEMPLATES.find((t) => t.id === id) ?? MOCK_TEMPLATES[0] ?? null;
+      if (!tpl) return null;
+      // Attach the REAL .hbs body (same as the live detail endpoint returns).
+      return { ...tpl, bodyPreview: await loadTemplateBody(tpl.key) };
+    }
     const res: any = await iamClient.get(NOTIFICATION_TEMPLATE_ENDPOINTS.GET(id));
     const body = res?.data ?? res;
     return (body?.data ?? body ?? null) as NotificationTemplate | null;
@@ -613,14 +500,17 @@ export const notificationTemplatesApi = {
 
   /**
    * Render a template to its final email (tokens resolved) for preview. In mock
-   * mode this renders the local catalog; in live mode it fetches the template
-   * (whose `bodyPreview` is the REAL .hbs body) and renders it client-side —
-   * unresolved Handlebars is stripped so the preview stays clean.
+   * mode this renders the REAL .hbs design (identical to seed/live); in live mode
+   * it fetches the template (whose `bodyPreview` is the REAL .hbs body) and
+   * renders it client-side — unresolved Handlebars is stripped so it stays clean.
    */
   async previewTemplate(id: string): Promise<RenderedTemplate | null> {
     if (config.useMock) {
       const tpl = MOCK_TEMPLATES.find((t) => t.id === id);
-      return tpl ? renderTemplateFrom(tpl) : null;
+      if (!tpl) return null;
+      // Render the REAL .hbs design (identical to seed/live), not a stub body.
+      const body = await loadTemplateBody(tpl.key);
+      return renderTemplateFrom({ ...tpl, bodyPreview: body });
     }
     const tpl = await this.getTemplate(id);
     return tpl ? renderTemplateFrom(tpl) : null;
