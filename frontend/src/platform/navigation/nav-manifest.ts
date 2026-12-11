@@ -126,6 +126,16 @@ export const NAV: NavDomain[] = [
             to: "/platform/settings/notification-channels",
           },
           {
+            label: "Deliveries",
+            icon: "carbon:send-alt",
+            to: "/platform/settings/notification-deliveries",
+          },
+          {
+            label: "Templates",
+            icon: "carbon:template",
+            to: "/platform/settings/notification-templates",
+          },
+          {
             label: "Notification Settings",
             icon: "carbon:settings",
             to: "/platform/settings/notifications",
