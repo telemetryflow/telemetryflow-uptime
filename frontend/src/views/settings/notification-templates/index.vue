@@ -36,12 +36,10 @@ const channelFilter = ref<TemplateChannel[]>([]);
 
 const notificationShortcutTabs = useNotificationFamilyTabs();
 
-const CATEGORIES: TemplateCategory[] = [
-  "auth", "security", "alert", "uptime", "report", "billing",
-];
+// Uptime/status-page scope — categories present in the TFO-Uptime catalog.
+const CATEGORIES: TemplateCategory[] = ["auth", "security", "alert", "uptime"];
 const CATEGORY_COLOR: Record<TemplateCategory, string> = {
-  auth: "#0d9488", security: "#ef4444", alert: "#f97316",
-  uptime: "#3b82f6", report: "#8b5cf6", billing: "#22c55e",
+  auth: "#0d9488", security: "#ef4444", alert: "#f97316", uptime: "#3b82f6",
 };
 const CHANNEL_META: Record<TemplateChannel, { icon: string; variant: "info" | "success" | "warning" }> = {
   email: { icon: "carbon:email", variant: "info" },
@@ -169,10 +167,18 @@ const recipient = ref("qa-test@telemetryflow.id");
 const sending = ref(false);
 const sendResult = ref<TestSendResult | null>(null);
 
-/** Sanitised rendered HTML — template bodies are editable in real life, so the
- *  preview NEVER injects raw HTML; it passes through DOMPurify first. */
+/** Sanitised rendered email — the real `.hbs` body is a full HTML document
+ *  (`<head><style>` + inline styles), so we keep the WHOLE document and render it
+ *  in a sandboxed <iframe srcdoc> (scripts blocked). Template bodies are editable
+ *  in real life, so the HTML passes through DOMPurify first (defence in depth). */
 const safeHtml = computed(() =>
-  rendered.value ? DOMPurify.sanitize(rendered.value.html) : "",
+  rendered.value
+    ? DOMPurify.sanitize(rendered.value.html, {
+        WHOLE_DOCUMENT: true,
+        FORBID_TAGS: ["script"],
+        FORBID_ATTR: ["onerror", "onload"],
+      })
+    : "",
 );
 
 const emailValid = computed(() => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient.value.trim()));
@@ -274,8 +280,14 @@ async function doSend() {
             <span class="tmpl-email__subject-label">{{ t('settings.templates.subject') }}</span>
             <span>{{ rendered?.subject }}</span>
           </div>
-          <!-- eslint-disable-next-line vue/no-v-html -- sanitised via DOMPurify (safeHtml) -->
-          <div class="tmpl-email__body" v-html="safeHtml" />
+          <!-- Real .hbs email design rendered in a sandboxed iframe (full HTML
+               document incl. <head><style>); sandbox="" blocks scripts. -->
+          <iframe
+            class="tmpl-email__frame"
+            sandbox=""
+            :title="activeTemplate?.name || t('settings.templates.subject')"
+            :srcdoc="safeHtml"
+          />
         </div>
 
         <!-- Mock send acknowledgement -->
