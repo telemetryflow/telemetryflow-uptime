@@ -8,12 +8,13 @@ import { TenantId } from '../../domain/value-objects/TenantId';
 import { RoleEntity } from './entities/RoleEntity';
 import { PermissionEntity } from './entities/PermissionEntity';
 import { RoleMapper } from './RoleMapper';
+// Roles reserved for internal management are never returned by listing queries.
+// Single source of truth lives in the domain so the listing query and the
+// presentation read-scope guard agree on exactly which roles stay hidden.
+import { INTERNAL_ROLE_NAMES } from '../../domain/services/RoleHierarchy';
 
 const ROLE_COLUMNS = "id, name, description, is_system, is_active, created_at, updated_at";
 const PERMISSION_COLUMNS = "p.id, p.name, p.description, p.resource, p.action, p.is_active, p.created_at, p.updated_at";
-
-// Roles reserved for internal management are never returned by listing queries.
-const INTERNAL_ROLE_NAMES = ["Super Human"];
 
 @Injectable()
 export class RoleRepository implements IRoleRepository {

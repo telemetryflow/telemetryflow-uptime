@@ -93,4 +93,72 @@ describe('RoleController', () => {
       expect(queryBus.execute).toHaveBeenCalledTimes(1);
     });
   });
+
+  // A non-platform caller with roles:read (e.g. Administrator). Roles carry no
+  // tenant column here, so every role is a tenant-less global/system role.
+  const nonPlatformReq = {
+    user: { roles: ['Administrator'], organizationId: 'org-1' },
+  } as any;
+
+  // Read-scope guard (loadRoleForRead) — drives the Permission Matrix. The read
+  // GETs must expose the shared system-role catalog to any roles:read caller,
+  // while keeping internal/management roles hidden from non-platform actors.
+  describe('getPermissions (read scope)', () => {
+    it('returns a tenant-less system role\'s permissions to a non-platform caller (matrix fix)', async () => {
+      const perms = [{ id: 'p1' }, { id: 'p2' }];
+      queryBus.execute.mockResolvedValue({
+        id: 'r1',
+        name: 'Viewer',
+        tenantId: undefined,
+        permissions: perms,
+      });
+
+      const result = await controller.getPermissions(nonPlatformReq, 'r1');
+
+      expect(result).toEqual(perms);
+    });
+
+    it('hides internal/management roles from non-platform callers (404, not probeable)', async () => {
+      queryBus.execute.mockResolvedValue({
+        id: 'rsh',
+        name: 'Super Human',
+        tenantId: undefined,
+        permissions: [{ id: 'p1' }],
+      });
+
+      await expect(
+        controller.getPermissions(nonPlatformReq, 'rsh'),
+      ).rejects.toThrow('Role not found');
+    });
+
+    it('lets a platform admin read an internal role\'s permissions', async () => {
+      const perms = [{ id: 'p1' }];
+      queryBus.execute.mockResolvedValue({
+        id: 'rsh',
+        name: 'Super Human',
+        tenantId: undefined,
+        permissions: perms,
+      });
+
+      const result = await controller.getPermissions(platformReq, 'rsh');
+
+      expect(result).toEqual(perms);
+    });
+  });
+
+  describe('getById (read scope)', () => {
+    it('returns a tenant-less system role to a non-platform caller', async () => {
+      const role = {
+        id: 'r1',
+        name: 'Developer',
+        tenantId: undefined,
+        permissions: [],
+      };
+      queryBus.execute.mockResolvedValue(role);
+
+      const result = await controller.getById(nonPlatformReq, 'r1');
+
+      expect(result).toEqual(role);
+    });
+  });
 });
