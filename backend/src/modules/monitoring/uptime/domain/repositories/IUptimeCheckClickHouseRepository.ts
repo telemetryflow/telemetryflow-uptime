@@ -13,6 +13,7 @@ export interface UptimeCheckRecord {
   ip_address: string;
   region: string;
   error_message: string;
+  error_code: string;
   ssl_days_remaining: number;
   organization_id: string;
   workspace_id: string;

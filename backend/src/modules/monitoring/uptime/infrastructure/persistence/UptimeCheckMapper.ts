@@ -12,6 +12,7 @@ export class UptimeCheckMapper {
       timing: entity.timing,
       message: entity.message,
       error: entity.error,
+      errorCode: entity.errorCode,
       sslInfo: entity.sslInfo
         ? {
             ...entity.sslInfo,
@@ -43,6 +44,7 @@ export class UptimeCheckMapper {
       timing: props.timing,
       message: props.message,
       error: props.error,
+      errorCode: props.errorCode,
       sslInfo: props.sslInfo
         ? {
             ...props.sslInfo,

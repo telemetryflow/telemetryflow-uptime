@@ -25,6 +25,13 @@ export interface CheckResult {
   timing?: CheckTiming;
   message?: string;
   error?: string;
+  /**
+   * Stable machine-readable error/outcome code for the check, independent of the
+   * human-readable `error`/`message`. Lets the UI and the AI assistant group and
+   * reason about failures by cause, e.g. `ECONNREFUSED`, `ETIMEDOUT`, `ENOTFOUND`,
+   * `HTTP_500`, `SSL_EXPIRED`, `SSL_EXPIRING`, `ERR_INVALID_URL`. Omitted on success.
+   */
+  errorCode?: string;
   sslInfo?: SslInfo;
   responseHeaders?: Record<string, string>;
   ipAddress?: string;
@@ -71,6 +78,7 @@ export class HttpChecker {
         status: CheckStatus.ERROR,
         responseTime: 0,
         error: `Invalid URL: ${monitor.url}`,
+        errorCode: "ERR_INVALID_URL",
         message: "URL parsing failed",
       };
     }
@@ -165,6 +173,7 @@ export class HttpChecker {
             message: isUp
               ? `HTTP ${statusCode} OK`
               : `HTTP ${statusCode} - not in accepted status codes`,
+            errorCode: isUp ? undefined : `HTTP_${statusCode}`,
             sslInfo,
             responseHeaders,
             ipAddress: res.socket?.remoteAddress,
@@ -211,6 +220,7 @@ export class HttpChecker {
           status: CheckStatus.TIMEOUT,
           responseTime: Math.round(totalMs),
           error: `Request timed out after ${timeoutMs}ms`,
+          errorCode: "ETIMEDOUT",
           message: "Connection timed out",
         });
       });
@@ -221,6 +231,7 @@ export class HttpChecker {
           status: CheckStatus.ERROR,
           responseTime: Math.round(totalMs),
           error: err.message,
+          errorCode: err.code || "ECONNERROR",
           message: `Connection error: ${err.code || err.message}`,
         });
       });
@@ -247,6 +258,7 @@ export class HttpChecker {
         status: CheckStatus.ERROR,
         responseTime: 0,
         error: `Invalid URL: ${monitor.url}`,
+        errorCode: "ERR_INVALID_URL",
       };
     }
 
@@ -278,6 +290,7 @@ export class HttpChecker {
           status: CheckStatus.TIMEOUT,
           responseTime: Math.round(totalMs),
           error: "TCP connection timed out",
+          errorCode: "ETIMEDOUT",
         });
       });
 
@@ -287,6 +300,7 @@ export class HttpChecker {
           status: CheckStatus.ERROR,
           responseTime: Math.round(totalMs),
           error: err.message,
+          errorCode: (err as NodeJS.ErrnoException).code || "ECONNERROR",
         });
       });
     });
@@ -367,6 +381,7 @@ export class HttpChecker {
           status: CheckStatus.FAILURE,
           responseTime: Math.round(totalMs),
           message: `DNS ${recordType} query returned no records for ${hostname}`,
+          errorCode: "DNS_NO_RECORDS",
         };
       }
 
@@ -384,6 +399,7 @@ export class HttpChecker {
         status: isNxDomain ? CheckStatus.FAILURE : CheckStatus.ERROR,
         responseTime: Math.round(totalMs),
         error: err.message,
+        errorCode: err.code || (isNxDomain ? "ENOTFOUND" : "DNS_ERROR"),
       };
     }
   }
@@ -419,6 +435,7 @@ export class HttpChecker {
           status: CheckStatus.TIMEOUT,
           responseTime: timeoutMs,
           error: `SSL certificate check timed out after ${monitor.timeout || 30}s`,
+          errorCode: "ETIMEDOUT",
         });
       }, timeoutMs);
 
@@ -443,6 +460,7 @@ export class HttpChecker {
               status: CheckStatus.FAILURE,
               responseTime: Math.round(totalMs),
               message: "Unable to retrieve SSL certificate",
+              errorCode: "SSL_NO_CERT",
             });
             return;
           }
@@ -466,6 +484,7 @@ export class HttpChecker {
               status: CheckStatus.FAILURE,
               responseTime: Math.round(totalMs),
               message: `SSL certificate for ${hostname} has expired`,
+              errorCode: "SSL_EXPIRED",
               sslInfo,
             });
           } else if (daysUntilExpiry <= thresholdDays) {
@@ -473,6 +492,7 @@ export class HttpChecker {
               status: CheckStatus.FAILURE,
               responseTime: Math.round(totalMs),
               message: `SSL certificate for ${hostname} expires in ${daysUntilExpiry} days (threshold: ${thresholdDays} days)`,
+              errorCode: "SSL_EXPIRING",
               sslInfo,
             });
           } else {
@@ -493,6 +513,7 @@ export class HttpChecker {
           status: CheckStatus.ERROR,
           responseTime: Math.round(totalMs),
           error: err.message,
+          errorCode: (err as NodeJS.ErrnoException).code || "SSL_ERROR",
         });
       });
     });

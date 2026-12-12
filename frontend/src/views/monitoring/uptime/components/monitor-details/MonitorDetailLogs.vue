@@ -112,24 +112,43 @@ const columns = computed<LogColumn[]>(() => [
     title: t("monitoring.uptime.detail.logs.cols.details"),
     subtitle: t("monitoring.uptime.detail.logs.cols.detailsSub"),
     key: "details",
-    width: 260,
+    width: 280,
     render: (row) => {
       const text = row.error || row.message;
+      // Machine-readable error_code chip (e.g. HTTP_500, ETIMEDOUT, SSL_EXPIRED)
+      // rendered before the human message so failures are scannable by cause.
+      const codeChip = row.errorCode
+        ? h(
+            NTag,
+            { type: statusTagType(row.status), size: "small", bordered: false, class: "log-code" },
+            { default: () => row.errorCode },
+          )
+        : null;
       if (!text) {
-        return h(
+        const fallback = h(
           "span",
           { class: row.status === "success" ? "log-ok" : "log-dim" },
           row.status === "success"
             ? t("monitoring.uptime.detail.logs.healthy")
             : "—",
         );
+        return codeChip
+          ? h("span", { class: "log-detail-cell" }, [codeChip, fallback])
+          : fallback;
       }
-      return h("span", { class: row.error ? "log-error" : "log-note", title: text }, text);
+      const msg = h(
+        "span",
+        { class: row.error ? "log-error" : "log-note", title: text },
+        text,
+      );
+      return codeChip
+        ? h("span", { class: "log-detail-cell" }, [codeChip, msg])
+        : msg;
     },
   },
 ]);
 
-const SCROLL_X = 170 + 120 + 100 + 130 + 150 + 260;
+const SCROLL_X = 170 + 120 + 100 + 130 + 150 + 280;
 </script>
 
 <template>

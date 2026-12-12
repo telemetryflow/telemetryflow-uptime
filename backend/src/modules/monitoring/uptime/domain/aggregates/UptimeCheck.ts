@@ -39,6 +39,8 @@ export interface UptimeCheckProps {
   timing?: CheckTiming;
   message?: string;
   error?: string;
+  /** Stable machine-readable error/outcome code (e.g. ECONNREFUSED, HTTP_500, SSL_EXPIRED). */
+  errorCode?: string;
   sslInfo?: SslInfo;
   responseBody?: string;
   responseHeaders?: Record<string, string>;
@@ -93,6 +95,10 @@ export class UptimeCheck {
 
   get error(): string | undefined {
     return this.props.error;
+  }
+
+  get errorCode(): string | undefined {
+    return this.props.errorCode;
   }
 
   get sslInfo(): SslInfo | undefined {

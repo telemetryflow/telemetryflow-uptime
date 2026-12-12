@@ -125,7 +125,7 @@ export class UptimeCheckClickHouseRepository implements IUptimeCheckClickHouseRe
     const query = `
       SELECT
         checked_at, monitor_id, monitor_name, status, status_code,
-        response_time, ip_address, region, error_message,
+        response_time, ip_address, region, error_message, error_code,
         ssl_days_remaining, organization_id, workspace_id, tenant_id
       FROM ${this.q("uptime_checks")}
       WHERE ${conditions.join(" AND ")}
@@ -278,6 +278,7 @@ export class UptimeCheckClickHouseRepository implements IUptimeCheckClickHouseRe
       ip_address: check.ipAddress ?? "",
       region: check.region ?? "",
       error_message: check.error ?? "",
+      error_code: check.errorCode ?? "",
       ssl_days_remaining: check.sslInfo?.daysUntilExpiry ?? -1,
       organization_id: context.organizationId,
       workspace_id: context.workspaceId ?? "",

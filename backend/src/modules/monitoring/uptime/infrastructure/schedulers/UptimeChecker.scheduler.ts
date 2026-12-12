@@ -142,6 +142,7 @@ export class UptimeCheckerScheduler implements OnModuleInit, OnModuleDestroy {
       timing: result.timing,
       message: result.message,
       error: result.error,
+      errorCode: result.errorCode,
       sslInfo: result.sslInfo,
       responseHeaders: result.responseHeaders,
       ipAddress: result.ipAddress,
