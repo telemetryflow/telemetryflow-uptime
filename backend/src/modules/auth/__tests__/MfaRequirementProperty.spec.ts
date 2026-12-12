@@ -30,6 +30,26 @@ import { UserPermissionEntity } from "../../iam/infrastructure/persistence/entit
 import { PermissionEntity } from "../../iam/infrastructure/persistence/entities/PermissionEntity";
 import * as argon2 from "argon2";
 
+// AuthService constructs its own refresh-token Redis client inside its
+// constructor (not injected — a capped-retry client added after the 2026-09-28
+// platform-demo hang), so it cannot be overridden via Nest providers. Without a
+// live Redis the success-path login assertions fail with "Connection is closed"
+// on storeRefreshToken's setex. Mock the ioredis module with an in-memory stub.
+jest.mock("ioredis", () => {
+  const instance = {
+    setex: jest.fn().mockResolvedValue("OK"),
+    getdel: jest.fn().mockResolvedValue(null),
+    del: jest.fn().mockResolvedValue(1),
+    get: jest.fn().mockResolvedValue(null),
+    set: jest.fn().mockResolvedValue("OK"),
+    quit: jest.fn().mockResolvedValue("OK"),
+    disconnect: jest.fn(),
+    on: jest.fn(),
+  };
+  const RedisMock = jest.fn(() => instance);
+  return { __esModule: true, default: RedisMock, Redis: RedisMock };
+});
+
 describe("Feature: frontend-backend-auth-integration", () => {
   describe("Property 21: MFA required for enabled users", () => {
     let authService: AuthService;
