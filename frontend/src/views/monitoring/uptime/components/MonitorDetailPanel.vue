@@ -20,6 +20,7 @@ import {
   MonitorDetailUptime,
   MonitorDetailNotifications,
   MonitorDetailEvents,
+  MonitorDetailLogs,
   MonitorDetailRawJson,
 } from "./monitor-details";
 
@@ -99,6 +100,9 @@ const detail = useMonitorDetail(props);
           :check-history-badges="detail.checkHistoryBadges.value"
           :format-timestamp="detail.formatTimestamp"
         />
+
+        <!-- Monitor Logs — ad-hoc log records (one row per check) -->
+        <MonitorDetailLogs :logs="detail.checks.value" />
 
         <!-- Tags + Notification + Actions -->
         <MonitorDetailNotifications

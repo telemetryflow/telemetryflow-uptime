@@ -818,3 +818,28 @@
     }
   }
 }
+
+// ── Monitor Logs (ad-hoc Log Records datatable) ──────────────────────────────
+.log-mono {
+  font-family: var(--tfo-font-mono, "JetBrains Mono", monospace);
+  font-size: 11.52px;
+  font-variant-numeric: tabular-nums;
+  color: var(--n-text-color-2);
+}
+
+.log-dim {
+  color: var(--n-text-color-3);
+}
+
+.log-ok {
+  color: var(--tfo-color-success, #18a058);
+}
+
+.log-note {
+  color: var(--n-text-color-2);
+}
+
+.log-error {
+  color: var(--tfo-color-error, #d03050);
+  font-weight: 500;
+}
