@@ -142,6 +142,45 @@ export class RoleController {
     return role;
   }
 
+  /**
+   * Read-scope guard for the GET endpoints. Mirrors `list()` visibility: the
+   * global/system role catalog (roles carry no tenant column here) is shared
+   * and readable by any `roles:read` caller, so a read of a role's own
+   * definition or permission set — which holds no cross-org data — is allowed.
+   * This is deliberately looser than the write-oriented `loadRoleInScope`
+   * (which 404s tenant-less roles for non-platform actors), because reusing
+   * that write guard for reads 404s every system role and leaves the Permission
+   * Matrix blank for non-platform users. Internal/management roles stay hidden
+   * and tenant-scoped roles stay org-scoped.
+   */
+  private async loadRoleForRead(
+    id: string,
+    req: any,
+  ): Promise<RoleResponseDto> {
+    const role: RoleResponseDto = await this.queryBus.execute(
+      new GetRoleQuery(id),
+    );
+    if (!role) {
+      throw new NotFoundException("Role not found");
+    }
+    // Platform admins may read every role, internal ones included.
+    if (this.isPlatformAdmin(req)) return role;
+    // Internal/management roles are never exposed to non-platform callers.
+    // Reuse NotFound so their existence cannot be probed by id.
+    if (RoleHierarchy.isInternalRole(role.name)) {
+      throw new NotFoundException("Role not found");
+    }
+    // Global/system roles (no tenant) are the shared catalog `list()` already
+    // returns to every roles:read caller — readable here too.
+    if (!role.tenantId) return role;
+    // Tenant-scoped custom roles remain confined to the caller's organization.
+    const org = await this.tenantOrg(role.tenantId);
+    if (!org || org !== req.user?.organizationId) {
+      throw new NotFoundException("Role not found");
+    }
+    return role;
+  }
+
   @Post()
   @RequirePermissions("roles:write")
   @ApiOperation({ summary: "Create role" })
@@ -225,7 +264,7 @@ export class RoleController {
     @Request() req: any,
     @Param("id") id: string,
   ): Promise<RoleResponseDto> {
-    return this.loadRoleInScope(id, req);
+    return this.loadRoleForRead(id, req);
   }
 
   @Patch(":id")
@@ -271,7 +310,7 @@ export class RoleController {
     @Request() req: any,
     @Param("id") id: string,
   ): Promise<any[]> {
-    const role = await this.loadRoleInScope(id, req);
+    const role = await this.loadRoleForRead(id, req);
     return role.permissions || [];
   }
 

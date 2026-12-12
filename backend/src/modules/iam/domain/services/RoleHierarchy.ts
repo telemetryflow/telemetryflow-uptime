@@ -23,9 +23,23 @@ export const ROLE_LEVELS: Record<string, number> = {
 /** Minimum level that bypasses organization/tenant scoping. */
 export const PLATFORM_LEVEL = 90;
 
+/**
+ * Internal/management role names that must NEVER surface to non-platform
+ * actors — not in listings, not in by-id reads, not in the permission matrix.
+ * Single source of truth: both the infrastructure listing query and the
+ * presentation read-scope guard reference this list so the secret role name is
+ * defined in exactly one place.
+ */
+export const INTERNAL_ROLE_NAMES: readonly string[] = ['Super Human'];
+
 export class RoleHierarchy {
   static levelOf(roleName: string): number {
     return ROLE_LEVELS[roleName] ?? 0;
+  }
+
+  /** True for internal/management roles hidden from non-platform actors. */
+  static isInternalRole(roleName: string): boolean {
+    return INTERNAL_ROLE_NAMES.includes(roleName);
   }
 
   /** Highest level among the actor's role names (0 when none are known). */
