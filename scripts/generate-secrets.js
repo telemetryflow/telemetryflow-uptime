@@ -96,6 +96,9 @@ secrets.SESSION_SECRET = generateSecret(length, format);
 
 // AES-256-GCM encryption keys (32 bytes => 64 hex chars)
 secrets.ENCRYPTION_KEY = generateHexString(64);
+// Dedicated keyed-HMAC secret for API-key hashing (ApiKey.hashSecret). Kept
+// independent of ENCRYPTION_KEY so the two never share key material.
+secrets.API_KEY_HASH_SECRET = generateHexString(64);
 secrets.MFA_ENCRYPTION_KEY = generateHexString(64);
 secrets.LLM_ENCRYPTION_KEY = generateHexString(64);
 // Dedicated key for notification channel credentials (Slack/PagerDuty/SMTP),
@@ -121,6 +124,7 @@ const envLines = () => [
   '',
   '# Encryption Keys (AES-256-GCM, 32 bytes / 64 hex)',
   `ENCRYPTION_KEY=${secrets.ENCRYPTION_KEY}`,
+  `API_KEY_HASH_SECRET=${secrets.API_KEY_HASH_SECRET}`,
   `MFA_ENCRYPTION_KEY=${secrets.MFA_ENCRYPTION_KEY}`,
   `LLM_ENCRYPTION_KEY=${secrets.LLM_ENCRYPTION_KEY}`,
   `NOTIFICATION_ENCRYPTION_KEY=${secrets.NOTIFICATION_ENCRYPTION_KEY}`,

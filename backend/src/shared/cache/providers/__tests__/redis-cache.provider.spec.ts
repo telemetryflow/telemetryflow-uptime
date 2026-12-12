@@ -1,4 +1,12 @@
-jest.mock('ioredis');
+// ioredis 5.x exports a *callable module* (`module.exports = Redis`) with no
+// `__esModule` flag. Jest 30's automocker no longer reconstructs the static
+// `.Redis` / `.default` members of a callable-module automock, so a bare
+// `jest.mock('ioredis')` leaves the named `Redis` import `undefined`. Provide
+// an explicit factory so the mock constructor is deterministic across versions.
+jest.mock('ioredis', () => {
+  const RedisMock = jest.fn();
+  return { __esModule: true, Redis: RedisMock, default: RedisMock };
+});
 
 import { Redis } from 'ioredis';
 import { RedisCacheProvider } from '../redis-cache.provider';

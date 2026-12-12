@@ -17,7 +17,18 @@ import {
 
 const SRC = path.resolve(__dirname, "../../..");
 
-/** Adding a line here means "anyone on the network may call this". Review it. */
+/**
+ * Adding a line here means "anyone on the network may call this". Review it.
+ *
+ * Scope note: this is the TelemetryFlow Uptime build, a subset of the full
+ * platform. SSO (SsoController + AuthController.ssoCallback/ssoLogin), ITSM
+ * inbound webhooks, public dashboards/graphs, RUM ingest, Sentry gateway/webhook
+ * and short-graph redirects are NOT part of the Uptime surface — their
+ * controllers do not exist in this repo — so their previously-public routes are
+ * intentionally absent below (removing them narrows the public surface; it never
+ * exposes anything new). The "no route is neither authenticated nor explicitly
+ * public" guard below still holds every actually-present route to account.
+ */
 const PUBLIC_ROUTES: string[] = [
   "AppController.getRoot",
   "AppController.getVersion",
@@ -30,8 +41,6 @@ const PUBLIC_ROUTES: string[] = [
   "AuthController.requestPasswordReminder",
   "AuthController.requestPasswordReset",
   "AuthController.resendVerificationEmail",
-  "AuthController.ssoCallback",
-  "AuthController.ssoLogin",
   "AuthController.verifyEmail",
   "AuthController.verifyMfa",
   "EmailVerificationController.verifyByCode",
@@ -39,29 +48,15 @@ const PUBLIC_ROUTES: string[] = [
   "HealthController.getVersion",
   "HealthController.health",
   "HealthController.metrics",
-  "ItsmWebhookController.receive",
   "PasswordResetController.forgotPassword",
   "PasswordResetController.requestPasswordReminder",
   "PasswordResetController.resetPassword",
   "PasswordResetController.validateToken",
-  "PublicDashboardController.getByToken",
-  "PublicGraphController.getByShortCode",
-  "PublicGraphController.getByToken",
   "PublicStatusPageController.confirmSubscription",
   "PublicStatusPageController.getPublicStatusPage",
   "PublicStatusPageController.getPublicStatusPageByToken",
   "PublicStatusPageController.subscribe",
   "PublicStatusPageController.unsubscribe",
-  "RumIngestController.preflightMetrics",
-  "RumIngestController.preflightTraces",
-  "SentryGatewayController.envelope",
-  "SentryGatewayController.store",
-  "SentryWebhookController.webhook",
-  "ShortGraphController.redirectShortCode",
-  "SsoController.callback",
-  "SsoController.callbackRedirect",
-  "SsoController.initiateAuth",
-  "SsoController.listEnabledProviders",
 ];
 
 interface Route {
@@ -124,7 +119,10 @@ describe("route security (zero trust)", () => {
   }, 300_000);
 
   it("discovers the application's routes", () => {
-    expect(routes.length).toBeGreaterThan(1000);
+    // Sanity that route discovery actually walked the controllers. The Uptime
+    // build is a scoped subset (~255 routes), far smaller than the full
+    // platform, so this is a low floor that still proves the scanner ran.
+    expect(routes.length).toBeGreaterThan(100);
   });
 
   it("has no route that is neither authenticated nor explicitly public", () => {

@@ -188,12 +188,16 @@ describe('AuditService', () => {
       expect(results).toHaveLength(1);
     });
 
-    it('should call insertAuditLogsToMainLogs as a fire-and-forget after successful insert', async () => {
+    it('does NOT mirror audit logs into the main logs table (mirroring was intentionally removed)', async () => {
       const { service, chService } = makeService();
 
       await service.log(BASE_LOG_OPTIONS);
 
-      expect(chService.insertAuditLogsToMainLogs).toHaveBeenCalledTimes(1);
+      // The audit→main-logs mirror was removed so audit entries are not
+      // duplicated into the main logs table (CLICKHOUSE_LOGS_ENABLED posture).
+      // insertAuditLogsToMainLogs still exists on the ClickHouse service but is
+      // no longer invoked by AuditService.log.
+      expect(chService.insertAuditLogsToMainLogs).not.toHaveBeenCalled();
     });
   });
 

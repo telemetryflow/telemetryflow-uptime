@@ -1,5 +1,10 @@
 import { ConfigService } from '@nestjs/config';
 import { EmailService, EmailTemplateType } from '../EmailService';
+import { EmailRendererService } from '../email/EmailRendererService';
+import { AuthEmailService } from '../email/AuthEmailService';
+import { SecurityEmailService } from '../email/SecurityEmailService';
+import { AlertEmailService } from '../email/AlertEmailService';
+import { UptimeEmailService } from '../email/UptimeEmailService';
 import {
   IEmailProvider,
   EmailResult,
@@ -27,22 +32,32 @@ const makeConfigService = (overrides: Record<string, string> = {}): ConfigServic
   get: jest.fn((key: string) => overrides[key] ?? undefined),
 } as unknown as ConfigService);
 
-function buildService(
+// EmailService is now a thin FACADE over a shared rendering CORE
+// (EmailRendererService — owns the provider, config, template loading via
+// onModuleInit, and all render/send primitives) plus per-category services.
+// Build the real chain so these end-to-end assertions still exercise the same
+// behaviour through the facade; the mocked provider remains the send/verify seam.
+async function buildService(
   provider: IEmailProvider = makeEmailProvider(),
   configOverrides: Record<string, string> = {},
-): EmailService {
+): Promise<EmailService> {
   const configService = makeConfigService(configOverrides);
-  // EmailService uses @Inject(EMAIL_PROVIDER) — we supply it positionally in tests
-  const service = new EmailService(provider as IEmailProvider, configService);
-  return service;
+  const core = new EmailRendererService(provider as IEmailProvider, configService);
+  await core.onModuleInit();
+  return new EmailService(
+    core,
+    new AuthEmailService(core),
+    new SecurityEmailService(core),
+    new AlertEmailService(core),
+    new UptimeEmailService(core),
+  );
 }
 
 describe('EmailService', () => {
   describe('constructor & onModuleInit', () => {
     it('should use APP_NAME from config when provided', async () => {
       const provider = makeEmailProvider();
-      const service = buildService(provider, { APP_NAME: 'MyApp', APP_URL: 'https://myapp.io' });
-      await service.onModuleInit();
+      const service = await buildService(provider, { APP_NAME: 'MyApp', APP_URL: 'https://myapp.io' });
       // sendVerificationEmail builds the link using appUrl from config
       await service.sendVerificationEmail('u@x.com', 'Alice', 'Smith', 'tok123');
       const sentArg = (provider.send as jest.Mock).mock.calls[0][0];
@@ -51,8 +66,7 @@ describe('EmailService', () => {
 
     it('should fall back to "TelemetryFlow" when APP_NAME is not set', async () => {
       const provider = makeEmailProvider();
-      const service = buildService(provider);
-      await service.onModuleInit();
+      const service = await buildService(provider);
       await service.sendVerificationEmail('u@x.com', 'Alice', 'Smith', 'tok123');
       const sentArg = (provider.send as jest.Mock).mock.calls[0][0];
       expect(sentArg.subject).toContain('TelemetryFlow');
@@ -62,8 +76,7 @@ describe('EmailService', () => {
   describe('verifyConnection', () => {
     it('should delegate to the email provider verify method', async () => {
       const provider = makeEmailProvider();
-      const service = buildService(provider);
-      await service.onModuleInit();
+      const service = await buildService(provider);
       const result = await service.verifyConnection();
       expect(result).toBe(true);
       expect(provider.verify).toHaveBeenCalledTimes(1);
@@ -72,8 +85,7 @@ describe('EmailService', () => {
     it('should propagate false when provider returns false', async () => {
       const provider = makeEmailProvider();
       (provider.verify as jest.Mock).mockResolvedValueOnce(false);
-      const service = buildService(provider);
-      await service.onModuleInit();
+      const service = await buildService(provider);
       expect(await service.verifyConnection()).toBe(false);
     });
   });
@@ -81,8 +93,7 @@ describe('EmailService', () => {
   describe('sendVerificationEmail', () => {
     it('should call provider.send with verification-related subject and link in html', async () => {
       const provider = makeEmailProvider();
-      const service = buildService(provider, { APP_URL: 'https://tfo.io' });
-      await service.onModuleInit();
+      const service = await buildService(provider, { APP_URL: 'https://tfo.io' });
       const result = await service.sendVerificationEmail('user@test.com', 'Jo', 'Doe', 'abc-token');
       expect(result.success).toBe(true);
       expect(provider.send).toHaveBeenCalledTimes(1);
@@ -94,8 +105,7 @@ describe('EmailService', () => {
     it('should return failure result when provider throws', async () => {
       const provider = makeEmailProvider();
       (provider.send as jest.Mock).mockRejectedValueOnce(new Error('SMTP timeout'));
-      const service = buildService(provider);
-      await service.onModuleInit();
+      const service = await buildService(provider);
       const result = await service.sendVerificationEmail('fail@test.com', 'X', 'Y', 'tok');
       expect(result.success).toBe(false);
       expect(result.error).toContain('SMTP timeout');
@@ -120,8 +130,7 @@ describe('EmailService', () => {
 
     it('should include FIRING in subject for active alert', async () => {
       const provider = makeEmailProvider();
-      const service = buildService(provider);
-      await service.onModuleInit();
+      const service = await buildService(provider);
       await service.sendAlertNotificationEmail('ops@test.com', baseNotification);
       const msg = (provider.send as jest.Mock).mock.calls[0][0];
       expect(msg.subject).toContain('CRITICAL');
@@ -130,8 +139,7 @@ describe('EmailService', () => {
 
     it('should include RESOLVED in subject for resolved alert', async () => {
       const provider = makeEmailProvider();
-      const service = buildService(provider);
-      await service.onModuleInit();
+      const service = await buildService(provider);
       await service.sendAlertNotificationEmail('ops@test.com', {
         ...baseNotification,
         status: 'resolved',
@@ -143,8 +151,7 @@ describe('EmailService', () => {
 
     it('should send to each recipient in an array and return last result', async () => {
       const provider = makeEmailProvider();
-      const service = buildService(provider);
-      await service.onModuleInit();
+      const service = await buildService(provider);
       const result = await service.sendAlertNotificationEmail(
         ['a@test.com', 'b@test.com'],
         baseNotification,
@@ -157,8 +164,7 @@ describe('EmailService', () => {
   describe('renderAlertNotificationHtml', () => {
     it('should return html string and subject without calling provider', async () => {
       const provider = makeEmailProvider();
-      const service = buildService(provider, { APP_NAME: 'TFO', APP_URL: 'https://tfo.io' });
-      await service.onModuleInit();
+      const service = await buildService(provider, { APP_NAME: 'TFO', APP_URL: 'https://tfo.io' });
       const { html, subject } = service.renderAlertNotificationHtml({
         alertInstanceId: 'i1',
         alertRuleId: 'r1',
@@ -180,8 +186,7 @@ describe('EmailService', () => {
 
     it('should use Resolved prefix when status is resolved', async () => {
       const provider = makeEmailProvider();
-      const service = buildService(provider, { APP_NAME: 'TFO' });
-      await service.onModuleInit();
+      const service = await buildService(provider, { APP_NAME: 'TFO' });
       const { subject } = service.renderAlertNotificationHtml({
         alertInstanceId: 'i2',
         alertRuleId: 'r2',
@@ -204,8 +209,7 @@ describe('EmailService', () => {
   describe('sendUptimeDownEmail', () => {
     it('should include DOWN in the subject and call provider once per string recipient', async () => {
       const provider = makeEmailProvider();
-      const service = buildService(provider);
-      await service.onModuleInit();
+      const service = await buildService(provider);
       await service.sendUptimeDownEmail('ops@test.com', {
         monitorId: 'm1',
         monitorName: 'API Health',
@@ -229,8 +233,7 @@ describe('EmailService', () => {
       const fs = require('fs');
       (fs.existsSync as jest.Mock).mockReturnValueOnce(false); // skip loading one template
       const provider = makeEmailProvider();
-      const service = buildService(provider);
-      await service.onModuleInit();
+      const service = await buildService(provider);
       // Force template removal by directly calling sendTemplateEmail with a type whose
       // template file was skipped — this is transparent via the returned failure envelope
       // We can test generic failure by making provider throw on any send

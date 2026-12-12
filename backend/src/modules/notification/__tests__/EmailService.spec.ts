@@ -26,6 +26,11 @@ jest.mock('handlebars', () => {
 
 import { ConfigService } from '@nestjs/config';
 import { EmailService, EmailTemplateType } from '../domain/services/EmailService';
+import { EmailRendererService } from '../domain/services/email/EmailRendererService';
+import { AuthEmailService } from '../domain/services/email/AuthEmailService';
+import { SecurityEmailService } from '../domain/services/email/SecurityEmailService';
+import { AlertEmailService } from '../domain/services/email/AlertEmailService';
+import { UptimeEmailService } from '../domain/services/email/UptimeEmailService';
 import { IEmailProvider, EmailResult } from '../infrastructure/providers/IEmailProvider';
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
@@ -46,15 +51,29 @@ function buildMockConfigService(overrides: Record<string, string> = {}): jest.Mo
   } as unknown as jest.Mocked<ConfigService>;
 }
 
+// EmailService is now a FACADE over a shared rendering CORE
+// (EmailRendererService — owns the provider, config, template loading via
+// onModuleInit, helpers and all render/send primitives) plus per-category
+// services. Build the real chain and return the core too, so the
+// onModuleInit/template-loading assertions can drive the core directly while
+// the facade methods still delegate through the same mocked provider.
 function buildEmailService(
   provider: IEmailProvider,
   config?: jest.Mocked<ConfigService>,
-): EmailService {
+): { service: EmailService; core: EmailRendererService } {
   const configService = config ?? buildMockConfigService({
     APP_NAME: 'TelemetryFlow-Test',
     APP_URL: 'http://localhost:5173',
   });
-  return new EmailService(provider, configService);
+  const core = new EmailRendererService(provider, configService);
+  const service = new EmailService(
+    core,
+    new AuthEmailService(core),
+    new SecurityEmailService(core),
+    new AlertEmailService(core),
+    new UptimeEmailService(core),
+  );
+  return { service, core };
 }
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
@@ -62,6 +81,7 @@ function buildEmailService(
 describe('EmailService', () => {
   let provider: jest.Mocked<IEmailProvider>;
   let service: EmailService;
+  let core: EmailRendererService;
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -75,9 +95,9 @@ describe('EmailService', () => {
     HandlebarsModule.compile.mockReturnValue(jest.fn().mockReturnValue('<html>rendered-email-content</html>'));
 
     provider = buildMockProvider();
-    service = buildEmailService(provider);
-    // Populate templates map
-    await service.onModuleInit();
+    ({ service, core } = buildEmailService(provider));
+    // Populate templates map (template loading lives in the rendering core)
+    await core.onModuleInit();
   });
 
   // ── onModuleInit ──────────────────────────────────────────────────────────
@@ -89,8 +109,8 @@ describe('EmailService', () => {
 
       // Act  — already called in beforeEach
 
-      // Assert — compile is called once per template file (20 templates)
-      expect(Handlebars.compile).toHaveBeenCalledTimes(20);
+      // Assert — compile is called once per template file (18 templates)
+      expect(Handlebars.compile).toHaveBeenCalledTimes(18);
     });
 
     it('registers Handlebars helpers', async () => {
@@ -114,7 +134,7 @@ describe('EmailService', () => {
       Handlebars.compile.mockClear();
 
       // Act
-      await service.onModuleInit();
+      await core.onModuleInit();
 
       // Assert — no templates compiled when files are missing
       expect(Handlebars.compile).not.toHaveBeenCalled();
@@ -483,8 +503,8 @@ describe('EmailService', () => {
     it('uses APP_NAME from ConfigService in subject lines', async () => {
       // Arrange
       const configService = buildMockConfigService({ APP_NAME: 'MyApp' });
-      const svc = buildEmailService(provider, configService);
-      await svc.onModuleInit();
+      const { service: svc, core: svcCore } = buildEmailService(provider, configService);
+      await svcCore.onModuleInit();
 
       // Act
       await svc.sendWelcomeEmail('u@x.com', 'Alice', 'B');
