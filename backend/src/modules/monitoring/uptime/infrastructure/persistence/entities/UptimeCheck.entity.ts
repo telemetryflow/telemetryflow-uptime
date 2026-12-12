@@ -44,6 +44,9 @@ export class UptimeCheckEntity {
   @Column({ type: "text", nullable: true })
   error: string;
 
+  @Column({ name: "error_code", length: 64, nullable: true })
+  errorCode: string;
+
   @Column({ name: "ssl_info", type: "jsonb", nullable: true })
   sslInfo: {
     valid: boolean;

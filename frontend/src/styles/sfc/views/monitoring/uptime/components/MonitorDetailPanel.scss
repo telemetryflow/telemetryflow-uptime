@@ -843,3 +843,28 @@
   color: var(--tfo-color-error, #d03050);
   font-weight: 500;
 }
+
+// error_code chip + message laid out inline in the Details cell
+.log-detail-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+
+  .log-error,
+  .log-note,
+  .log-ok,
+  .log-dim {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.log-code {
+  font-family: var(--tfo-font-mono, "JetBrains Mono", monospace);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  flex: 0 0 auto;
+}

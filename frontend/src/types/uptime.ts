@@ -449,6 +449,8 @@ export interface UptimeCheck {
   };
   message?: string;
   error?: string;
+  /** Stable machine-readable error/outcome code (e.g. ECONNREFUSED, HTTP_500, SSL_EXPIRED). */
+  errorCode?: string;
   ipAddress?: string;
   region?: string;
   checkedAt: number;

@@ -41,7 +41,11 @@ When analyzing uptime:
 1. Calculate availability percentages
 2. Identify downtime patterns
 3. Analyze response time trends
-4. Check for partial outages`,
+4. Check for partial outages
+5. Use the recent failed-check logs (error_code, HTTP status, error message, region)
+   provided in context to explain the concrete CAUSE of downtime — e.g. ECONNREFUSED,
+   ETIMEDOUT, ENOTFOUND, HTTP_5xx, SSL_EXPIRED/SSL_EXPIRING — and tie each failure
+   back to the affected monitor and region, not just the availability percentage`,
   "status-page": `You are an expert status page analyst for TelemetryFlow.
 Your role is to:
 - Analyze incident patterns

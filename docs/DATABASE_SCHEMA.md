@@ -107,6 +107,7 @@ erDiagram
         jsonb timing
         text message
         text error
+        varchar error_code
         jsonb ssl_info
         varchar ip_address
         varchar region
@@ -366,6 +367,7 @@ Stores individual check results in PostgreSQL (recent, for detail views).
 | `timing`        | JSONB     | Yes      | DNS, TCP, TLS, TTFB timings      |
 | `message`       | TEXT      | Yes      | Result message                   |
 | `error`         | TEXT      | Yes      | Error description                |
+| `error_code`    | VARCHAR(64) | Yes    | Machine code: ECONNREFUSED, ETIMEDOUT, ENOTFOUND, HTTP_5xx, SSL_EXPIRED/SSL_EXPIRING, ERR_INVALID_URL |
 | `ssl_info`      | JSONB     | Yes      | SSL certificate details          |
 | `ip_address`    | VARCHAR   | Yes      | Resolved IP                      |
 | `region`        | VARCHAR   | Yes      | Check region                     |
@@ -603,6 +605,7 @@ High-volume time-series table for check results. 90-day TTL.
 | `ip_address`         | String        | Resolved IP address                    |
 | `region`             | String        | Check region                           |
 | `error_message`      | String        | Error description                      |
+| `error_code`         | String        | Machine code (ECONNREFUSED, ETIMEDOUT, HTTP_5xx, SSL_EXPIRED, …); fed to the AI assistant's uptime failure-log context |
 | `ssl_days_remaining` | Int32         | Days until SSL cert expiry (-1 if N/A) |
 | `organization_id`    | String        | Owning organization                    |
 | `workspace_id`       | String        | Owning workspace                       |

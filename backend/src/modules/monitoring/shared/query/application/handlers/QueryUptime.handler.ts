@@ -94,6 +94,7 @@ const CHECK_COLUMNS = [
   "c.timing",
   "c.message",
   "c.error",
+  "c.error_code",
   "c.ssl_info",
   "c.response_body",
   "c.response_headers",

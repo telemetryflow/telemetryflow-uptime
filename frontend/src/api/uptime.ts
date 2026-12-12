@@ -415,6 +415,14 @@ function generateMockChecks(monitorId: string, count: number): UptimeCheck[] {
             ? "Server error"
             : "Connection timed out",
       error: status !== "success" ? `Error: ${status}` : undefined,
+      errorCode:
+        status === "success"
+          ? undefined
+          : status === "failure"
+            ? "HTTP_500"
+            : status === "timeout"
+              ? "ETIMEDOUT"
+              : "ECONNREFUSED",
       ipAddress: `192.168.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`,
       region: ["ap-southeast-3", "ap-southeast-3"][
         Math.floor(Math.random() * 2)
@@ -795,6 +803,7 @@ export const uptimeApi = {
       };
       message?: string;
       error?: string;
+      error_code?: string;
       ip_address?: string;
       region?: string;
       checked_at: string;
@@ -848,6 +857,7 @@ export const uptimeApi = {
         : undefined,
       message: c.message,
       error: c.error,
+      errorCode: c.error_code,
       ipAddress: c.ip_address,
       region: c.region,
       checkedAt: new Date(c.checked_at.endsWith("Z") || c.checked_at.includes("+") ? c.checked_at : c.checked_at + "Z").getTime(),

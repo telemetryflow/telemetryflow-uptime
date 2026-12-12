@@ -70,6 +70,16 @@ interface UptimeMonitorRow {
   max_response_ms: number;
 }
 
+interface UptimeFailureRow {
+  monitor_name: string;
+  status: string;
+  status_code: number;
+  error_code: string;
+  error_message: string;
+  region: string;
+  checked_at: string;
+}
+
 interface AuditLogRow {
   timestamp: string;
   user_id: string;
@@ -311,6 +321,45 @@ export class ContextCollectorService {
     });
     const monitors = await result.json<UptimeMonitorRow>();
 
+    // Pull the most recent FAILED check records so the assistant can reason about
+    // *why* monitors are failing (concrete error_code / HTTP status / message),
+    // not just the availability %. Wrapped in try/catch so a ClickHouse instance
+    // that has not yet applied the error_code migration still returns the
+    // availability context above instead of failing the whole collector.
+    let recentFailures: UptimeFailureRow[] = [];
+    try {
+      const failResult = await client.query({
+        query: `
+          SELECT
+            monitor_name,
+            status,
+            status_code,
+            error_code,
+            error_message,
+            region,
+            checked_at
+          FROM ${db}.uptime_checks
+          WHERE checked_at >= {fromTime:DateTime64(3)}
+            AND checked_at <= {toTime:DateTime64(3)}
+            AND organization_id = {orgId:String}
+            AND status != 'success'
+          ORDER BY checked_at DESC
+          LIMIT 50
+        `,
+        query_params: {
+          fromTime: fmtCH(timeRange.from),
+          toTime: fmtCH(timeRange.to),
+          orgId: organizationId,
+        },
+        format: "JSONEachRow",
+      });
+      recentFailures = await failResult.json<UptimeFailureRow>();
+    } catch (err) {
+      this.logger.debug(
+        `[ContextCollector] uptime failure-log query skipped: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+
     const highlights: string[] = [];
     if (monitors.length === 0) {
       highlights.push(
@@ -343,11 +392,37 @@ export class ContextCollectorService {
         );
       }
     }
+
+    // Surface failure causes from the recent check logs so the assistant can
+    // explain downtime by concrete error_code, not just availability %.
+    if (recentFailures.length > 0) {
+      const byCode = new Map<string, number>();
+      for (const f of recentFailures) {
+        const code = f.error_code || `HTTP_${f.status_code}` || f.status;
+        byCode.set(code, (byCode.get(code) ?? 0) + 1);
+      }
+      const codeBreakdown = [...byCode.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([code, n]) => `${code} (${n})`)
+        .join(", ");
+      highlights.push(
+        `${recentFailures.length} recent failed check(s). Failure causes: ${codeBreakdown}.`,
+      );
+      const sample = recentFailures
+        .slice(0, 5)
+        .map(
+          (f) =>
+            `${f.monitor_name} [${f.error_code || f.status}${f.status_code ? ` ${f.status_code}` : ""}]${f.error_message ? `: ${f.error_message}` : ""}`,
+        )
+        .join("; ");
+      highlights.push(`Latest failures: ${sample}.`);
+    }
+
     return {
       type: "uptime",
       timeRange,
       summary: highlights.join(" "),
-      data: { monitors, highlights },
+      data: { monitors, highlights, recentFailures },
     };
   }
 
