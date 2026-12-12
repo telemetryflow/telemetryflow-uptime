@@ -3,6 +3,7 @@ export { default as StatusPageBasicInfo } from "./StatusPageBasicInfo.vue";
 export { default as StatusPageMonitors } from "./StatusPageMonitors.vue";
 export { default as StatusPageTrend } from "./StatusPageTrend.vue";
 export { default as StatusPageUptimeStats } from "./StatusPageUptimeStats.vue";
+export { default as StatusPageLogs } from "./StatusPageLogs.vue";
 export { default as StatusPageDisplaySettings } from "./StatusPageDisplaySettings.vue";
 export { default as StatusPageBranding } from "./StatusPageBranding.vue";
 export { default as StatusPageActions } from "./StatusPageActions.vue";

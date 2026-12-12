@@ -145,7 +145,7 @@ const trendStats = computed(() => {
         rich-tooltip
       />
     </div>
-    <div class="grid grid--stats">
+    <div class="grid grid--stats trend-stats">
       <TfoStatCard size="small" icon="carbon:checkmark-filled" accent="success" value-color="#22c55e" :label="t('monitoring.statusPage.trend.up')" :value="trendStats.up" />
       <TfoStatCard size="small" icon="carbon:warning" accent="warning" value-color="#f59e0b" :label="t('monitoring.statusPage.trend.issues')" :value="trendStats.issues" />
       <TfoStatCard size="small" icon="carbon:warning-hex" accent="error" value-color="#ef4444" :label="t('monitoring.statusPage.trend.down')" :value="trendStats.down" />
