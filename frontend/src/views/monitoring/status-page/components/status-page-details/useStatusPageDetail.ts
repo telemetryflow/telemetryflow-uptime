@@ -273,6 +273,24 @@ export function useStatusPageDetail(statusPage: Ref<StatusPage | null>) {
     });
   });
 
+  // Flattened per-check log records across ALL linked monitors (recent-first),
+  // mirroring the Monitor-detail "Log Records" table. Each row is an uptime
+  // check enriched with its monitor's display name so an operator can read what
+  // every probe returned (time, status, HTTP code, latency, location, error)
+  // without leaving the status-page drawer.
+  const logRecords = computed<Array<UptimeCheck & { monitorName: string }>>(() => {
+    const nameById = new Map(
+      monitorUptimeData.value.map((m) => [m.id, m.name] as const),
+    );
+    const rows: Array<UptimeCheck & { monitorName: string }> = [];
+    for (const [monitorId, checks] of checksMap.value) {
+      const monitorName =
+        nameById.get(monitorId) || t("monitoring.statusPage.monitor");
+      for (const c of checks) rows.push({ ...c, monitorName });
+    }
+    return rows.sort((a, b) => b.checkedAt - a.checkedAt);
+  });
+
   // Incident timeline — derived from real uptime check failures (CH daily stats only)
   // Manual/seed incidents from PG are shown on the public page; this panel shows uptime-derived data
   const incidentTimeline = computed(() => {
@@ -582,6 +600,7 @@ export function useStatusPageDetail(statusPage: Ref<StatusPage | null>) {
     subscriberLoading,
     // computed
     monitorUptimeData,
+    logRecords,
     incidentTimeline,
     paginatedIncidentTimeline,
     incidentTotalPages,

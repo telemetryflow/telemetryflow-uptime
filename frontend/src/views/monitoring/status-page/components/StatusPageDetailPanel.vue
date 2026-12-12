@@ -19,6 +19,7 @@ import {
   StatusPageMonitors,
   StatusPageTrend,
   StatusPageUptimeStats,
+  StatusPageLogs,
   StatusPageDisplaySettings,
   StatusPageBranding,
   StatusPageActions,
@@ -54,6 +55,7 @@ const {
   subscriberCount,
   subscriberLoading,
   monitorUptimeData,
+  logRecords,
   incidentTimeline,
   paginatedIncidentTimeline,
   incidentTotalPages,
@@ -160,6 +162,8 @@ const incidentTotalCount = computed(() => incidentTimeline.value.length);
           />
 
           <StatusPageUptimeStats :stats="uptimeStatistics" />
+
+          <StatusPageLogs :logs="logRecords" />
 
           <StatusPageDisplaySettings :display="statusPage.display" />
 
