@@ -239,10 +239,112 @@ function mapInstanceToAlert(inst: BackendAlertInstance): Alert {
 }
 
 /**
+ * Deterministic per-evaluation value series for a mock alert snapshot (no
+ * Math.random, so snapshots are stable across renders). Ramps from a healthy
+ * baseline toward the breach value; for a resolved incident it recovers back
+ * below the threshold by the end of the window. Feeds BOTH the Metric Trend
+ * chart (ALR10009) and the inline SVG snapshot (buildMockSnapshotSvg).
+ */
+function mockValueHistory(a: Alert): Array<{ timestamp: number; value: number }> {
+  const POINTS = 24;
+  const end = a.endsAt ?? Date.now();
+  const span = Math.max(end - a.startsAt, POINTS * 60_000);
+  const step = span / (POINTS - 1);
+  const peak = a.value;
+  const thr = a.threshold ?? peak * 0.8;
+  const base = Math.min(thr, peak) * 0.72;
+  const amp = peak - base;
+  const out: Array<{ timestamp: number; value: number }> = [];
+  for (let i = 0; i < POINTS; i++) {
+    const p = i / (POINTS - 1); // 0..1 across the window
+    let v: number;
+    if (a.status === "resolved") {
+      // climb to the peak by ~60% of the window, then recover below threshold
+      const up = Math.min(p / 0.6, 1);
+      const down = p > 0.6 ? (p - 0.6) / 0.4 : 0;
+      v = base + amp * up - (amp + base - Math.min(thr, peak) * 0.6) * down;
+    } else {
+      // firing / pending — climb and stay above the threshold
+      v = base + amp * Math.min(p / 0.7, 1);
+    }
+    const wobble = Math.sin(i * 1.3) * amp * 0.04; // gentle deterministic jitter
+    out.push({
+      timestamp: Math.round(a.startsAt + i * step),
+      value: Math.round(Math.max(v + wobble, 0) * 100) / 100,
+    });
+  }
+  return out;
+}
+
+/**
+ * Render a self-contained inline SVG area/sparkline snapshot for a mock alert
+ * from its valueHistory + threshold. No network, no external assets. Colours
+ * are TFO chart hex (success #18a058, error #d03050, warning #f0a020, info
+ * #2080f0) — SVG cannot read CSS vars. Returned as the SVG source string; the
+ * caller wraps it in a data: URI for <img :src>.
+ */
+function buildMockSnapshotSvg(a: Alert): string {
+  const W = 640;
+  const H = 220;
+  const padL = 48;
+  const padR = 16;
+  const padT = 40;
+  const padB = 32;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const pts =
+    a.valueHistory && a.valueHistory.length > 1
+      ? a.valueHistory
+      : [
+          { timestamp: a.startsAt, value: a.value * 0.8 },
+          { timestamp: a.endsAt ?? Date.now(), value: a.value },
+        ];
+  const vals = pts.map((p) => p.value);
+  const thr = a.threshold ?? Math.max(...vals) * 0.8;
+  const maxV = Math.max(...vals, thr) * 1.1;
+  const minV = Math.min(...vals, thr) * 0.9;
+  const range = maxV - minV || 1;
+  const n = pts.length;
+  const x = (i: number) => padL + (plotW * i) / (n - 1);
+  const y = (v: number) => padT + plotH - (plotH * (v - minV)) / range;
+  const line = pts
+    .map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`)
+    .join(" ");
+  const area = `${line} L${x(n - 1).toFixed(1)},${(padT + plotH).toFixed(1)} L${x(0).toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+  const healthy = a.status === "resolved";
+  const stroke = healthy
+    ? "#18a058"
+    : a.severity === "critical"
+      ? "#d03050"
+      : a.severity === "warning"
+        ? "#f0a020"
+        : "#2080f0";
+  const fill = `${stroke}22`;
+  const thrY = y(thr).toFixed(1);
+  const esc = (s: string) =>
+    String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const title = esc(a.ruleName);
+  const sub = esc(
+    `current ${a.value}${a.threshold != null ? ` · threshold ${a.threshold}` : ""} · ${a.status}`,
+  );
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}">
+  <rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="#0b0f17"/>
+  <text x="${padL}" y="22" fill="#e6edf3" font-family="Inter,system-ui,sans-serif" font-size="14" font-weight="600">${title}</text>
+  <line x1="${padL}" y1="${thrY}" x2="${W - padR}" y2="${thrY}" stroke="#f0a020" stroke-width="1.25" stroke-dasharray="5 4"/>
+  <text x="${W - padR}" y="${Number(thrY) - 4}" fill="#f0a020" font-family="Inter,system-ui,sans-serif" font-size="10" text-anchor="end">threshold${a.threshold != null ? ` ${a.threshold}` : ""}</text>
+  <path d="${area}" fill="${fill}"/>
+  <path d="${line}" fill="none" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="${padL}" y="${H - 10}" fill="#8b98a8" font-family="Inter,system-ui,sans-serif" font-size="11">${sub}</text>
+</svg>`;
+}
+
+/**
  * Mock incident feed — a deterministic set of alert instances covering every
  * lifecycle (firing / acknowledged / resolved) across severities, so the
  * Operations → Incidents and Operations → Events pages are never empty in
  * mock mode (config.useMock). Timestamps are relative to "now" at call time.
+ * Each incident also carries a valueHistory + snapshot metadata so the alert
+ * detail drawer renders its Metric Trend chart AND its SVG snapshot in mock.
  */
 function buildMockIncidents(): Alert[] {
   const now = Date.now();
@@ -352,7 +454,16 @@ function buildMockIncidents(): Alert[] {
       hidx += 1;
     }
   }
-  return [...headline, ...historical];
+  // Attach a deterministic valueHistory + "present" snapshot metadata to every
+  // incident so the alert-detail drawer renders both the Metric Trend chart and
+  // the SVG snapshot image in mock mode (fetchSnapshotDataUri draws from these).
+  return [...headline, ...historical].map((a) => ({
+    ...a,
+    valueHistory: mockValueHistory(a),
+    snapshotStatus: "present" as const,
+    snapshotGeneratedAt: a.endsAt ?? a.updatedAt ?? Date.now(),
+    snapshotUrl: `mock://snapshot/${a.id}.svg`,
+  }));
 }
 
 /**
@@ -884,6 +995,14 @@ export const alertingApi = {
    * Returns a data: URI ready for <img :src>, or null on error.
    */
   async fetchSnapshotDataUri(alertInstanceId: string): Promise<string | null> {
+    // Mock mode: draw a self-contained inline SVG from the incident's
+    // valueHistory + threshold (no network, no JWT-gated backend call).
+    if (config.useMock) {
+      const alert = buildMockIncidents().find((a) => a.id === alertInstanceId);
+      if (!alert) return null;
+      const svg = buildMockSnapshotSvg(alert);
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    }
     try {
       const response = await iamClient.get<string>(
         `/alert-instances/${alertInstanceId}/snapshot`,
@@ -912,6 +1031,15 @@ export const alertingApi = {
     snapshotStatus?: string;
     snapshotGeneratedAt?: number;
   } | null> {
+    // Mock mode: resolve as a freshly-generated "present" snapshot. The caller
+    // then re-invokes fetchSnapshotDataUri, which redraws the inline SVG.
+    if (config.useMock) {
+      return {
+        snapshotUrl: `mock://snapshot/${alertInstanceId}.svg`,
+        snapshotStatus: "present",
+        snapshotGeneratedAt: Date.now(),
+      };
+    }
     try {
       const data = await iamClient.post<any>(
         `/alert-instances/${alertInstanceId}/snapshot/regenerate`,
