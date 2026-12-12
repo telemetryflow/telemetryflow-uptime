@@ -37,16 +37,29 @@ const props = withDefaults(
     overrideLoading?: boolean
     /** Category labels for bar charts (switches xAxis from time to category). */
     categoryLabels?: string[]
+    /**
+     * The caller fully owns this graph's data (via overrideSeries) — do NOT run
+     * the registry's own backend fetch. Set this when the series come from a
+     * dedicated endpoint (e.g. uptime monitor hourly-stats) rather than the
+     * generic telemetry graph API, so the panel never fires a request to an
+     * endpoint that does not exist in this deployment. Empty data still skips
+     * the fetch (overrideSeries is undefined while a monitor has no points).
+     */
+    callerDriven?: boolean
   }>(),
-  { height: 400 },
+  { height: 400, callerDriven: false },
 )
 
 // Defer fetch + render until the panel nears the viewport.
 const { target, isVisible } = useInViewport()
 
+// A caller-driven panel supplies its own series, so the registry's backend
+// fetch is suppressed entirely (never gated back on by visibility).
+const fetchEnabled = computed(() => isVisible.value && !props.callerDriven)
+
 const g = useGraphFromRegistry(props.graphId, {
   instanceId: props.instanceId,
-  enabled: isVisible,
+  enabled: fetchEnabled,
 })
 
 // Prefer caller-supplied series/loading when present; else the fetched registry data.

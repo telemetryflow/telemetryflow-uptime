@@ -286,10 +286,12 @@ const filterLabel = computed(() => {
     </template>
 
     <div class="graphs-grid">
-      <!-- Uptime % per URL -->
+      <!-- Uptime % per URL — data from uptime monitor checks/hourly-stats, not
+           the generic telemetry graph API (absent in this deployment). -->
       <TfoRegistryGraph
         graph-id="UPT10017"
         :height="400"
+        caller-driven
         :override-series="uptimeSeries"
         :override-loading="loading"
       />
@@ -298,6 +300,7 @@ const filterLabel = computed(() => {
       <TfoRegistryGraph
         graph-id="UPT10018"
         :height="400"
+        caller-driven
         :override-series="sslSeries"
         :override-loading="loading"
         :category-labels="sslCategoryLabels"
