@@ -160,7 +160,10 @@ describe('AuditInterceptor', () => {
     });
 
     it('should resolve event type DATA for kubernetes routes', async () => {
-      const ctx = makeMockContext('GET', '/api/v2/kubernetes/clusters');
+      // Use a state-changing verb: successful GETs on non-sensitive routes are
+      // intentionally not audited (high-frequency "view" noise), so a mutation
+      // is what actually exercises the kubernetes→DATA event-type classification.
+      const ctx = makeMockContext('POST', '/api/v2/kubernetes/clusters');
       const handler = makeCallHandler();
 
       await lastValueFrom(interceptor.intercept(ctx, handler));

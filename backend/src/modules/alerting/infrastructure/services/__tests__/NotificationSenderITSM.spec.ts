@@ -142,13 +142,16 @@ describe("NotificationSender — ServiceNow ITSM", () => {
   });
 
   it("resolves the open incident on resolved via correlation_id", async () => {
+    // sys_id must be a real 32-char-hex ServiceNow identifier: the sender
+    // validates /^[0-9a-f]{32}$/i before embedding it in the PATCH URL path
+    // (injection defence-in-depth), so a placeholder like "sys-42" is rejected.
     const mock = mockFetch([
       {
         match: "sysparm_query=",
         status: 200,
-        body: { result: [{ sys_id: "sys-42", number: "INC0010042" }] },
+        body: { result: [{ sys_id: "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6", number: "INC0010042" }] },
       },
-      { match: "/api/now/table/incident/sys-42", status: 200, body: { result: {} } },
+      { match: "/api/now/table/incident/a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6", status: 200, body: { result: {} } },
     ]);
     try {
       const result = await sender.send(
@@ -168,7 +171,7 @@ describe("NotificationSender — ServiceNow ITSM", () => {
       expect(decodeURIComponent(mock.calls[0].url)).toContain("correlation_id=fp-abc123");
       const patch = mock.calls[1];
       expect(patch.method).toBe("PATCH");
-      expect(patch.url).toContain("sys-42");
+      expect(patch.url).toContain("a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6");
       expect(patch.body.state).toBe("6");
       expect(patch.body.close_notes).toContain("recovered");
     } finally {

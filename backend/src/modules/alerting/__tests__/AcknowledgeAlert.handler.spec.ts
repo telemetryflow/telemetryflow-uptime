@@ -21,6 +21,7 @@ const mockInstance = {
   getCaption: () => undefined,
   getCurrentValue: () => 90,
   getThreshold: () => 80,
+  getValueHistory: () => [],
   getLabels: () => ({}),
   getAnnotations: () => ({}),
   getImpactedResources: () => [],

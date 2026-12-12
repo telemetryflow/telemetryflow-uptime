@@ -8,7 +8,16 @@
 
 import { NotificationChannelRepository } from '../infrastructure/repositories/NotificationChannelRepository';
 import { NotificationChannelEntity } from '../infrastructure/entities/NotificationChannel.entity';
+import { ChannelConfigCipher } from '../infrastructure/crypto/ChannelConfigCipher';
 import { Repository } from 'typeorm';
+
+// Identity cipher: the repository now encrypts config secrets on write and
+// decrypts on read. For these DB-mocked tests we round-trip config unchanged so
+// the stored/returned config assertions stay meaningful.
+const identityCipher = {
+  encryptConfig: jest.fn((config: unknown) => config),
+  decryptConfig: jest.fn((config: unknown) => config),
+} as unknown as ChannelConfigCipher;
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
 
@@ -79,6 +88,7 @@ describe('NotificationChannelRepository', () => {
     mockRepo = buildMockRepo();
     repo = new NotificationChannelRepository(
       mockRepo as unknown as Repository<NotificationChannelEntity>,
+      identityCipher,
     );
   });
 

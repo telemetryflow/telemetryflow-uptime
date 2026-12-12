@@ -250,6 +250,15 @@ describe("Feature: frontend-backend-auth-integration", () => {
             // Generate a valid TOTP secret
             const secret = "JBSWY3DPEHPK3PXP"; // Base32 encoded secret
 
+            // Test isolation: the service keeps per-secret TOTP replay
+            // protection (usedTimeSteps), and fast-check reuses this fixed
+            // secret across runs within the same 30s window — so without a
+            // reset, run #2 is rejected as a replay. Clear it per iteration so
+            // each generated scenario is independent.
+            (
+              mfaService as unknown as { usedTimeSteps: Map<string, number> }
+            ).usedTimeSteps.clear();
+
             // Create MFA session
             const mfaToken = mfaService.createMfaSession(userId, {
               deviceId: "device-id",

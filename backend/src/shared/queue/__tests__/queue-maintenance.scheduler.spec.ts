@@ -75,8 +75,8 @@ describe("QueueMaintenanceScheduler", () => {
         6 * 3_600_000,
         5000,
       );
-      // count(10000) - cap(2000) + limit(5000) = 13000
-      expect(queueService.cleanDeadLetter).toHaveBeenCalledWith(0, 13_000);
+      // count(10000) - cap(500, QUEUE_DLQ_MAX_JOBS default) + limit(5000) = 14500
+      expect(queueService.cleanDeadLetter).toHaveBeenCalledWith(0, 14_500);
     });
 
     it("respects env overrides for cap and grace", async () => {
@@ -161,11 +161,11 @@ describe("QueueMaintenanceScheduler", () => {
 
       await scheduler.maintain();
 
-      // waiting(9000) - cap(5000) + limit(5000) = 9000
+      // waiting(9000) - cap(800, QUEUE_TELEMETRY_MAX_WAITING default) + limit(5000) = 13200
       expect(queueService.cleanJobs).toHaveBeenCalledWith(
         expect.anything(),
         0,
-        9000,
+        13200,
         "wait",
       );
     });

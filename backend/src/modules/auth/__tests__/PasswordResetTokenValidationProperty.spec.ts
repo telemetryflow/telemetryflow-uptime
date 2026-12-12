@@ -11,7 +11,7 @@
 
 import fc from "fast-check";
 import { Test, TestingModule } from "@nestjs/testing";
-import { BadRequestException } from "@nestjs/common";
+import { BadRequestException, Logger } from "@nestjs/common";
 import { ConfirmPasswordResetHandler } from "../application/handlers/ConfirmPasswordReset.handler";
 import { ConfirmPasswordResetCommand } from "../application/commands/ConfirmPasswordReset.command";
 import { RequestPasswordResetHandler } from "../application/handlers/RequestPasswordReset.handler";
@@ -498,9 +498,11 @@ describe("Feature: frontend-backend-auth-integration", () => {
               .mockRejectedValue(new Error("SMTP connection failed"));
             jest.spyOn(auditService, "logAuth").mockResolvedValue(undefined);
 
-            // Spy on console.error to verify error logging
-            const consoleErrorSpy = jest
-              .spyOn(console, "error")
+            // Spy on the NestJS Logger to verify error logging. Production
+            // logs via `this.logger.error(...)` (ConfirmPasswordReset.handler),
+            // NOT console.error — the repo forbids console.* in production code.
+            const loggerErrorSpy = jest
+              .spyOn(Logger.prototype, "error")
               .mockImplementation();
 
             // Execute command
@@ -524,10 +526,11 @@ describe("Feature: frontend-backend-auth-integration", () => {
             // Property: Sessions should be invalidated
             expect(sessionService.revokeUserSessions).toHaveBeenCalled();
 
-            // Property: Email failure should be logged to console
-            expect(consoleErrorSpy).toHaveBeenCalledWith(
+            // Property: Email failure should be logged via the Logger. The
+            // handler passes the error's stack string as the second argument.
+            expect(loggerErrorSpy).toHaveBeenCalledWith(
               expect.stringContaining("Failed to send password reset confirmation email"),
-              expect.any(Error),
+              expect.any(String),
             );
 
             // Property: Success should still be logged
@@ -537,7 +540,7 @@ describe("Feature: frontend-backend-auth-integration", () => {
               expect.any(Object),
             );
 
-            consoleErrorSpy.mockRestore();
+            loggerErrorSpy.mockRestore();
 
             return true;
           },

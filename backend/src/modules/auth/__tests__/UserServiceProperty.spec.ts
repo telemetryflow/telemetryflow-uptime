@@ -2,23 +2,27 @@
  * Property-Based Tests for User Service - Password Hashing
  *
  * Feature: frontend-backend-auth-integration
- * Property 37: Password hashing with bcrypt
+ * Property 37: Password hashing with argon2id
  * Validates: Requirements 10.10
  *
- * Tests that all passwords are hashed using bcrypt with a cost factor of at least 12,
- * ensuring secure password storage and verification.
+ * Tests that all passwords are hashed using argon2id with the configured
+ * parameters (m=19456, t=3, p=4), ensuring secure password storage and
+ * verification. (Password hashing migrated from bcrypt to argon2id per the
+ * CLAUDE.md mandate; verification goes through UserService.verifyPassword.)
  */
 
 import fc from "fast-check";
 import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import * as bcrypt from "bcrypt";
 import { UserService } from "../services/user.service";
 import { UserEntity } from "../../iam/infrastructure/persistence/entities/User.entity";
 
+/** Full argon2id PHC prefix produced by UserService.ARGON2_OPTIONS. */
+const ARGON2ID_PREFIX = /^\$argon2id\$v=19\$m=19456,t=3,p=4\$/;
+
 describe("Feature: frontend-backend-auth-integration", () => {
-  describe("Property 37: Password hashing with bcrypt", () => {
+  describe("Property 37: Password hashing with argon2id", () => {
     let service: UserService;
     let userRepository: Repository<UserEntity>;
 
@@ -44,7 +48,7 @@ describe("Feature: frontend-backend-auth-integration", () => {
     });
 
     it(
-      "should hash any valid password using bcrypt with cost factor 12",
+      "should hash any valid password using argon2id with the configured parameters",
       async () => {
         await fc.assert(
         fc.asyncProperty(
@@ -71,22 +75,20 @@ describe("Feature: frontend-backend-auth-integration", () => {
             // Property 2: Hash must be different from the original password
             expect(hash).not.toBe(password);
 
-            // Property 3: Hash must be a valid bcrypt hash (starts with $2b$ or $2a$)
-            expect(hash).toMatch(/^\$2[ab]\$/);
+            // Property 3: Hash must be a valid argon2id PHC string with the
+            // configured memory/time/parallelism parameters.
+            expect(hash).toMatch(ARGON2ID_PREFIX);
 
-            // Property 4: Hash must use cost factor 12 (encoded in hash as $2b$12$)
-            const costFactorMatch = hash.match(/^\$2[ab]\$(\d+)\$/);
-            expect(costFactorMatch).not.toBeNull();
-            const costFactor = parseInt(costFactorMatch![1], 10);
-            expect(costFactor).toBe(12);
-
-            // Property 5: Hash must be verifiable with bcrypt.compare
-            const isValid = await bcrypt.compare(password, hash);
+            // Property 5: Hash must be verifiable via UserService.verifyPassword
+            const isValid = await service.verifyPassword(password, hash);
             expect(isValid).toBe(true);
 
             // Property 6: Hash must not verify with a different password
             const differentPassword = password + "X";
-            const isInvalid = await bcrypt.compare(differentPassword, hash);
+            const isInvalid = await service.verifyPassword(
+              differentPassword,
+              hash,
+            );
             expect(isInvalid).toBe(false);
 
             return true;
@@ -122,8 +124,8 @@ describe("Feature: frontend-backend-auth-integration", () => {
             expect(hash1).not.toBe(hash2);
 
             // Property: Both hashes should verify the same password
-            const isValid1 = await bcrypt.compare(password, hash1);
-            const isValid2 = await bcrypt.compare(password, hash2);
+            const isValid1 = await service.verifyPassword(password, hash1);
+            const isValid2 = await service.verifyPassword(password, hash2);
             expect(isValid1).toBe(true);
             expect(isValid2).toBe(true);
 
@@ -228,11 +230,12 @@ describe("Feature: frontend-backend-auth-integration", () => {
           async (password) => {
             const hash = await service.hashPassword(password);
 
-            // Property: All hashes must follow bcrypt format
-            expect(hash).toMatch(/^\$2[ab]\$12\$/);
+            // Property: All hashes must follow the argon2id PHC format
+            expect(hash).toMatch(ARGON2ID_PREFIX);
 
-            // Property: Hash length should be consistent (60 characters for bcrypt)
-            expect(hash.length).toBe(60);
+            // Property: argon2id encodes salt+digest, so the hash is well
+            // beyond bcrypt's fixed 60 chars (variable, but always long).
+            expect(hash.length).toBeGreaterThan(60);
 
             // Property: Hash must be verifiable
             const isValid = await service.verifyPassword(password, hash);
@@ -248,7 +251,7 @@ describe("Feature: frontend-backend-auth-integration", () => {
   );
 
     it(
-      "should use minimum cost factor of 12 as per security requirements",
+      "should use the configured argon2id work factors as per security requirements",
       async () => {
         await fc.assert(
         fc.asyncProperty(
@@ -265,17 +268,21 @@ describe("Feature: frontend-backend-auth-integration", () => {
           async (password) => {
             const hash = await service.hashPassword(password);
 
-            // Extract cost factor from hash
-            const costFactorMatch = hash.match(/^\$2[ab]\$(\d+)\$/);
-            expect(costFactorMatch).not.toBeNull();
+            // Extract the argon2id work factors from the PHC string
+            const paramsMatch = hash.match(
+              /^\$argon2id\$v=19\$m=(\d+),t=(\d+),p=(\d+)\$/,
+            );
+            expect(paramsMatch).not.toBeNull();
 
-            const costFactor = parseInt(costFactorMatch![1], 10);
+            const memoryCost = parseInt(paramsMatch![1], 10);
+            const timeCost = parseInt(paramsMatch![2], 10);
+            const parallelism = parseInt(paramsMatch![3], 10);
 
-            // Property: Cost factor must be at least 12 (Requirement 10.10)
-            expect(costFactor).toBeGreaterThanOrEqual(12);
-
-            // Property: Cost factor should be exactly 12 as configured
-            expect(costFactor).toBe(12);
+            // Property: work factors must meet the configured security minimums
+            // (OWASP argon2id guidance — Requirement 10.10).
+            expect(memoryCost).toBeGreaterThanOrEqual(19456);
+            expect(timeCost).toBeGreaterThanOrEqual(3);
+            expect(parallelism).toBeGreaterThanOrEqual(1);
 
             return true;
           },
@@ -302,8 +309,8 @@ describe("Feature: frontend-backend-auth-integration", () => {
         const hash = await service.hashPassword(password);
 
         // Property: All edge case passwords must hash successfully
-        expect(hash).toMatch(/^\$2[ab]\$12\$/);
-        expect(hash.length).toBe(60);
+        expect(hash).toMatch(ARGON2ID_PREFIX);
+        expect(hash.length).toBeGreaterThan(60);
 
         // Property: All edge case hashes must verify correctly
         const isValid = await service.verifyPassword(password, hash);

@@ -5,6 +5,11 @@ import {
   isPublishedSecret,
 } from "../secret-policy";
 
+// Secrets the generator must emit for a secure Uptime production deploy.
+// DB_MONITORING_ENCRYPTION_KEY and ATLAS_ENCRYPTION_KEY are intentionally
+// absent: the DB-monitoring and MongoDB-Atlas modules are not part of the
+// Uptime scope, so no code reads those keys. (They remain in secret-policy's
+// shared denylist for the full platform, but Uptime does not generate them.)
 const REQUIRED_KEYS = [
   "JWT_SECRET",
   "JWT_REFRESH_SECRET",
@@ -13,8 +18,6 @@ const REQUIRED_KEYS = [
   "API_KEY_HASH_SECRET",
   "MFA_ENCRYPTION_KEY",
   "LLM_ENCRYPTION_KEY",
-  "DB_MONITORING_ENCRYPTION_KEY",
-  "ATLAS_ENCRYPTION_KEY",
   "NOTIFICATION_ENCRYPTION_KEY",
 ];
 

@@ -73,9 +73,11 @@ export class MemoryCacheProvider implements OnModuleInit, OnModuleDestroy {
   }
 
   async deletePattern(pattern: string): Promise<number> {
-    // Escape regex metacharacters except * which becomes .*
+    // Escape regex metacharacters except * (not in the class below), which
+    // then becomes `.*`. The `*` is left unescaped by the class, so the
+    // conversion must target the bare `*`, not an escaped `\*`.
     const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(`^${escaped.replace(/\\\*/g, '.*')}$`);
+    const regex = new RegExp(`^${escaped.replace(/\*/g, '.*')}$`);
     let count = 0;
     for (const key of this.store.keys()) {
       if (regex.test(key)) {
