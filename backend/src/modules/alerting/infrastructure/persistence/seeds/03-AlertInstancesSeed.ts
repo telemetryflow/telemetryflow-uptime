@@ -147,7 +147,28 @@ export class AlertInstancesSeed extends BaseSeed {
       );
 
       if (existing) {
-        this.logSkip(`Alert instance exists: ${inst.title}`);
+        // Backfill value history on demo rows created before this seed populated
+        // it, so the Metric Trend chart (widget ALR10009) renders on already-
+        // deployed environments after a re-seed. Idempotent: only touches rows
+        // whose history is still empty/single-point.
+        await dataSource.query(
+          `UPDATE "alert_instances"
+              SET "value_history" = $1::jsonb
+            WHERE "fingerprint" = $2
+              AND COALESCE(jsonb_array_length("value_history"), 0) <= 1`,
+          [
+            JSON.stringify(
+              this.buildValueHistory(
+                inst.starts_at,
+                now,
+                inst.current_value,
+                inst.threshold,
+              ),
+            ),
+            inst.fingerprint,
+          ],
+        );
+        this.logSkip(`Alert instance exists: ${inst.title} (value history backfilled if empty)`);
         continue;
       }
 
@@ -161,6 +182,18 @@ export class AlertInstancesSeed extends BaseSeed {
         description: inst.description,
         current_value: inst.current_value,
         threshold: inst.threshold,
+        // Per-evaluation history so the Metric Trend chart (widget ALR10009)
+        // renders a real trend instead of its empty state. A live-firing
+        // instance accumulates these via AlertInstance.updateValue on each
+        // evaluation; seeded demo instances need them pre-populated.
+        value_history: JSON.stringify(
+          this.buildValueHistory(
+            inst.starts_at,
+            now,
+            inst.current_value,
+            inst.threshold,
+          ),
+        ),
         labels: inst.labels,
         annotations: inst.annotations,
         fingerprint: inst.fingerprint,
@@ -190,5 +223,40 @@ export class AlertInstancesSeed extends BaseSeed {
     } // end org loop
 
     this.log(`Alert instances seeded: ${inserted} created, ${totalInstances - inserted} skipped`);
+  }
+
+  /**
+   * Build a deterministic ~24-point rising value history from startsAt→now so
+   * the alert-detail Metric Trend chart (widget ALR10009, which needs >1 point
+   * and refuses to fabricate a ramp from a single value) renders a real line
+   * for seeded demo instances. Mirrors the frontend mock ramp: climb from a
+   * base below the threshold and stay above it (firing). Shape matches the
+   * AlertInstance value_history column ({ ts: ISO-8601, value }).
+   */
+  private buildValueHistory(
+    startsAt: Date,
+    now: Date,
+    currentValue: number,
+    threshold: number,
+  ): Array<{ ts: string; value: number }> {
+    const POINTS = 24;
+    const start = startsAt.getTime();
+    const span = Math.max(now.getTime() - start, POINTS * 60_000);
+    const step = span / (POINTS - 1);
+    const peak = currentValue;
+    const thr = threshold || peak * 0.8;
+    const base = Math.min(thr, peak) * 0.72;
+    const amp = peak - base;
+    const out: Array<{ ts: string; value: number }> = [];
+    for (let i = 0; i < POINTS; i++) {
+      const p = i / (POINTS - 1); // 0..1 across the window
+      const v = base + amp * Math.min(p / 0.7, 1); // climb and hold above threshold
+      const wobble = Math.sin(i * 1.3) * amp * 0.04; // gentle deterministic jitter
+      out.push({
+        ts: new Date(start + i * step).toISOString(),
+        value: Math.round(Math.max(v + wobble, 0) * 100) / 100,
+      });
+    }
+    return out;
   }
 }
