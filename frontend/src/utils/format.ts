@@ -407,15 +407,15 @@ export function formatMetricNumber(num: number | string): string {
  *
  *   • |x| ≥ 1e15 (beyond T)   → scientific  (1.5e18)
  *   • 1e3 … 1e15              → K / M / B / T   (45000 → "45K", 1_234_567 →
- *                               "1.235M", 2.3e9 → "2.3B", 1e12 → "1T")
- *   • 1 … 1e3                 → plain decimal   (42 → "42", 3.14159 → "3.142")
+ *                               "1.23M", 2.3e9 → "2.3B", 1e12 → "1T")
+ *   • 1 … 1e3                 → plain decimal   (42 → "42", 3.14159 → "3.14")
  *   • 1e-3 … 1                → milli "m"       (0.5 → "500m", 0.015 → "15m")
  *   • 1e-6 … 1e-3             → micro "µ"       (0.0000234 → "23.4µ")
  *   • 1e-9 … 1e-6             → nano  "n"       (0.0000000234 → "23.4n")
  *   • 1e-12 … 1e-9            → pico  "p"
  *   • 0 < |x| < 1e-12 (beyond pico) → scientific  (5e-15 → "5e-15")
  *
- * All tiers round to ≤3 decimals with trailing zeros trimmed. Non-finite / NaN
+ * All tiers round to ≤2 decimals with trailing zeros trimmed. Non-finite / NaN
  * → "0" (KPI tiles must never render blank or "NaN"). Sign is always preserved.
  * Tune the scientific cut-overs from ONE place via STAT_SCI_ABOVE /
  * STAT_SCI_BELOW. Units (bytes/ms/percent) are NOT handled here — the stat card
@@ -424,15 +424,15 @@ export function formatMetricNumber(num: number | string): string {
 export const STAT_SCI_ABOVE = 1e15;
 export const STAT_SCI_BELOW = 1e-12;
 
-/** Round to ≤3 decimals and drop trailing zeros / dangling dot. */
-function trimTo3(v: number): string {
+/** Round to ≤2 decimals and drop trailing zeros / dangling dot. */
+function trimTo2(v: number): string {
   if (Number.isInteger(v)) return String(v);
-  return stripTrailingZeros(v.toFixed(3));
+  return stripTrailingZeros(v.toFixed(2));
 }
 
-/** Scientific notation with a ≤3-digit mantissa and a clean exponent. */
+/** Scientific notation with a ≤2-digit mantissa and a clean exponent. */
 function toScientific(n: number): string {
-  const [mantissa, exp] = n.toExponential(3).split("e");
+  const [mantissa, exp] = n.toExponential(2).split("e");
   return `${stripTrailingZeros(mantissa)}e${Number(exp)}`;
 }
 
@@ -447,19 +447,19 @@ export function formatStatValue(num: number | string): string {
   if (abs >= STAT_SCI_ABOVE || abs < STAT_SCI_BELOW) return toScientific(n);
 
   // Large magnitudes → uppercase compact suffix ladder.
-  if (abs >= 1e12) return `${trimTo3(n / 1e12)}T`;
-  if (abs >= 1e9) return `${trimTo3(n / 1e9)}B`;
-  if (abs >= 1e6) return `${trimTo3(n / 1e6)}M`;
-  if (abs >= 1e3) return `${trimTo3(n / 1e3)}K`;
+  if (abs >= 1e12) return `${trimTo2(n / 1e12)}T`;
+  if (abs >= 1e9) return `${trimTo2(n / 1e9)}B`;
+  if (abs >= 1e6) return `${trimTo2(n / 1e6)}M`;
+  if (abs >= 1e3) return `${trimTo2(n / 1e3)}K`;
 
   // 1 ≤ |x| < 1000 → plain decimal.
-  if (abs >= 1) return trimTo3(n);
+  if (abs >= 1) return trimTo2(n);
 
   // Sub-unit magnitudes → SI small prefixes (milli / micro / nano / pico).
-  if (abs >= 1e-3) return `${trimTo3(n / 1e-3)}m`;
-  if (abs >= 1e-6) return `${trimTo3(n / 1e-6)}µ`;
-  if (abs >= 1e-9) return `${trimTo3(n / 1e-9)}n`;
-  return `${trimTo3(n / 1e-12)}p`;
+  if (abs >= 1e-3) return `${trimTo2(n / 1e-3)}m`;
+  if (abs >= 1e-6) return `${trimTo2(n / 1e-6)}µ`;
+  if (abs >= 1e-9) return `${trimTo2(n / 1e-9)}n`;
+  return `${trimTo2(n / 1e-12)}p`;
 }
 
 /**
@@ -523,8 +523,8 @@ export function fmtAxisMs(v: number): string {
   if (!Number.isFinite(v)) return "0";
   const abs = Math.abs(v);
   if (abs === 0) return "0";
-  if (abs >= 1_000_000) return `${+(v / 1_000_000).toFixed(1)}M`;
-  if (abs >= 1_000) return `${+(v / 1_000).toFixed(1)}K`;
+  if (abs >= 1_000_000) return `${+(v / 1_000_000).toFixed(2)}M`;
+  if (abs >= 1_000) return `${+(v / 1_000).toFixed(2)}K`;
   // Sub-millisecond → human-readable SI: 0.0077 → "7.7m", 2.34e-5 → "23.4µ"
   if (abs < 1) {
     if (abs < 1e-3) return `${+(v * 1e6).toPrecision(3)}µ`;
@@ -539,7 +539,7 @@ export function fmtAxisMs(v: number): string {
  * Format generic counts/rates for chart y-axis labels, tooltips, and legend
  * MIN/MAX/AVG/LAST stats. Delegates to `formatStatValue` so GRAPH values read
  * identically to the stat-card KPIs: uppercase K/M/B/T up, SI milli/micro/nano/
- * pico down, ≤3 decimals, scientific only beyond the ladder (45000 → "45K",
+ * pico down, ≤2 decimals, scientific only beyond the ladder (45000 → "45K",
  * 2.3e9 → "2.3B", 0.0077 → "7.7m", 2.34e-5 → "23.4µ"). null / undefined / NaN /
  * Infinity all collapse to "0" so a missing value still renders a readable point.
  */
@@ -554,7 +554,7 @@ export function fmtAxisNum(v: number): string {
 export function fmtAxisPct(v: number): string {
   v = Number(v);
   if (!Number.isFinite(v)) return "0%";
-  return Number.isInteger(v) ? `${v}%` : `${+v.toFixed(1)}%`;
+  return Number.isInteger(v) ? `${v}%` : `${+v.toFixed(2)}%`;
 }
 
 /**
