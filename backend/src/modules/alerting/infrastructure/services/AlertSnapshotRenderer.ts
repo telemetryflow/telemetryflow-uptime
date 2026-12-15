@@ -542,24 +542,50 @@ function wrapText(text: string, maxChars: number, maxLines: number): string[] {
   const words = text.split(" ");
   const lines: string[] = [];
   let current = "";
-  for (const word of words) {
+  let overflow = false;
+  const commit = () => {
+    if (current) {
+      lines.push(current);
+      current = "";
+    }
+  };
+  for (let word of words) {
+    // Hard-break a single word wider than a full line so a long, space-less
+    // query/metric expression wraps instead of overflowing the canvas edge.
+    while (word.length > maxChars) {
+      if (lines.length >= maxLines) break;
+      commit();
+      if (lines.length >= maxLines) break;
+      lines.push(word.slice(0, maxChars));
+      word = word.slice(maxChars);
+    }
+    if (lines.length >= maxLines) {
+      overflow = true;
+      break;
+    }
     if (current.length === 0) {
       current = word;
     } else if (current.length + 1 + word.length <= maxChars) {
       current += ` ${word}`;
     } else {
-      lines.push(current);
+      commit();
+      if (lines.length >= maxLines) {
+        overflow = true;
+        break;
+      }
       current = word;
-      if (lines.length === maxLines) break;
     }
   }
-  if (lines.length < maxLines && current) lines.push(current);
-  // Truncation guard: when the budget cut content, end the last line with …
-  const consumed = lines.join(" ").length;
-  if (consumed < text.length - 3) {
-    lines[lines.length - 1] = `${lines[lines.length - 1].slice(0, maxChars - 1)}…`;
+  if (lines.length < maxLines) commit();
+  else if (current.length > 0) overflow = true;
+  // Truncation guard: when the char/line budget cut content, end the last
+  // (capped) line with an ellipsis so the displayed length stays bounded —
+  // queries never overflow the snapshot, keeping every alert visually consistent.
+  if (overflow && lines.length > 0) {
+    const i = lines.length - 1;
+    lines[i] = `${lines[i].slice(0, Math.max(1, maxChars - 1))}…`;
   }
-  return lines;
+  return lines.slice(0, maxLines);
 }
 
 function escapeXml(value: string): string {
