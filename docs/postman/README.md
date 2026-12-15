@@ -7,8 +7,14 @@ with **positive and negative BDD scenarios** (Postman/Chai `pm.expect`).
   — monitors, checks, uptime queries.
 - [`collections/TFO-status-pages.postman_collection.json`](./collections/TFO-status-pages.postman_collection.json)
   — status pages, public status, subscriptions.
-- [`TFO-Uptime.postman_environment.json`](./TFO-Uptime.postman_environment.json)
-  — `baseUrl`, `email`, `password`, `accessToken`, `apiKey` (fill in your own creds).
+- [`environments/`](./environments) — separate environment files
+  `TFO-Uptime.Local`, `.Staging`, `.Production` `.postman_environment.json`
+  (`baseUrl`, `email`, `password`, `accessToken`, `apiKey` — fill in your own creds;
+  all ship with **placeholder** creds).
+
+Each collection opens with a **TelemetryFlow banner** (in its description) carrying
+the module, operation counts, and vendor/licence/support — mirroring the TFO-Agent
+startup banner.
 
 > These two collections are the Uptime/Status-Page slice of the TFO Platform API,
 > mirrored here from `telemetryflow-platform-monolith/docs/postman`. They share the
@@ -43,9 +49,9 @@ Auth is collection-level **Bearer** `{{accessToken}}`; v2 endpoints are prefixed
 ```bash
 npm i -g newman
 newman run docs/postman/collections/TFO-uptime.postman_collection.json \
-  -e docs/postman/TFO-Uptime.postman_environment.json
+  -e docs/postman/environments/TFO-Uptime.Local.postman_environment.json
 newman run docs/postman/collections/TFO-status-pages.postman_collection.json \
-  -e docs/postman/TFO-Uptime.postman_environment.json
+  -e docs/postman/environments/TFO-Uptime.Local.postman_environment.json
 ```
 
 ## BDD assertions
