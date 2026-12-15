@@ -150,14 +150,14 @@ export const COMMON_TIMEZONES: TzEntry[] = [
 export const useTimeRangeStore = defineStore(
   'tfo-time-range',
   () => {
-    const range = ref<QuickRange>('15m') // global default: Last 15 minutes
+    const range = ref<QuickRange>('30m') // global default: Last 30 minutes
     const refresh = ref<RefreshInterval>('5m') // global default: auto-refresh 5 minutes
     const timezone = ref('Asia/Jakarta')
 
     // Mode: 'relative' = a rolling "now - X" preset; 'absolute' = a fixed
     // from/to window (epoch ms) chosen from the calendar or explicit dates.
     const mode = ref<'relative' | 'absolute'>('relative')
-    const absFrom = ref<number>(Date.now() - 15 * 60 * 1000)
+    const absFrom = ref<number>(Date.now() - 30 * 60 * 1000)
     const absTo = ref<number>(Date.now())
 
     const now = ref(Date.now())

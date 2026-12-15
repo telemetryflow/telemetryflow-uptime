@@ -33,9 +33,9 @@ export const useAppStore = defineStore("app", () => {
   const collectorStatus = ref<CollectorStatus | null>(null);
   const isConnected = ref(false);
   const refreshInterval = ref(300000);
-  const globalInterval = ref("15m");
+  const globalInterval = ref("30m");
   const globalTimeRange = ref({
-    start: Date.now() - 900000, // 15 minutes ago
+    start: Date.now() - 1800000, // 30 minutes ago
     end: Date.now(),
   });
   /** Selected timezone — "UTC", "browser", or IANA name (e.g., "Asia/Jakarta") */
