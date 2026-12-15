@@ -297,7 +297,7 @@ export function renderAlertSnapshotSvg(input: AlertSnapshotInput): string {
   // offset so short values keep the compact layout.
   const metaX = Math.max(
     PADDING + 160,
-    PADDING + Math.ceil(approxTextWidth(valueText, 26)) + 20,
+    PADDING + Math.ceil(approxTextWidth(valueText, 26)) + 30,
   );
   const valueBlock = `<text x="${PADDING}" y="${valueBaselineY}" font-family="Inter, sans-serif" font-size="26" font-weight="700" fill="${valueColor}">${valueText}</text>${
     thresholdText
