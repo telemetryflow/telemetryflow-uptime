@@ -76,6 +76,38 @@ const STATUS_COLORS: Record<string, string> = {
   pending: "#8B5CF6",
 };
 
+// Threshold reference line colour — a neutral dark slate-gray, deliberately NOT
+// the severity accent, so the dashed threshold stands apart from the trend line.
+const THRESHOLD_COLOR = "#334155";
+
+// Per-concept chip colours (keyed by the chip's leading label, lowercased, with
+// underscores already normalised to spaces by buildContextChips). Each chip
+// renders as a tinted pill in its concept colour; non-keyed chips (impacted
+// resources / tags) use the slate default.
+const CHIP_COLORS: Record<string, string> = {
+  service: "#2563EB",
+  "service name": "#2563EB",
+  app: "#9333EA",
+  instance: "#7C3AED",
+  host: "#0891B2",
+  hostname: "#0891B2",
+  pod: "#4F46E5",
+  "pod name": "#4F46E5",
+  namespace: "#0D9488",
+  cluster: "#16A34A",
+  environment: "#D97706",
+  env: "#D97706",
+  region: "#DB2777",
+};
+const CHIP_DEFAULT_COLOR = "#475569";
+
+function chipColorFor(label: string): string {
+  const key = label.includes(":")
+    ? label.split(":")[0].trim().toLowerCase()
+    : "";
+  return CHIP_COLORS[key] ?? CHIP_DEFAULT_COLOR;
+}
+
 // Label keys that most identify WHERE an alert fired — surfaced as context chips
 // (first match wins per concept), in priority order.
 const IDENTIFYING_LABEL_KEYS = [
@@ -97,7 +129,7 @@ const IDENTIFYING_LABEL_KEYS = [
 const CANVAS_WIDTH = 640;
 const BASE_HEIGHT = 280;
 const PADDING = 24;
-const CHART_LEFT = 60; // room for y-axis value labels
+const CHART_LEFT = 72; // left gutter: accent bar | rotated unit | value ticks | plot
 const CHART_RIGHT = CANVAS_WIDTH - PADDING;
 const BASE_CHART_TOP = 96;
 const BASE_HEADER_HEIGHT = 80;
@@ -146,6 +178,13 @@ function computeScale(series: number[], threshold?: number): ChartScale {
 export function renderAlertSnapshotSvg(input: AlertSnapshotInput): string {
   const severity = (input.severity || "warning").toLowerCase();
   const accent = SEVERITY_COLORS[severity] || SEVERITY_COLORS.warning;
+  // Colour the leading status/severity tag in the title (e.g. "[RESOLVED]" green,
+  // "[CRITICAL]" red, "[WARNING]" orange, "[INFO]" blue) so the condition reads
+  // at a glance. Resolved uses the resolved-status green; all others use the
+  // severity accent.
+  const titleTagColor = /^\[RESOLVED\]/i.test(input.title ?? "")
+    ? STATUS_COLORS.resolved
+    : accent;
   const title = escapeXml(input.title || "Alert");
   // Wrap BEFORE escaping — wrapping an already-escaped string splits XML
   // entities mid-sequence (&am|p;) and skews the width budget (the visible
@@ -153,11 +192,9 @@ export function renderAlertSnapshotSvg(input: AlertSnapshotInput): string {
   const captionRaw = input.caption ?? "";
   const caption = captionRaw ? escapeXml(captionRaw) : "";
   const priority = input.priority ? escapeXml(input.priority) : "";
-  const metricLabel = input.metricLabel ? escapeXml(input.metricLabel) : "";
-  const ruleName = input.ruleName ? escapeXml(input.ruleName) : "";
+  const metricLabelRaw = input.metricLabel ?? "";
   const unit = input.unit ? escapeXml(input.unit) : "";
   const firedAtMs = toEpochMs(input.firedAt);
-  const firedAtText = firedAtMs ? escapeXml(formatTime(firedAtMs)) : "";
 
   const series = Array.isArray(input.series) ? input.series : [];
   const currentValue = input.currentValue;
@@ -191,11 +228,28 @@ export function renderAlertSnapshotSvg(input: AlertSnapshotInput): string {
   const valueBaselineY = captionLastBaseline + 30; // big value sits below caption
   // Reserve a band under the header for the context-chip row when present.
   const chipsBandHeight = chipLabels.length > 0 ? 30 : 0;
+  // Reserve a band for the metric-label (query) row ABOVE the chart. The query
+  // is wrapped to up to 2 lines that fit the plot width so it never clips the
+  // canvas edge, and the reserved height pushes the chart down so it never
+  // overlaps the context chips or the top gridline.
+  const METRIC_LABEL_MAX_CHARS = 84;
+  const METRIC_LABEL_LINE_H = 14;
+  const metricLines = metricLabelRaw
+    ? wrapText(metricLabelRaw, METRIC_LABEL_MAX_CHARS, 2).map(escapeXml)
+    : [];
+  const metricBandHeight =
+    metricLines.length > 0 ? metricLines.length * METRIC_LABEL_LINE_H + 10 : 0;
   GEO.headerHeight = valueBaselineY + 14;
   GEO.chartTop =
-    BASE_CHART_TOP + (GEO.headerHeight - BASE_HEADER_HEIGHT) + chipsBandHeight;
+    BASE_CHART_TOP +
+    (GEO.headerHeight - BASE_HEADER_HEIGHT) +
+    chipsBandHeight +
+    metricBandHeight;
   GEO.height =
-    BASE_HEIGHT + (GEO.headerHeight - BASE_HEADER_HEIGHT) + chipsBandHeight;
+    BASE_HEIGHT +
+    (GEO.headerHeight - BASE_HEADER_HEIGHT) +
+    chipsBandHeight +
+    metricBandHeight;
   GEO.chartBottom = GEO.height - 56;
 
   const valueText =
@@ -256,35 +310,53 @@ export function renderAlertSnapshotSvg(input: AlertSnapshotInput): string {
   // Context-chip row (WHERE it fired) drawn in the reserved band under the header.
   const chipsRowBlock = buildChipsRow(chipLabels, GEO.headerHeight + 8);
 
-  const metricLabelBlock = metricLabel
-    ? `<text x="${CHART_LEFT}" y="${GEO.chartTop - 8}" font-family="Inter, sans-serif" font-size="11" fill="#94A3B8">${metricLabel}</text>`
-    : "";
+  // Stack the wrapped query lines so the LAST sits 8px above the chart top line
+  // and earlier lines rise into the reserved band (clear of the chips row).
+  const metricLabelBlock = metricLines
+    .map((line, i) => {
+      const y =
+        GEO.chartTop - 8 - (metricLines.length - 1 - i) * METRIC_LABEL_LINE_H;
+      return `<text x="${CHART_LEFT}" y="${y}" font-family="Inter, sans-serif" font-size="11" fill="#94A3B8">${line}</text>`;
+    })
+    .join("");
 
   const yAxisBlock = buildYAxis(scale, unit);
   const xAxisBlock = buildXAxis(firedAtMs, input.windowMs, series.length > 0);
-  const trendPath = buildTrendPolyline(series, scale);
+  const trendPath = buildTrendPolyline(series, scale, accent);
   const thresholdLine = thresholdText
     ? buildThresholdLine(threshold, scale)
     : "";
 
-  const footerParts: string[] = [];
-  if (ruleName) footerParts.push(`rule: ${ruleName}`);
-  if (firedAtText) footerParts.push(`fired: ${firedAtText}`);
+  // Footer (rule • fired • for) wrapped to a single width-fitting line so a long
+  // rule name never clips the canvas edge. Built from RAW parts then escaped
+  // (wrapping an already-escaped string could split an XML entity mid-sequence).
+  const footerPartsRaw: string[] = [];
+  if (input.ruleName) footerPartsRaw.push(`rule: ${input.ruleName}`);
+  if (firedAtMs) footerPartsRaw.push(`fired: ${formatTime(firedAtMs)}`);
   if (input.durationMs !== undefined && input.durationMs > 0)
-    footerParts.push(`for: ${escapeXml(formatDuration(input.durationMs))}`);
-  const footer = footerParts.length
-    ? `<text x="${PADDING}" y="${GEO.height - 12}" font-family="Inter, sans-serif" font-size="10" fill="#94A3B8">${footerParts.join("  •  ")}</text>`
+    footerPartsRaw.push(`for: ${formatDuration(input.durationMs)}`);
+  const footerLine = footerPartsRaw.length
+    ? (wrapText(footerPartsRaw.join("  •  "), 108, 1)[0] ?? "")
+    : "";
+  const footer = footerLine
+    ? `<text x="${PADDING}" y="${GEO.height - 12}" font-family="Inter, sans-serif" font-size="10" fill="#94A3B8">${escapeXml(footerLine)}</text>`
     : "";
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${CANVAS_WIDTH}" height="${GEO.height}" viewBox="0 0 ${CANVAS_WIDTH} ${GEO.height}" font-family="Inter, sans-serif">
+  <defs><linearGradient id="tfoAreaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${accent}" stop-opacity="0.22"/><stop offset="1" stop-color="${accent}" stop-opacity="0.02"/></linearGradient></defs>
   <rect x="0" y="0" width="${CANVAS_WIDTH}" height="${GEO.height}" fill="#FFFFFF"/>
   <rect x="0" y="0" width="6" height="${GEO.height}" fill="${accent}"/>
   <rect x="0" y="0" width="${CANVAS_WIDTH}" height="${GEO.headerHeight}" fill="#F8FAFC"/>
   ${titleLines
-    .map(
-      (line, i) =>
-        `<text x="${PADDING}" y="${PADDING + 18 + i * 20}" font-family="Inter, sans-serif" font-size="16" font-weight="700" fill="#0F172A">${line}</text>`,
-    )
+    .map((line, i) => {
+      const y = PADDING + 18 + i * 20;
+      let inner = line;
+      if (i === 0) {
+        const m = line.match(/^(\[[^\]]*\])([\s\S]*)$/);
+        if (m) inner = `<tspan fill="${titleTagColor}">${m[1]}</tspan>${m[2]}`;
+      }
+      return `<text x="${PADDING}" y="${y}" font-family="Inter, sans-serif" font-size="16" font-weight="700" fill="#0F172A">${inner}</text>`;
+    })
     .join("\n  ")}
   ${captionBlock}
   ${valueBlock}
@@ -306,7 +378,8 @@ export function renderAlertSnapshotSvg(input: AlertSnapshotInput): string {
  * Y-axis: the value unit (rotated, left edge) + 3 value ticks (max/mid/min).
  */
 function buildYAxis(scale: ChartScale, unit: string): string {
-  const labelX = 14;
+  // Sit clear of the 6px accent bar (left) and the right-anchored value ticks.
+  const labelX = 18;
   // The y-axis is ALWAYS labeled — callers rarely carry a unit on the rule,
   // so fall back to "value" rather than leaving the axis unlabeled.
   const unitLabel = unit || "value";
@@ -350,7 +423,11 @@ function buildXAxis(
     .join("");
 }
 
-function buildTrendPolyline(series: number[], scale: ChartScale): string {
+function buildTrendPolyline(
+  series: number[],
+  scale: ChartScale,
+  accent: string,
+): string {
   if (series.length === 0) {
     // Flat illustrative baseline when no history is available.
     const y = scale.yFor(scale.min + scale.span / 2);
@@ -359,40 +436,49 @@ function buildTrendPolyline(series: number[], scale: ChartScale): string {
 
   if (series.length === 1) {
     // Single sample: a one-point polyline draws NOTHING (zero length).
-    // Draw a short solid segment through the point so the trend, the dot and
-    // the threshold line stay visually meaningful from the first evaluation.
+    // Draw a short solid segment + a small filled area through the point so the
+    // trend, the dot and the threshold line stay meaningful from the first
+    // evaluation.
     const y = scale.yFor(series[0]);
     const cx = (CHART_LEFT + CHART_RIGHT) / 2;
     const half = 36;
-    const line = `<line x1="${round(cx - half)}" y1="${round(y)}" x2="${round(cx + half)}" y2="${round(y)}" stroke="#0F172A" stroke-width="2"/>`;
-    const dot = `<circle cx="${round(cx)}" cy="${round(y)}" r="3" fill="#0F172A"/>`;
-    return `${line}${dot}`;
+    const area = `<path d="M${round(cx - half)},${round(y)} L${round(cx + half)},${round(y)} L${round(cx + half)},${round(GEO.chartBottom)} L${round(cx - half)},${round(GEO.chartBottom)} Z" fill="url(#tfoAreaGrad)" stroke="none"/>`;
+    const line = `<line x1="${round(cx - half)}" y1="${round(y)}" x2="${round(cx + half)}" y2="${round(y)}" stroke="${accent}" stroke-width="2"/>`;
+    const dot = `<circle cx="${round(cx)}" cy="${round(y)}" r="3" fill="${accent}"/>`;
+    return `${area}${line}${dot}`;
   }
 
   const stepX = (CHART_RIGHT - CHART_LEFT) / Math.max(series.length - 1, 1);
 
-  const points = series
-    .map((value, i) => {
-      const x = CHART_LEFT + i * stepX;
-      const y = scale.yFor(value);
-      return `${round(x)},${round(y)}`;
-    })
-    .join(" ");
+  // Shared coordinates drive the area fill, the line, and the markers.
+  const coords = series.map((value, i) => ({
+    x: round(CHART_LEFT + i * stepX),
+    y: round(scale.yFor(value)),
+  }));
+  const first = coords[0];
+  const last = coords[coords.length - 1];
 
-  const dots = series
-    .map((value, i) => {
-      const x = CHART_LEFT + i * stepX;
-      const y = scale.yFor(value);
-      return `<circle cx="${round(x)}" cy="${round(y)}" r="2.5" fill="#0F172A"/>`;
-    })
+  const points = coords.map((c) => `${c.x},${c.y}`).join(" ");
+
+  // Filled area under the line down to the chart baseline (line-area chart).
+  const areaPath = `M${first.x},${first.y} ${coords
+    .slice(1)
+    .map((c) => `L${c.x},${c.y}`)
+    .join(" ")} L${last.x},${round(GEO.chartBottom)} L${first.x},${round(GEO.chartBottom)} Z`;
+  const area = `<path d="${areaPath}" fill="url(#tfoAreaGrad)" stroke="none"/>`;
+
+  const dots = coords
+    .map((c) => `<circle cx="${c.x}" cy="${c.y}" r="2.5" fill="${accent}"/>`)
     .join("");
 
-  return `<polyline points="${points}" fill="none" stroke="#0F172A" stroke-width="2"/>${dots}`;
+  return `${area}<polyline points="${points}" fill="none" stroke="${accent}" stroke-width="2"/>${dots}`;
 }
 
 function buildThresholdLine(threshold: number, scale: ChartScale): string {
   const y = scale.yFor(threshold);
-  return `<line x1="${CHART_LEFT}" y1="${round(y)}" x2="${CHART_RIGHT}" y2="${round(y)}" stroke="#E5484D" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${CHART_RIGHT}" y="${round(y - 4)}" font-family="Inter, sans-serif" font-size="10" fill="#E5484D" text-anchor="end">threshold</text>`;
+  // Dark slate-gray (not the severity accent) so the threshold reads as a neutral
+  // reference line, clearly distinct from the colored trend line.
+  return `<line x1="${CHART_LEFT}" y1="${round(y)}" x2="${CHART_RIGHT}" y2="${round(y)}" stroke="${THRESHOLD_COLOR}" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${CHART_RIGHT}" y="${round(y - 4)}" font-family="Inter, sans-serif" font-size="10" fill="${THRESHOLD_COLOR}" text-anchor="end">threshold</text>`;
 }
 
 function formatNumber(value: number): string {
@@ -512,8 +598,9 @@ function buildChipsRow(chips: string[], y: number): string {
     const w = Math.round(label.length * 5.9 + 18);
     if (x + w > CHART_RIGHT) break; // keep to one line
     const esc = escapeXml(label);
+    const color = chipColorFor(label);
     parts.push(
-      `<g><rect x="${x}" y="${y}" width="${w}" height="20" rx="10" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1"/><text x="${x + w / 2}" y="${y + 14}" font-family="Inter, sans-serif" font-size="10" fill="#475569" text-anchor="middle">${esc}</text></g>`,
+      `<g><rect x="${x}" y="${y}" width="${w}" height="20" rx="10" fill="${color}" fill-opacity="0.12" stroke="${color}" stroke-opacity="0.45" stroke-width="1"/><text x="${x + w / 2}" y="${y + 14}" font-family="Inter, sans-serif" font-size="10" fill="${color}" text-anchor="middle">${esc}</text></g>`,
     );
     x += w + 6;
   }
