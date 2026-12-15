@@ -291,13 +291,21 @@ export function renderAlertSnapshotSvg(input: AlertSnapshotInput): string {
       ? accent
       : "#0F172A";
 
+  // Meta block (threshold + breach) sits to the RIGHT of the value. Position it
+  // past the (approx-measured) value text so a long value+unit like
+  // "3.33 restarts" never overlaps the threshold caption; floor at the original
+  // offset so short values keep the compact layout.
+  const metaX = Math.max(
+    PADDING + 160,
+    PADDING + Math.ceil(approxTextWidth(valueText, 26)) + 20,
+  );
   const valueBlock = `<text x="${PADDING}" y="${valueBaselineY}" font-family="Inter, sans-serif" font-size="26" font-weight="700" fill="${valueColor}">${valueText}</text>${
     thresholdText
-      ? `<text x="${PADDING + 160}" y="${valueBaselineY - 12}" font-family="Inter, sans-serif" font-size="13" fill="#64748B">threshold ${thresholdText}</text>`
+      ? `<text x="${metaX}" y="${valueBaselineY - 12}" font-family="Inter, sans-serif" font-size="13" fill="#64748B">threshold ${thresholdText}</text>`
       : ""
   }${
     breachText
-      ? `<text x="${PADDING + 160}" y="${valueBaselineY + 5}" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="${accent}">${escapeXml(breachText)}</text>`
+      ? `<text x="${metaX}" y="${valueBaselineY + 5}" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="${accent}">${escapeXml(breachText)}</text>`
       : ""
   }`;
 
@@ -613,6 +621,24 @@ function buildChipsRow(chips: string[], y: number): string {
     x += w + 6;
   }
   return parts.join("");
+}
+
+/**
+ * Rough text width (px) for Inter bold at a given font size — used only to lay
+ * out the value/threshold blocks without a DOM text metric. Per-character
+ * em-fraction advances, deliberately a touch generous so blocks never overlap.
+ */
+function approxTextWidth(text: string, fontSize: number): number {
+  let em = 0;
+  for (const ch of text) {
+    if (ch === " ") em += 0.3;
+    else if (ch === "." || ch === "," || ch === ":") em += 0.3;
+    else if (ch >= "0" && ch <= "9") em += 0.6;
+    else if (ch >= "A" && ch <= "Z") em += 0.7;
+    else if (ch >= "a" && ch <= "z") em += 0.58;
+    else em += 0.6;
+  }
+  return em * fontSize;
 }
 
 /**
