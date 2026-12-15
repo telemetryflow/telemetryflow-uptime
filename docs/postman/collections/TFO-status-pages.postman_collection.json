@@ -1,0 +1,1733 @@
+{
+  "info": {
+    "name": "TFO Platform \u2014 status-pages",
+    "description": "TelemetryFlow Platform API \u2014 **status-pages** module.\n\nPositive + negative BDD scenarios (Postman/Chai `pm.expect`). Set `baseUrl`, `email`, `password` in the environment, run **00 \u2014 Login** first to populate `{accessToken}`, then the rest.\n\nGenerated from docs/api/openapi.json \u2014 do not hand-edit; re-run `backend/scripts/generate-postman.py`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "lastCreatedId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "00 \u2014 Login (sets {{accessToken}})",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v2/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v2",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Login returned a token', function () {",
+              "  const b = pm.response.json();",
+              "  const t = b.accessToken || (b.data && b.data.accessToken) || b.token;",
+              "  pm.expect(t, 'accessToken in response').to.be.a('string');",
+              "  pm.collectionVariables.set('accessToken', t);",
+              "  pm.environment.set('accessToken', t);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "custom-domain",
+      "item": [
+        {
+          "name": "DELETE custom-domain \u2014 Remove custom domain",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/status-pages/{id}/custom-domain",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "status-pages",
+                ":id",
+                "custom-domain"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST custom-domain \u2014 Set custom domain",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/status-pages/{id}/custom-domain",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "status-pages",
+                ":id",
+                "custom-domain"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "// Capture a created id for chaining, if the API returns one.",
+                  "pm.test(\"Capture created id (if any)\", function () {",
+                  "  try {",
+                  "    const b = pm.response.json();",
+                  "    const id = b && (b.id || (b.data && b.data.id));",
+                  "    if (id) pm.collectionVariables.set('lastCreatedId', id);",
+                  "  } catch (e) { /* non-JSON body */ }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST verify \u2014 Verify custom domain",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/status-pages/{id}/custom-domain/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "status-pages",
+                ":id",
+                "custom-domain",
+                "verify"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "// Capture a created id for chaining, if the API returns one.",
+                  "pm.test(\"Capture created id (if any)\", function () {",
+                  "  try {",
+                  "    const b = pm.response.json();",
+                  "    const id = b && (b.id || (b.data && b.data.id));",
+                  "    if (id) pm.collectionVariables.set('lastCreatedId', id);",
+                  "  } catch (e) { /* non-JSON body */ }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dashboards",
+      "item": [
+        {
+          "name": "GET {token} \u2014 Get public dashboard by share token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/public/dashboards/{token}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "public",
+                "dashboards",
+                ":token"
+              ],
+              "variable": [
+                {
+                  "key": "token",
+                  "value": "<token>"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "pm.test(\"Body is JSON when present\", function () {",
+                  "  if (pm.response.code !== 204 && pm.response.text()) {",
+                  "    pm.expect(() => pm.response.json()).to.not.throw();",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "graphs",
+      "item": [
+        {
+          "name": "GET {code} \u2014 Resolve short code to shared graph metadata (no login required)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/public/graphs/s/{code}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "public",
+                "graphs",
+                "s",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "<code>"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "pm.test(\"Body is JSON when present\", function () {",
+                  "  if (pm.response.code !== 204 && pm.response.text()) {",
+                  "    pm.expect(() => pm.response.json()).to.not.throw();",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET {token} \u2014 Get a shared graph by public token (no login required)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/public/graphs/{token}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "public",
+                "graphs",
+                ":token"
+              ],
+              "variable": [
+                {
+                  "key": "token",
+                  "value": "<token>"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "pm.test(\"Body is JSON when present\", function () {",
+                  "  if (pm.response.code !== 204 && pm.response.text()) {",
+                  "    pm.expect(() => pm.response.json()).to.not.throw();",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "incidents",
+      "item": [
+        {
+          "name": "GET incidents \u2014 List incidents",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/status-pages/{id}/incidents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "status-pages",
+                ":id",
+                "incidents"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "0",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "investigating",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "pm.test(\"Body is JSON when present\", function () {",
+                  "  if (pm.response.code !== 204 && pm.response.text()) {",
+                  "    pm.expect(() => pm.response.json()).to.not.throw();",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST incidents \u2014 Create incident",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/status-pages/{id}/incidents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "status-pages",
+                ":id",
+                "incidents"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "// Capture a created id for chaining, if the API returns one.",
+                  "pm.test(\"Capture created id (if any)\", function () {",
+                  "  try {",
+                  "    const b = pm.response.json();",
+                  "    const id = b && (b.id || (b.data && b.data.id));",
+                  "    if (id) pm.collectionVariables.set('lastCreatedId', id);",
+                  "  } catch (e) { /* non-JSON body */ }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT {incidentId} \u2014 Update incident",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/status-pages/{id}/incidents/{incidentId}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "status-pages",
+                ":id",
+                "incidents",
+                ":incidentId"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                },
+                {
+                  "key": "incidentId",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST resolve \u2014 Resolve incident",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/status-pages/{id}/incidents/{incidentId}/resolve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "status-pages",
+                ":id",
+                "incidents",
+                ":incidentId",
+                "resolve"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                },
+                {
+                  "key": "incidentId",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "// Capture a created id for chaining, if the API returns one.",
+                  "pm.test(\"Capture created id (if any)\", function () {",
+                  "  try {",
+                  "    const b = pm.response.json();",
+                  "    const id = b && (b.id || (b.data && b.data.id));",
+                  "    if (id) pm.collectionVariables.set('lastCreatedId', id);",
+                  "  } catch (e) { /* non-JSON body */ }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST updates \u2014 Add incident update",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/status-pages/{id}/incidents/{incidentId}/updates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "status-pages",
+                ":id",
+                "incidents",
+                ":incidentId",
+                "updates"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                },
+                {
+                  "key": "incidentId",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "// Capture a created id for chaining, if the API returns one.",
+                  "pm.test(\"Capture created id (if any)\", function () {",
+                  "  try {",
+                  "    const b = pm.response.json();",
+                  "    const id = b && (b.id || (b.data && b.data.id));",
+                  "    if (id) pm.collectionVariables.set('lastCreatedId', id);",
+                  "  } catch (e) { /* non-JSON body */ }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "monitors",
+      "item": [
+        {
+          "name": "POST monitors \u2014 Add monitor to status page",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/status-pages/{id}/monitors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "status-pages",
+                ":id",
+                "monitors"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "// Capture a created id for chaining, if the API returns one.",
+                  "pm.test(\"Capture created id (if any)\", function () {",
+                  "  try {",
+                  "    const b = pm.response.json();",
+                  "    const id = b && (b.id || (b.data && b.data.id));",
+                  "    if (id) pm.collectionVariables.set('lastCreatedId', id);",
+                  "  } catch (e) { /* non-JSON body */ }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE {monitorId} \u2014 Remove monitor from status page",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/status-pages/{id}/monitors/{monitorId}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "status-pages",
+                ":id",
+                "monitors",
+                ":monitorId"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                },
+                {
+                  "key": "monitorId",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT {monitorId} \u2014 Update monitor on status page",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/status-pages/{id}/monitors/{monitorId}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "status-pages",
+                ":id",
+                "monitors",
+                ":monitorId"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                },
+                {
+                  "key": "monitorId",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "s",
+      "item": [
+        {
+          "name": "GET {code} \u2014 Short URL redirect for shared graphs (no login required)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/s/{code}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "s",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "<code>"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "pm.test(\"Body is JSON when present\", function () {",
+                  "  if (pm.response.code !== 204 && pm.response.text()) {",
+                  "    pm.expect(() => pm.response.json()).to.not.throw();",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "status",
+      "item": [
+        {
+          "name": "GET confirm-subscription \u2014 Confirm subscription",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/public/status/confirm-subscription",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "public",
+                "status",
+                "confirm-subscription"
+              ],
+              "query": [
+                {
+                  "key": "token",
+                  "value": "string",
+                  "disabled": false
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "pm.test(\"Body is JSON when present\", function () {",
+                  "  if (pm.response.code !== 204 && pm.response.text()) {",
+                  "    pm.expect(() => pm.response.json()).to.not.throw();",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET {token} \u2014 Get public status page by secure share token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/public/status/t/{token}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "public",
+                "status",
+                "t",
+                ":token"
+              ],
+              "variable": [
+                {
+                  "key": "token",
+                  "value": "<token>"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "pm.test(\"Body is JSON when present\", function () {",
+                  "  if (pm.response.code !== 204 && pm.response.text()) {",
+                  "    pm.expect(() => pm.response.json()).to.not.throw();",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET unsubscribe \u2014 Unsubscribe from status page",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/public/status/unsubscribe",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "public",
+                "status",
+                "unsubscribe"
+              ],
+              "query": [
+                {
+                  "key": "token",
+                  "value": "string",
+                  "disabled": false
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "pm.test(\"Body is JSON when present\", function () {",
+                  "  if (pm.response.code !== 204 && pm.response.text()) {",
+                  "    pm.expect(() => pm.response.json()).to.not.throw();",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET {slug} \u2014 Get public status page by slug",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/public/status/{slug}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "public",
+                "status",
+                ":slug"
+              ],
+              "variable": [
+                {
+                  "key": "slug",
+                  "value": "<slug>"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "pm.test(\"Body is JSON when present\", function () {",
+                  "  if (pm.response.code !== 204 && pm.response.text()) {",
+                  "    pm.expect(() => pm.response.json()).to.not.throw();",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST subscribe \u2014 Subscribe to status page updates",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/public/status/{slug}/subscribe",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "public",
+                "status",
+                ":slug",
+                "subscribe"
+              ],
+              "variable": [
+                {
+                  "key": "slug",
+                  "value": "<slug>"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "// Capture a created id for chaining, if the API returns one.",
+                  "pm.test(\"Capture created id (if any)\", function () {",
+                  "  try {",
+                  "    const b = pm.response.json();",
+                  "    const id = b && (b.id || (b.data && b.data.id));",
+                  "    if (id) pm.collectionVariables.set('lastCreatedId', id);",
+                  "  } catch (e) { /* non-JSON body */ }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "status-pages",
+      "item": [
+        {
+          "name": "GET status-pages \u2014 List status pages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/status-pages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "status-pages"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "pm.test(\"Body is JSON when present\", function () {",
+                  "  if (pm.response.code !== 204 && pm.response.text()) {",
+                  "    pm.expect(() => pm.response.json()).to.not.throw();",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST status-pages \u2014 Create status page",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/status-pages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "status-pages"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "// Capture a created id for chaining, if the API returns one.",
+                  "pm.test(\"Capture created id (if any)\", function () {",
+                  "  try {",
+                  "    const b = pm.response.json();",
+                  "    const id = b && (b.id || (b.data && b.data.id));",
+                  "    if (id) pm.collectionVariables.set('lastCreatedId', id);",
+                  "  } catch (e) { /* non-JSON body */ }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE {id} \u2014 Delete status page",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/status-pages/{id}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "status-pages",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET {id} \u2014 Get status page by ID or slug",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/status-pages/{id}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "status-pages",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "pm.test(\"Body is JSON when present\", function () {",
+                  "  if (pm.response.code !== 204 && pm.response.text()) {",
+                  "    pm.expect(() => pm.response.json()).to.not.throw();",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT {id} \u2014 Update status page",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/status-pages/{id}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "status-pages",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "subscribers",
+      "item": [
+        {
+          "name": "GET subscribers \u2014 List subscribers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/status-pages/{id}/subscribers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "status-pages",
+                ":id",
+                "subscribers"
+              ],
+              "query": [
+                {
+                  "key": "confirmedOnly",
+                  "value": "string",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "pm.test(\"Body is JSON when present\", function () {",
+                  "  if (pm.response.code !== 204 && pm.response.text()) {",
+                  "    pm.expect(() => pm.response.json()).to.not.throw();",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST subscribers \u2014 Add subscriber (admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/status-pages/{id}/subscribers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "status-pages",
+                ":id",
+                "subscribers"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "// Capture a created id for chaining, if the API returns one.",
+                  "pm.test(\"Capture created id (if any)\", function () {",
+                  "  try {",
+                  "    const b = pm.response.json();",
+                  "    const id = b && (b.id || (b.data && b.data.id));",
+                  "    if (id) pm.collectionVariables.set('lastCreatedId', id);",
+                  "  } catch (e) { /* non-JSON body */ }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE {subscriberId} \u2014 Remove subscriber",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/status-pages/{id}/subscribers/{subscriberId}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "status-pages",
+                ":id",
+                "subscribers",
+                ":subscriberId"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                },
+                {
+                  "key": "subscriberId",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Negative Scenarios (BDD)",
+      "item": [
+        {
+          "name": "401 \u2014 status-pages without auth",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/status-pages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "status-pages"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD \u2014 negative: request without auth must be rejected",
+                  "pm.test(\"Unauthorized without a token (401/403)\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "404 \u2014 /status-pages/{id} with unknown id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/status-pages/{id}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "status-pages",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD \u2014 negative: unknown id must not resolve",
+                  "pm.test(\"Unknown id returns 404 (or 400)\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([404, 400]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 \u2014 /status-pages with empty body",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/status-pages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "status-pages"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD \u2014 negative: invalid/empty body must fail validation",
+                  "pm.test(\"Invalid body returns 400/422\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([400, 422]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

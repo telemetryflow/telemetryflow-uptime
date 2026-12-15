@@ -1,0 +1,1001 @@
+{
+  "info": {
+    "name": "TFO Platform \u2014 uptime",
+    "description": "TelemetryFlow Platform API \u2014 **uptime** module.\n\nPositive + negative BDD scenarios (Postman/Chai `pm.expect`). Set `baseUrl`, `email`, `password` in the environment, run **00 \u2014 Login** first to populate `{accessToken}`, then the rest.\n\nGenerated from docs/api/openapi.json \u2014 do not hand-edit; re-run `backend/scripts/generate-postman.py`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "lastCreatedId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "00 \u2014 Login (sets {{accessToken}})",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v2/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v2",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Login returned a token', function () {",
+              "  const b = pm.response.json();",
+              "  const t = b.accessToken || (b.data && b.data.accessToken) || b.token;",
+              "  pm.expect(t, 'accessToken in response').to.be.a('string');",
+              "  pm.collectionVariables.set('accessToken', t);",
+              "  pm.environment.set('accessToken', t);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "monitors",
+      "item": [
+        {
+          "name": "GET monitors \u2014 List all monitors",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/uptime/monitors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "uptime",
+                "monitors"
+              ],
+              "query": [
+                {
+                  "key": "group_id",
+                  "value": "string",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "0",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "0",
+                  "disabled": true
+                },
+                {
+                  "key": "type",
+                  "value": "http",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "up",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "pm.test(\"Body is JSON when present\", function () {",
+                  "  if (pm.response.code !== 204 && pm.response.text()) {",
+                  "    pm.expect(() => pm.response.json()).to.not.throw();",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST monitors \u2014 Create monitor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/uptime/monitors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "uptime",
+                "monitors"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "// Capture a created id for chaining, if the API returns one.",
+                  "pm.test(\"Capture created id (if any)\", function () {",
+                  "  try {",
+                  "    const b = pm.response.json();",
+                  "    const id = b && (b.id || (b.data && b.data.id));",
+                  "    if (id) pm.collectionVariables.set('lastCreatedId', id);",
+                  "  } catch (e) { /* non-JSON body */ }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET ssl-summary \u2014 Get org-wide SSL certificate summary stats from ClickHouse",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/uptime/monitors/ssl-summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "uptime",
+                "monitors",
+                "ssl-summary"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "pm.test(\"Body is JSON when present\", function () {",
+                  "  if (pm.response.code !== 204 && pm.response.text()) {",
+                  "    pm.expect(() => pm.response.json()).to.not.throw();",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST test \u2014 Test a monitor URL without saving",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/uptime/monitors/test",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "uptime",
+                "monitors",
+                "test"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "// Capture a created id for chaining, if the API returns one.",
+                  "pm.test(\"Capture created id (if any)\", function () {",
+                  "  try {",
+                  "    const b = pm.response.json();",
+                  "    const id = b && (b.id || (b.data && b.data.id));",
+                  "    if (id) pm.collectionVariables.set('lastCreatedId', id);",
+                  "  } catch (e) { /* non-JSON body */ }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE {id} \u2014 Delete monitor",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/uptime/monitors/{id}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "uptime",
+                "monitors",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET {id} \u2014 Get monitor by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/uptime/monitors/{id}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "uptime",
+                "monitors",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "pm.test(\"Body is JSON when present\", function () {",
+                  "  if (pm.response.code !== 204 && pm.response.text()) {",
+                  "    pm.expect(() => pm.response.json()).to.not.throw();",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT {id} \u2014 Update monitor",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/uptime/monitors/{id}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "uptime",
+                "monitors",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET checks \u2014 Get monitor check history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/uptime/monitors/{id}/checks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "uptime",
+                "monitors",
+                ":id",
+                "checks"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "string",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "string",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "0",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "pm.test(\"Body is JSON when present\", function () {",
+                  "  if (pm.response.code !== 204 && pm.response.text()) {",
+                  "    pm.expect(() => pm.response.json()).to.not.throw();",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET daily-stats \u2014 Get per-day uptime stats from ClickHouse materialized view",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/uptime/monitors/{id}/daily-stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "uptime",
+                "monitors",
+                ":id",
+                "daily-stats"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "0",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "pm.test(\"Body is JSON when present\", function () {",
+                  "  if (pm.response.code !== 204 && pm.response.text()) {",
+                  "    pm.expect(() => pm.response.json()).to.not.throw();",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET hourly-stats \u2014 Get per-hour uptime stats from ClickHouse materialized view",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/uptime/monitors/{id}/hourly-stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "uptime",
+                "monitors",
+                ":id",
+                "hourly-stats"
+              ],
+              "query": [
+                {
+                  "key": "hours",
+                  "value": "0",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "pm.test(\"Body is JSON when present\", function () {",
+                  "  if (pm.response.code !== 204 && pm.response.text()) {",
+                  "    pm.expect(() => pm.response.json()).to.not.throw();",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST pause \u2014 Pause monitor",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/uptime/monitors/{id}/pause",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "uptime",
+                "monitors",
+                ":id",
+                "pause"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "// Capture a created id for chaining, if the API returns one.",
+                  "pm.test(\"Capture created id (if any)\", function () {",
+                  "  try {",
+                  "    const b = pm.response.json();",
+                  "    const id = b && (b.id || (b.data && b.data.id));",
+                  "    if (id) pm.collectionVariables.set('lastCreatedId', id);",
+                  "  } catch (e) { /* non-JSON body */ }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST resume \u2014 Resume monitor",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/uptime/monitors/{id}/resume",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "uptime",
+                "monitors",
+                ":id",
+                "resume"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "// Capture a created id for chaining, if the API returns one.",
+                  "pm.test(\"Capture created id (if any)\", function () {",
+                  "  try {",
+                  "    const b = pm.response.json();",
+                  "    const id = b && (b.id || (b.data && b.data.id));",
+                  "    if (id) pm.collectionVariables.set('lastCreatedId', id);",
+                  "  } catch (e) { /* non-JSON body */ }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET ssl-trend \u2014 Get per-hour SSL days remaining trend from ClickHouse",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/uptime/monitors/{id}/ssl-trend",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "uptime",
+                "monitors",
+                ":id",
+                "ssl-trend"
+              ],
+              "query": [
+                {
+                  "key": "hours",
+                  "value": "0",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "pm.test(\"Body is JSON when present\", function () {",
+                  "  if (pm.response.code !== 204 && pm.response.text()) {",
+                  "    pm.expect(() => pm.response.json()).to.not.throw();",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET stats \u2014 Get monitor statistics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/uptime/monitors/{id}/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "uptime",
+                "monitors",
+                ":id",
+                "stats"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD (Chai pm.expect) \u2014 positive scenario",
+                  "pm.test(\"Status is a success code\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]);",
+                  "});",
+                  "pm.test(\"Response time is under 5s\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(5000);",
+                  "});",
+                  "pm.test(\"Body is JSON when present\", function () {",
+                  "  if (pm.response.code !== 204 && pm.response.text()) {",
+                  "    pm.expect(() => pm.response.json()).to.not.throw();",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Negative Scenarios (BDD)",
+      "item": [
+        {
+          "name": "401 \u2014 monitors without auth",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/uptime/monitors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "uptime",
+                "monitors"
+              ],
+              "query": [
+                {
+                  "key": "group_id",
+                  "value": "string",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "0",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "0",
+                  "disabled": true
+                },
+                {
+                  "key": "type",
+                  "value": "http",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "up",
+                  "disabled": true
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD \u2014 negative: request without auth must be rejected",
+                  "pm.test(\"Unauthorized without a token (401/403)\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "404 \u2014 /uptime/monitors/{id} with unknown id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/uptime/monitors/{id}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "uptime",
+                "monitors",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD \u2014 negative: unknown id must not resolve",
+                  "pm.test(\"Unknown id returns 404 (or 400)\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([404, 400]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 \u2014 /uptime/monitors/test with empty body",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/uptime/monitors/test",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "uptime",
+                "monitors",
+                "test"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// BDD \u2014 negative: invalid/empty body must fail validation",
+                  "pm.test(\"Invalid body returns 400/422\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([400, 422]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
