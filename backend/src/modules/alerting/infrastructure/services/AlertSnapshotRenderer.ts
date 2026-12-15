@@ -177,14 +177,21 @@ function computeScale(series: number[], threshold?: number): ChartScale {
  */
 export function renderAlertSnapshotSvg(input: AlertSnapshotInput): string {
   const severity = (input.severity || "warning").toLowerCase();
-  const accent = SEVERITY_COLORS[severity] || SEVERITY_COLORS.warning;
-  // Colour the leading status/severity tag in the title (e.g. "[RESOLVED]" green,
-  // "[CRITICAL]" red, "[WARNING]" orange, "[INFO]" blue) so the condition reads
-  // at a glance. Resolved uses the resolved-status green; all others use the
-  // severity accent.
-  const titleTagColor = /^\[RESOLVED\]/i.test(input.title ?? "")
+  // Single headline accent for the WHOLE snapshot — the left bar, the trend
+  // line/area, the breached value AND the bracketed title tag all share it, so
+  // the colour reads as one. A RESOLVED alert is resolved-green everywhere; an
+  // active alert uses its severity colour (critical red / warning amber / info
+  // blue). (Previously only the title tag went green for resolved while the bar
+  // and trend stayed the severity colour — the two never matched.)
+  const isResolved =
+    (input.status ?? "").toLowerCase() === "resolved" ||
+    /^\[RESOLVED\]/i.test(input.title ?? "");
+  const accent = isResolved
     ? STATUS_COLORS.resolved
-    : accent;
+    : SEVERITY_COLORS[severity] || SEVERITY_COLORS.warning;
+  // The leading "[RESOLVED]/[CRITICAL]/…" title tag shares the headline accent
+  // so it is always the same colour as the left bar and the trend line.
+  const titleTagColor = accent;
   const title = escapeXml(input.title || "Alert");
   // Wrap BEFORE escaping — wrapping an already-escaped string splits XML
   // entities mid-sequence (&am|p;) and skews the width budget (the visible
