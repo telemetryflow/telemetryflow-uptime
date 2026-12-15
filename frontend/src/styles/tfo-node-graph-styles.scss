@@ -385,3 +385,26 @@
   left: 12px; // top-left, in the reserved band (was floating over the toolbar)
   z-index: 6;
 }
+
+// ── TFO node-graph STANDARD: the view container hugs the canonical graph ──────
+// A graph-view container (`.graph-content` across api-keys, tenancy, network-map,
+// service-map, …) must NOT force a height taller than the canonical TfoGraphNode
+// it wraps — the graph owns its own standard band (the component default clamp).
+// A fixed-height graph inside a taller container left a "hanging" dead gap below
+// the graph, inside the card body. Hugging the graph removes that gap everywhere
+// from one place, and mirrors the Waterfall node-graph (`.node-graph-wrapper`).
+// Specificity (0,2,0) beats the per-page `.graph-content { height: … }` (0,1,0).
+.graph-content:has(.tfo-graph-node) {
+  height: auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  // The optional <n-spin> loading wrapper between the card body and the graph
+  // must not collapse or cap the graph's own band.
+  .n-spin,
+  .n-spin-container,
+  .n-spin-content {
+    min-height: 0;
+  }
+}

@@ -68,7 +68,12 @@ const props = withDefaults(defineProps<Props>(), {
   title: "",
   subtitle: "",
   icon: "carbon:network-3",
-  height: 460,
+  // TFO node-graph STANDARD band — the graph sizes to a sensible, viewport-aware
+  // band (matches the legacy `.node-graph-wrapper` clamp) and fit-to-canvas fills
+  // it. Consumers should NOT hard-code a taller fixed px height: a fixed graph
+  // inside a taller card leaves a dead gap below it (see the global
+  // `.graph-content:has(.tfo-graph-node)` hug rule in tfo-node-graph-styles.scss).
+  height: "clamp(440px, calc(100vh - 420px), 560px)",
   loading: false,
   defaultLayout: "layered",
   emptyText: "",
