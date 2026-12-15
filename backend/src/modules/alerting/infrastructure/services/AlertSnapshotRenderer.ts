@@ -283,10 +283,11 @@ export function renderAlertSnapshotSvg(input: AlertSnapshotInput): string {
   // correct (computed from the two real numbers), so it's shown even without a
   // unit: "▲ 15.5% over threshold" / "▼ 8% under threshold".
   const breachText = buildBreachText(currentValue, threshold);
-  // Value colored by severity when it breached the threshold (over for a
-  // high-threshold breach); neutral otherwise.
+  // Value colored by the headline accent whenever it breached the threshold in
+  // EITHER direction (over ▲ or under ▼), matching the breach-delta text; neutral
+  // only when exactly at threshold (no breach).
   const valueColor =
-    breachText && currentValue !== undefined && threshold !== undefined && currentValue > threshold
+    breachText && currentValue !== undefined && threshold !== undefined && currentValue !== threshold
       ? accent
       : "#0F172A";
 
@@ -390,12 +391,12 @@ function buildYAxis(scale: ChartScale, unit: string): string {
   // The y-axis is ALWAYS labeled — callers rarely carry a unit on the rule,
   // so fall back to "value" rather than leaving the axis unlabeled.
   const unitLabel = unit || "value";
-  const unitBlock = `<text x="${labelX}" y="${(GEO.chartTop + GEO.chartBottom) / 2}" font-family="Inter, sans-serif" font-size="11" fill="#94A3B8" text-anchor="middle" transform="rotate(-90 ${labelX} ${(GEO.chartTop + GEO.chartBottom) / 2})">${escapeXml(unitLabel)}</text>`;
+  const unitBlock = `<text x="${labelX}" y="${(GEO.chartTop + GEO.chartBottom) / 2}" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#94A3B8" text-anchor="middle" transform="rotate(-90 ${labelX} ${(GEO.chartTop + GEO.chartBottom) / 2})">${escapeXml(unitLabel)}</text>`;
   const ticks = [scale.max, (scale.max + scale.min) / 2, scale.min];
   const tickBlock = ticks
     .map((v) => {
       const y = scale.yFor(v);
-      return `<text x="${CHART_LEFT - 6}" y="${round(y + 3)}" font-family="Inter, sans-serif" font-size="10" fill="#94A3B8" text-anchor="end">${formatNumber(v)}</text>`;
+      return `<text x="${CHART_LEFT - 6}" y="${round(y + 3)}" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="#94A3B8" text-anchor="end">${formatNumber(v)}</text>`;
     })
     .join("");
   return `${unitBlock}${tickBlock}`;
@@ -425,7 +426,7 @@ function buildXAxis(
     .map((ms, i) => {
       const x = xFor(ms);
       const anchor = i === 0 ? "start" : i === ticks.length - 1 ? "end" : "middle";
-      return `<text x="${round(x)}" y="${labelY}" font-family="Inter, sans-serif" font-size="10" fill="#94A3B8" text-anchor="${anchor}">${formatTime(ms)}</text>`;
+      return `<text x="${round(x)}" y="${labelY}" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="#94A3B8" text-anchor="${anchor}">${formatTime(ms)}</text>`;
     })
     .join("");
 }
