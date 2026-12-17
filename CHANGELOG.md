@@ -31,6 +31,23 @@ All notable changes to **TelemetryFlow Uptime** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **Documentation information architecture**: reorganized `docs/` into an enterprise
+  layout — `getting-started/`, `architecture/`, `modules/`, `api-reference/`,
+  `operations/`, `security/` and `reference/`, each with its own index — and rewrote
+  `docs/README.md` as the documentation home. All cross-links were updated;
+  `docs/postman/` and `docs/screenshots/` stay in place as shared BDD fixtures and
+  image assets.
+- **Backend README** (`backend/README.md`) rewritten to match the v2.6.0 product:
+  NestJS 11 DDD/CQRS with 8 modules, **no OTLP ingestion**, the `/api/v2` surface,
+  PostgreSQL 18 / ClickHouse 26.x / Valkey 9, and the real build / migrate / seed
+  commands (replacing the stale "LEGO Builder" / v3.10.0 draft).
+- **Frontend README** (`frontend/README.md`) added — the Vue 3.5 / Vite 6 stack, dev
+  server and mock mode, scripts, project structure and TFO conventions.
+
 ## [2.6.0] - 2026-12-10
 
 **TelemetryFlow Uptime** is extracted from the TelemetryFlow Platform monolith as a

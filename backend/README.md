@@ -1,430 +1,268 @@
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../docs/assets/tfo-logo-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="../docs/assets/tfo-logo-light.svg">
-    <img src="../docs/assets/tfo-logo-light.svg" alt="TelemetryFlow Logo" width="80%">
+    <source media="(prefers-color-scheme: dark)" srcset="https://github.com/telemetryflow/.github/raw/main/docs/assets/tfo-logo-uptime-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://github.com/telemetryflow/.github/raw/main/docs/assets/tfo-logo-uptime-light.svg">
+    <img src="https://github.com/telemetryflow/.github/raw/main/docs/assets/tfo-logo-uptime-light.svg" alt="TelemetryFlow Uptime" width="80%">
   </picture>
 
-  <h3>AI-Powered Observability & Incident Response Management (IRM) Platform</h3>
+  <h3>TelemetryFlow Uptime — Backend</h3>
 </div>
 
 ---
 
-# TelemetryFlow Backend
+# TelemetryFlow Uptime — Backend
 
-[![Version](https://img.shields.io/badge/version-3.10.0-blue.svg)](package.json)
-[![Build](https://img.shields.io/badge/build-passing-brightgreen.svg)](ZERO_ERRORS_ACHIEVED.md)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue.svg)](https://www.typescriptlang.org/)
-[![NestJS](https://img.shields.io/badge/NestJS-10.x-red.svg)](https://nestjs.com/)
+[![Version](https://img.shields.io/badge/Version-2.6.0-orange.svg)](CHANGELOG.md)
+[![NestJS](https://img.shields.io/badge/NestJS-11.x-E0234E?logo=nestjs)](https://nestjs.com/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9+-3178C6?logo=typescript)](https://www.typescriptlang.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql)](https://www.postgresql.org/)
+[![ClickHouse](https://img.shields.io/badge/ClickHouse-26.x-FFCC00?logo=clickhouse)](https://clickhouse.com/)
+[![Valkey](https://img.shields.io/badge/Valkey-9-2A6FDB?logo=valkey)](https://valkey.io/)
+[![Architecture](https://img.shields.io/badge/Architecture-DDD%2FCQRS-blueviolet)](src/modules/iam/)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
+
+The backend service for **TelemetryFlow Uptime** — a NestJS 11 monolith built with
+**Domain-Driven Design** and **CQRS**, backing an uptime-monitoring and public
+status-page product with a 5-tier RBAC IAM service and multi-tenant workspaces.
+
+> **No OTLP ingestion.** TelemetryFlow Uptime does **not** accept OpenTelemetry
+> metrics/logs/traces — there is no collector, agent, tracing backend or gRPC
+> ingest port. Monitors actively **probe** your endpoints and record the results.
+> The backend uses the OpenTelemetry SDK only for its **own** self-telemetry.
 
 ## 📋 Overview
 
-TelemetryFlow Backend is a high-performance, scalable observability platform that provides:
-
-- **OTLP Ingestion**: Native OpenTelemetry Protocol support for metrics, logs, and traces
-- **Real-time Processing**: Async processing with BullMQ and Redis
-- **Multi-tenancy**: Workspace and tenant isolation
-- **Alerts & Notifications**: Rule-based alerting with multi-channel notifications
-- **Aggregations**: Time-series data rollups for fast querying
-- **Audit Logging**: Comprehensive audit trail for compliance
+- **Uptime monitoring** — scheduled HTTP/TCP/… checks with latency, SSL-expiry and
+  availability tracking, results persisted to ClickHouse.
+- **Public status pages** — components, incidents and uptime history rendered for
+  external visitors.
+- **Alerting & notifications** — rule-based alerting with multi-channel delivery.
+- **IAM / tenancy / audit** — 5-tier RBAC, organizations/workspaces isolation, and an
+  immutable audit trail.
+- **AI assistant (BYOLLM)** — "Ask TFO-Assistant" over your own LLM provider keys.
 
 ## 🏗️ Architecture
 
-### LEGO Builder Pattern
+### DDD / CQRS modules
 
-The codebase follows a decentralized modular architecture:
+The backend is a single NestJS monolith organised into **8 DDD modules**. Each module
+is self-contained with the four standard layers:
 
 ```
-src/modules/
-├── 100-core/          # Core IAM, users, organizations
-├── 200-auth/          # Authentication & authorization
-├── 300-api-keys/      # API key management
-├── 400-telemetry/     # Telemetry ingestion & processing
-├── 500-monitoring/    # Uptime monitoring & agents
-├── 600-alerts/        # Alerting & notifications
-├── 700-sso/           # Single sign-on
-├── 800-audit/         # Audit logging
-├── 900-dashboard/     # Dashboard & visualization
-└── 1000-subscription/ # Subscription & billing
+backend/src/modules/
+├── auth/            # Authentication, sessions, MFA, SSO
+├── iam/             # Users, roles, permissions (5-tier RBAC)
+├── tenancy/         # Organizations & workspaces (multi-tenant isolation)
+├── audit/           # Immutable audit logging (ClickHouse)
+├── monitoring/      # Uptime checks + status pages
+├── alerting/        # Alert rules & evaluation
+├── notification/    # Multi-channel notification delivery + templates
+└── llm/             # Ask TFO-Assistant (bring-your-own-LLM)
 ```
 
-Each module is self-contained with:
-- `domain/` - Business logic, entities, value objects
-- `application/` - Use cases, handlers, services
-- `infrastructure/` - Persistence, messaging, external services
-- `presentation/` - Controllers, DTOs, validators
+Each module:
 
-### Technology Stack
+- `domain/` — aggregates, entities, value objects, domain events (no framework deps)
+- `application/` — commands, queries, handlers (CQRS)
+- `infrastructure/` — TypeORM/ClickHouse persistence, messaging, external services
+- `presentation/` — controllers, DTOs (`class-validator`), guards
 
-- **Framework**: NestJS 10.x
-- **Language**: TypeScript 5.x
+> See the per-module deep-dives in **[../docs/modules/](../docs/modules/)** and the
+> full architecture in **[../docs/architecture/overview.md](../docs/architecture/overview.md)**.
+
+### Technology stack
+
+- **Framework**: NestJS 11 · **Language**: TypeScript 5.9+
 - **Databases**:
-  - PostgreSQL - Relational data (users, orgs, configs)
-  - ClickHouse - Time-series data (metrics, logs, traces)
-  - Redis - Caching & message queuing
-- **Messaging**:
-  - BullMQ - Job queue processing
-  - NATS (optional) - Real-time event streaming
-- **Observability**:
-  - OpenTelemetry - Instrumentation
-  - Custom OTLP endpoints - Self-monitoring
+  - **PostgreSQL 18** — relational state (IAM, tenancy, monitors, status pages, alert rules)
+  - **ClickHouse 26.x** — high-volume time-series (uptime check results, audit logs, LLM usage)
+  - **Valkey 9 / Redis 8** — caching, sessions, and the BullMQ queue (Redis-compatible)
+- **Queue**: BullMQ (dedicated `noeviction` instance) — scheduling checks, evaluating
+  alerts, delivering notifications, generating reports, and processing domain events
+- **Self-telemetry**: OpenTelemetry SDK (the service instruments itself only)
 
 ## 🚀 Quick Start
 
+> The canonical first-run lives in **[../docs/getting-started/installation.md](../docs/getting-started/installation.md)**.
+> Commands below are run from the **repository root** (a pnpm + Turborepo monorepo).
+
 ### Prerequisites
 
-- Node.js 18+ (LTS recommended)
-- pnpm 8+
+- Node.js **≥ 22.23.4** (`<23`) or **≥ 24.22.1**
+- pnpm **10+**
 - Docker & Docker Compose
-- PostgreSQL 15+
-- ClickHouse 23+
-- Redis 7+
+- PostgreSQL 18 · ClickHouse 26.x · Redis 8 / Valkey 9 (provided by the Compose `core` profile)
 
-### Installation
+### Install & run
 
 ```bash
-# Install dependencies
+# From the repository root
 pnpm install
 
-# Copy environment file
-cp .env.example .env
+# Start infrastructure (PostgreSQL, ClickHouse, Redis, Valkey)
+docker compose --profile core up -d postgres clickhouse redis valkey queue-valkey
 
-# Configure database connections in .env
-```
+# Generate local secrets (fail-closed — no insecure defaults)
+pnpm generate:secrets
 
-### Development
+# Run migrations (PostgreSQL + ClickHouse) then seed
+pnpm db:migrate
+pnpm db:seed
 
-```bash
-# Start infrastructure (PostgreSQL, ClickHouse, Redis)
-pnpm docker:up
-
-# Run database migrations
-pnpm migration:run
-
-# Seed database with sample data
-pnpm db:seed:all
-
-# Start development server
+# Start the dev servers (backend + frontend via Turborepo)
 pnpm dev
-
-# Server runs on http://localhost:3000
+# Backend only:
+pnpm dev:backend
 ```
+
+| Surface     | URL                              |
+| ----------- | -------------------------------- |
+| Backend API | <http://localhost:3000/api/v2>   |
+| Swagger UI  | <http://localhost:3000/api>      |
+| Health      | <http://localhost:3000/health>   |
 
 ### Build
 
 ```bash
-# Build for production
-pnpm build
-
-# Output in dist/ directory
+pnpm build:backend     # turbo build for @telemetryflow/backend
+# output in backend/dist/ ; run with: node backend/dist/main
 ```
 
-### Testing
+### Test
 
 ```bash
-# Run unit tests
-pnpm test
-
-# Run tests in watch mode
-pnpm test:watch
-
-# Generate coverage report
-pnpm test:cov
-
-# Run e2e tests
-pnpm test:e2e
-```
-
-## 📁 Project Structure
-
-```
-backend/
-├── src/
-│   ├── modules/           # Feature modules (LEGO blocks)
-│   ├── shared/            # Shared infrastructure
-│   │   ├── clickhouse/    # ClickHouse service
-│   │   ├── cors/          # CORS configuration
-│   │   ├── messaging/     # Event messaging
-│   │   ├── platform/      # Platform utilities
-│   │   └── queue/         # Queue processors
-│   ├── common/            # Common utilities
-│   │   ├── decorators/    # Custom decorators
-│   │   ├── interceptors/  # HTTP interceptors
-│   │   ├── filters/       # Exception filters
-│   │   └── guards/        # Auth guards
-│   ├── logger/            # Logger service
-│   ├── config/            # Configuration
-│   └── main.ts            # Application entry point
-├── scripts/               # Database seeds & utilities
-├── test/                  # E2E tests
-├── dist/                  # Build output
-└── package.json
+pnpm test              # unit (Jest)
+pnpm test:cov          # with coverage
+pnpm test:e2e          # end-to-end
+pnpm test:bdd          # Newman/Postman BDD collections (docs/postman/)
 ```
 
 ## 🔧 Configuration
 
-### Environment Variables
-
-Key environment variables (see `.env.example` for full list):
+Configuration is 100% environment-driven and **fail-closed** — required secrets have
+no insecure defaults. Copy `.env.example`, then `pnpm generate:secrets`.
 
 ```env
-# Server
+# App
 PORT=3000
 NODE_ENV=development
+API_PREFIX=/api/v2
 
 # PostgreSQL
 POSTGRES_HOST=localhost
 POSTGRES_PORT=5432
-POSTGRES_DB=telemetryflow
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=postgres
+POSTGRES_DB=telemetryflow_uptime_db
 
 # ClickHouse
 CLICKHOUSE_HOST=localhost
 CLICKHOUSE_PORT=8123
-CLICKHOUSE_DB=telemetryflow
+CLICKHOUSE_DB=telemetryflow_uptime
 
-# Redis
-REDIS_HOST=localhost
-REDIS_PORT=6379
+# Cache / queue (Valkey default, Redis-compatible)
+VALKEY_HOST=localhost
+VALKEY_PORT=6379
 
-# JWT
-JWT_SECRET=your-secret-key
+# Auth
+JWT_SECRET=<generated>
 JWT_EXPIRES_IN=7d
-
-# NATS (optional)
-NATS_URL=nats://localhost:4222
 ```
 
-## 📊 API Endpoints
+> Full reference — every variable grouped by area, with defaults and secret rules —
+> in **[../docs/getting-started/configuration.md](../docs/getting-started/configuration.md)**.
 
-### Health & Status
+## 📊 API
+
+All platform endpoints are served under the `/api/v2` global prefix.
 
 ```http
-GET /health           # Health check
-GET /api/platform/stats  # Platform statistics
+# Health
+GET  /health
+
+# Authentication
+POST /api/v2/auth/login
+POST /api/v2/auth/logout
+POST /api/v2/auth/refresh
+
+# Uptime monitoring
+GET  /api/v2/monitoring/uptime/monitors
+POST /api/v2/monitoring/uptime/monitors
+
+# Status pages
+GET  /api/v2/monitoring/status-pages
 ```
 
-### Authentication
+- **Swagger UI**: `http://localhost:3000/api` · **OpenAPI JSON**: `http://localhost:3000/api-json`
+- Full reference: **[../docs/api-reference/README.md](../docs/api-reference/README.md)**
+- Importable collections: **[../docs/postman/](../docs/postman/)**
 
-```http
-POST /api/auth/login     # User login
-POST /api/auth/logout    # User logout
-POST /api/auth/refresh   # Refresh token
-```
+## 🗄️ Data model
 
-### OTLP Ingestion
+- **PostgreSQL** — users, organizations, workspaces, API keys, roles & permissions,
+  monitors, status pages, alert rules, notification channels & templates.
+- **ClickHouse** — `uptime_checks` (results), `audit_logs` (immutable trail), and LLM
+  usage analytics.
 
-```http
-POST /v1/metrics         # Ingest metrics (OTLP)
-POST /v1/logs            # Ingest logs (OTLP)
-POST /v1/traces          # Ingest traces (OTLP)
-```
+> ERD + table details: **[../docs/architecture/database-schema.md](../docs/architecture/database-schema.md)**.
+> ClickHouse time columns are `DateTime64(3)` — always use `parseDateTime64BestEffort`
+> for ISO-8601 params and `now64(3)` in time-window filters (see `CLAUDE.md`).
 
-### API Documentation
+## 🗃️ Migrations & seeds
 
-Full API documentation available at:
-- Swagger UI: http://localhost:3000/api/docs
-- OpenAPI JSON: http://localhost:3000/api/docs-json
-
-## 🗄️ Database Schema
-
-### PostgreSQL
-
-Core entities:
-- Users, Organizations, Workspaces
-- API Keys, Roles, Permissions
-- Alert Rules, Notification Channels
-- Uptime Checks, Agents
-
-### ClickHouse
-
-Time-series tables:
-- `metrics` - Metric data points
-- `histogram_metrics` - Histogram buckets
-- `logs` - Log entries
-- `traces` - Trace spans
-- `*_aggregations_*` - Pre-aggregated data
-- `uptime_checks` - Uptime monitoring results
-- `alert_history` - Alert trigger history
-- `audit_logs` - Audit trail
-
-## 🔄 Event Processing
-
-### Queue Architecture
-
-```
-OTLP Endpoint → BullMQ Queue → Async Processor → ClickHouse
-                    ↓
-              NATS Events → Event Processors
-```
-
-### Processors
-
-- **OtlpIngestionProcessor**: Process metrics, logs, traces
-- **AlertEvaluationProcessor**: Evaluate alert rules
-- **NotificationProcessor**: Send notifications
-- **AggregationProcessor**: Calculate rollups
-
-## 🎯 Current Status (v3.10.0)
-
-### ✅ Completed
-
-- [x] Zero build errors achieved
-- [x] LEGO Builder modular architecture
-- [x] Core authentication & authorization
-- [x] OTLP endpoint stubs
-- [x] Queue processing infrastructure
-- [x] Event messaging system
-- [x] Service layer stubs for all modules
-- [x] Database schemas (PostgreSQL & ClickHouse)
-- [x] Logger integration
-- [x] OpenTelemetry instrumentation
-
-### 🚧 In Progress (Stubs)
-
-The following services have stub implementations with TODOs:
-
-- [ ] Telemetry ingestion (metrics, logs, traces)
-- [ ] Alert evaluation engine
-- [ ] Notification delivery (email, Slack, webhook)
-- [ ] Aggregation calculations
-- [ ] Audit event processing
-- [ ] Dashboard real-time updates
-
-See [ZERO_ERRORS_ACHIEVED.md](ZERO_ERRORS_ACHIEVED.md) for implementation roadmap.
-
-## 📝 Scripts
-
-### Database Management
+The dual-database migration/seed runners live under `src/database/`:
 
 ```bash
-# Initialize ClickHouse tables
-pnpm db:init-clickhouse
-
-# Run PostgreSQL migrations
-pnpm migration:run
-
-# Generate new migration
-pnpm migration:generate MigrationName
-
-# Revert last migration
-pnpm migration:revert
-
-# Seed all data
-pnpm db:seed:all
-
-# Seed specific modules
-pnpm db:seed:core
-pnpm db:seed:iam
-pnpm db:seed:monitoring
-pnpm db:seed:alerts
-pnpm db:seed:telemetry
+pnpm db:migrate:postgres          # PostgreSQL only
+pnpm db:migrate:clickhouse        # ClickHouse only
+pnpm db:migrate:postgres:show     # list pending
+pnpm db:migrate:postgres:revert   # revert last (use with caution)
+pnpm db:seed                      # seed PostgreSQL + ClickHouse
 ```
 
-### Code Quality
-
-```bash
-# Lint TypeScript files
-pnpm lint
-
-# Check naming conventions
-pnpm lint:naming
-
-# Fix naming issues
-pnpm fix:naming
-
-# Audit naming conventions
-pnpm audit:naming
-```
-
-### Docker
-
-```bash
-# Start all services
-docker-compose up -d
-
-# Stop all services
-docker-compose down
-
-# View logs
-docker-compose logs -f
-
-# Restart specific service
-docker-compose restart postgres
-```
+- Migration index files **must** export named arrays to be discovered by the runners.
+- ClickHouse DDL **must** use the `${database}.` prefix.
 
 ## 🔐 Security
 
-- JWT-based authentication
-- Role-based access control (RBAC)
-- API key authentication for OTLP
-- Tenant isolation
-- Audit logging for all operations
-- Rate limiting (TODO)
-- Input validation with class-validator
-- SQL injection prevention with TypeORM
-- XSS protection with helmet
+- JWT-based authentication (Argon2 password hashing) with MFA and SSO support
+- **5-tier RBAC** (`@RequirePermissions` + `JwtAuthGuard` + `PermissionsGuard`)
+- Multi-tenant isolation — every query scoped to `organization_id` / `workspace_id`
+- Input validation with `class-validator` DTOs at every boundary
+- SSRF allow-listing on outbound probes/webhooks; URL-scheme validation
+- Helmet, CORS and rate limiting; secrets never logged or shipped to the client
 
-## 🧪 Testing Strategy
+> Full posture: **[../docs/security/README.md](../docs/security/README.md)**.
 
-```
-test/
-├── unit/              # Unit tests (services, utilities)
-├── integration/       # Integration tests (database, APIs)
-└── e2e/              # End-to-end tests (full workflows)
-```
+## 🧪 Testing
 
-Coverage goals:
-- Unit tests: 80%+
-- Integration tests: Critical paths
-- E2E tests: User workflows
+- **Unit** (`{Subject}.spec.ts`) — domain logic, Arrange-Act-Assert
+- **Integration** (`{Subject}.integration.spec.ts`) — handlers + TypeORM
+- **E2E** (`{Controller}.e2e.spec.ts`) — Supertest against the full HTTP app
+- **BDD** — Newman/Postman collections (`docs/postman/`)
+
+Coverage targets: **90% overall, 95% domain layer**.
 
 ## 📚 Documentation
 
-- [ZERO_ERRORS_ACHIEVED.md](ZERO_ERRORS_ACHIEVED.md) - Build status & roadmap
-- [CHANGELOG.md](CHANGELOG.md) - Version history
-- [COMPREHENSIVE_LEGO_MIGRATION_PLAN.md](COMPREHENSIVE_LEGO_MIGRATION_PLAN.md) - Migration guide
-- [MIGRATION_STATUS.md](MIGRATION_STATUS.md) - Migration progress
+- **[Documentation Home](../docs/README.md)** — the organised docs index
+- [Architecture](../docs/architecture/overview.md) · [Database Schema](../docs/architecture/database-schema.md)
+- [Modules](../docs/modules/) · [API Reference](../docs/api-reference/README.md) · [Security](../docs/security/README.md)
+- [Operations Runbook](../docs/operations/runbook.md) · [CHANGELOG](CHANGELOG.md)
 
 ## 🤝 Contributing
 
-1. Create feature branch from `develop`
-2. Make changes following LEGO Builder patterns
-3. Add tests for new functionality
-4. Ensure build passes: `pnpm build`
-5. Run tests: `pnpm test`
-6. Submit pull request
+1. Branch from `main`
+2. Follow the DDD/CQRS patterns in each module (`domain` has no framework deps)
+3. Add tests for new functionality (meet the coverage gate)
+4. Ensure `pnpm build` + `pnpm lint` + `pnpm test` pass with zero errors
+5. Update the matching page under `../docs/` as part of the change
+6. Open a pull request
 
-### Code Style
-
-- Follow existing patterns in each module
-- Use TypeScript strict mode
-- Add JSDoc comments for public APIs
-- Keep functions small and focused
-- Use dependency injection
+See **[../CONTRIBUTING.md](../CONTRIBUTING.md)**.
 
 ## 📄 License
 
-Apache-2.0
-
-## 🆘 Support
-
-- Documentation: See `docs/` directory
-- Issues: GitHub Issues
-- Discussions: GitHub Discussions
-
-## 🏆 Acknowledgments
-
-Built with:
-- [NestJS](https://nestjs.com/) - Progressive Node.js framework
-- [TypeORM](https://typeorm.io/) - ORM for TypeScript
-- [BullMQ](https://docs.bullmq.io/) - Job queue
-- [ClickHouse](https://clickhouse.com/) - OLAP database
-- [OpenTelemetry](https://opentelemetry.io/) - Observability framework
+Apache-2.0 — see [../LICENSE](../LICENSE).
 
 ---
 
-**Version**: 3.10.0
-**Last Updated**: 2025-12-11
-**Status**: ✅ Zero Build Errors
+<div align="center"><sub>TelemetryFlow Uptime v2.6.0 · © 2024–2026 Telemetri Data Indonesia · Apache-2.0</sub></div>

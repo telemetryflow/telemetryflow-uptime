@@ -1,6 +1,6 @@
 # TelemetryFlow Uptime -- Database Schema
 
-> 📚 **[Documentation Home](./README.md)** — part of the TelemetryFlow Uptime v2.6.0 Wiki
+> 📚 **[Documentation Home](../README.md)** — part of the TelemetryFlow Uptime v2.6.0 Wiki
 
 - **Version:** 2.6.0
 - **API Prefix:** `/api/v2`
@@ -16,7 +16,7 @@ TelemetryFlow Uptime uses a dual-database architecture:
 - **ClickHouse** -- Time-series data (uptime checks, audit logs, LLM usage, analytics)
 
 Redis (cache + session) and Valkey (L2 cache and the BullMQ job queue) hold no
-durable schema and are documented in [DOCKER_SETUP.md](DOCKER_SETUP.md).
+durable schema and are documented in [DOCKER_SETUP.md](../getting-started/docker-setup.md).
 
 ```mermaid
 graph LR
@@ -737,7 +737,7 @@ Alerting and notification configuration is persisted in PostgreSQL. Exact
 columns are owned by their respective modules; the tables are:
 
 - **Alerting** -- condition-based alert rules, alert-rule templates, and alert
-  instances (fired/resolved state). See [UPTIME_ALERTING.md](UPTIME_ALERTING.md).
+  instances (fired/resolved state). See [UPTIME_ALERTING.md](../modules/alerting.md).
 - **Notification** -- notification channels, notification settings, and
   delivery records.
 

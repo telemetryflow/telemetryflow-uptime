@@ -5,7 +5,7 @@
     <img src="https://github.com/telemetryflow/.github/raw/main/docs/assets/tfo-logo-uptime-light.svg" alt="TelemetryFlow Uptime" width="70%">
   </picture>
 
-  <h2>TelemetryFlow Uptime — Documentation Wiki</h2>
+  <h2>TelemetryFlow Uptime — Documentation</h2>
   <p><em>AI-Powered Uptime Monitoring &amp; Status Page Platform · v2.6.0</em></p>
 
 [![Version](https://img.shields.io/badge/Version-2.6.0-orange.svg)](../CHANGELOG.md)
@@ -16,9 +16,10 @@
 
 ---
 
-Welcome to the **TelemetryFlow Uptime** documentation. This wiki is the single,
-organized entry point to every guide in this repository — grouped by what you are
-trying to do, from first install to deep module internals.
+Welcome to the **TelemetryFlow Uptime** documentation. The docs are organised into
+an enterprise information architecture — one folder per concern, each with its own
+index — so you can jump straight to what you need, from first install to deep
+module internals.
 
 > **TelemetryFlow Uptime** is a focused extraction of the TelemetryFlow Platform
 > monolith, trimmed to exactly the modules an uptime / status-page product needs.
@@ -29,74 +30,78 @@ trying to do, from first install to deep module internals.
 
 ## 🧭 Quick Navigation
 
-| I want to…                                   | Start here                                             |
-| -------------------------------------------- | ------------------------------------------------------ |
-| Install and run it for the first time        | [Getting Started](./GETTING_STARTED.md)                |
-| Configure environment variables              | [Configuration](./CONFIGURATION.md)                    |
-| Deploy with Docker / Compose                 | [Docker Setup](./DOCKER_SETUP.md) · [Operations](./OPERATIONS.md) |
-| Understand how the system fits together      | [Architecture](./ARCHITECTURE.md)                      |
-| Learn what each backend module does          | [Modules Overview](./MODULES.md)                       |
-| Call the REST API                            | [API Reference](./API_REFERENCE.md)                    |
-| Understand the data model                    | [Database Schema](./DATABASE_SCHEMA.md)                |
-| Work on the frontend                         | [Frontend Guide](./FRONTEND_GUIDE.md)                  |
-| Review the security posture                  | [Security Architecture](./SECURITY_ARCHITECTURE.md)    |
-| Fix a problem                                | [Troubleshooting](./TROUBLESHOOTING.md)                |
-| Look up a term                               | [Glossary](./GLOSSARY.md)                              |
+| I want to…                              | Start here                                                      |
+| --------------------------------------- | -------------------------------------------------------------- |
+| Install and run it for the first time   | [Getting Started](./getting-started/)                          |
+| Configure environment variables         | [Configuration](./getting-started/configuration.md)            |
+| Deploy with Docker / Compose            | [Docker Setup](./getting-started/docker-setup.md) · [Operations](./operations/runbook.md) |
+| Understand how the system fits together | [Architecture](./architecture/)                                |
+| Learn what each backend module does     | [Modules](./modules/)                                          |
+| Call the REST API                       | [API Reference](./api-reference/)                              |
+| Understand the data model               | [Database Schema](./architecture/database-schema.md)           |
+| Work on the frontend                    | [Frontend Guide](./architecture/frontend.md)                   |
+| Review the security posture             | [Security](./security/)                                        |
+| Fix a problem                           | [Troubleshooting](./operations/troubleshooting.md)             |
+| Look up a term                          | [Glossary](./reference/glossary.md)                            |
 
 ## 📚 Documentation Map
 
-### 1. Getting Started
+### 1. [Getting Started](./getting-started/)
 
-- **[Getting Started](./GETTING_STARTED.md)** — prerequisites, install from source,
-  first-run (migrate + seed), and the Docker quick start.
-- **[Configuration](./CONFIGURATION.md)** — every environment variable grouped by
-  area (app, databases, cache/queue, auth/OAuth/SSO, reCAPTCHA, branding, logging),
-  with defaults and fail-closed secret rules.
+- **[Installation](./getting-started/installation.md)** — prerequisites, install from
+  source, first-run (migrate + seed), and the Docker quick start.
+- **[Configuration](./getting-started/configuration.md)** — every environment variable
+  grouped by area (app, databases, cache/queue, auth/OAuth/SSO, reCAPTCHA, branding,
+  logging), with defaults and fail-closed secret rules.
+- **[Docker Setup](./getting-started/docker-setup.md)** — Compose profiles, service
+  architecture, volumes, health checks, build and production checklist.
 
-### 2. Architecture
+### 2. [Architecture](./architecture/)
 
-- **[System Architecture](./ARCHITECTURE.md)** — high-level topology, monorepo
+- **[System Overview](./architecture/overview.md)** — high-level topology, monorepo
   layout, DDD layers, CQRS flow, uptime-check and status-page flows, multi-tenancy,
   and the technology stack.
-- **[Modules Overview](./MODULES.md)** — the 8 backend modules at a glance, with
-  links to each deep-dive.
-- **[Database Schema](./DATABASE_SCHEMA.md)** — PostgreSQL ERD + table details and
-  the ClickHouse analytics tables.
+- **[Database Schema](./architecture/database-schema.md)** — PostgreSQL ERD + table
+  details and the ClickHouse analytics tables.
+- **[Frontend Guide](./architecture/frontend.md)** — Vue 3 stack, routing, Pinia
+  stores, API client layer, component architecture and styling.
 
-### 3. Modules
+### 3. [Modules](./modules/)
 
-| Module                | Guide                                                         |
-| --------------------- | ------------------------------------------------------------- |
-| Uptime Monitoring     | [Uptime Module](./UPTIME_MODULE.md)                           |
-| Status Pages          | [Status Page Module](./STATUS_PAGE_MODULE.md)                 |
-| Alerting              | [Uptime Alerting & Notifications](./UPTIME_ALERTING.md)       |
-| Notifications / Email | [Email Templates](./EMAIL_TEMPLATES.md) · [Alerting](./UPTIME_ALERTING.md) |
-| AI Assistant (BYOLLM) | [Modules Overview → AI Assistant](./MODULES.md#ai-assistant-llm) |
-| IAM / Tenancy / Audit | [Security Architecture](./SECURITY_ARCHITECTURE.md) · [API Reference](./API_REFERENCE.md) |
+| Module                | Guide                                                                |
+| --------------------- | -------------------------------------------------------------------- |
+| Modules Overview      | [Modules index](./modules/)                                          |
+| Uptime Monitoring     | [Uptime Monitoring](./modules/uptime-monitoring.md)                  |
+| Status Pages          | [Status Pages](./modules/status-pages.md)                            |
+| Alerting              | [Alerting & Notifications](./modules/alerting.md)                    |
+| Notifications / Email | [Email Templates](./modules/email-templates.md) · [Alerting](./modules/alerting.md) |
+| AI Assistant (BYOLLM) | [Modules → AI Assistant](./modules/README.md#ai-assistant-llm)       |
+| IAM / Tenancy / Audit | [Security](./security/) · [API Reference](./api-reference/)          |
 
-### 4. API & Frontend
+### 4. [API Reference](./api-reference/)
 
-- **[API Reference](./API_REFERENCE.md)** — authentication, response envelope, and
-  endpoints for Uptime, Status Pages, IAM, Alerting and System.
-- **[Frontend Guide](./FRONTEND_GUIDE.md)** — Vue 3 stack, routing, Pinia stores,
-  API client layer, component architecture and styling.
-- **[UI Testing](./UI_TESTING.md)** — visual walkthrough of the login, uptime,
-  status-page admin and public status-page surfaces, with capture notes.
+- **[REST API](./api-reference/)** — authentication, response envelope, and endpoints
+  for Uptime, Status Pages, IAM, Alerting and System.
+- **[Postman collections](./postman/)** — importable collections + environments for
+  the Uptime and Status-Page APIs (also used by the `pnpm test:bdd` suites).
 
-### 5. Operations & Security
+### 5. [Operations](./operations/)
 
-- **[Docker Setup](./DOCKER_SETUP.md)** — profiles, service architecture, volumes,
-  health checks, build and production checklist.
-- **[Operations Runbook](./OPERATIONS.md)** — Compose lifecycle, TLS / Certbot
+- **[Operations Runbook](./operations/runbook.md)** — Compose lifecycle, TLS / Certbot
   (Cloudflare DNS-01), Nginx, backups/restore, upgrades and health monitoring.
-- **[Security Architecture](./SECURITY_ARCHITECTURE.md)** — auth flow, JWT, 5-tier
-  RBAC, tenant isolation, encryption, CORS/CSP, rate limiting and URL validation.
+- **[Troubleshooting & FAQ](./operations/troubleshooting.md)** — common startup,
+  database, auth and monitoring issues with fixes.
+- **[UI Testing](./operations/ui-testing.md)** — visual walkthrough of the login,
+  uptime, status-page admin and public status-page surfaces, with capture notes.
 
-### 6. Reference
+### 6. [Security](./security/)
 
-- **[Troubleshooting & FAQ](./TROUBLESHOOTING.md)** — common startup, database,
-  auth and monitoring issues with fixes.
-- **[Glossary](./GLOSSARY.md)** — terms and acronyms used across the platform.
+- **[Security Architecture](./security/)** — auth flow, JWT, 5-tier RBAC, tenant
+  isolation, encryption, CORS/CSP, rate limiting and URL validation.
+
+### 7. [Reference](./reference/)
+
+- **[Glossary](./reference/glossary.md)** — terms and acronyms used across the platform.
 
 ## 🗺️ System at a Glance
 

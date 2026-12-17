@@ -45,7 +45,7 @@ notifications.
 
 A quick look at the running app — sign-in, the uptime dashboard, the status-page
 admin, and the public status page. Each thumbnail links to the full-page capture.
-See **[docs/UI_TESTING.md](docs/UI_TESTING.md)** for the complete walkthrough — panel
+See **[docs/operations/ui-testing.md](docs/operations/ui-testing.md)** for the complete walkthrough — panel
 shown **and** hidden — and how these were captured.
 
 <table>
@@ -126,7 +126,7 @@ flowchart TB
 
 The backend is a single NestJS monolith organized by DDD modules
 (`domain` / `application` / `infrastructure` / `presentation`). See
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+[docs/architecture/overview.md](docs/architecture/overview.md).
 
 ## Quick Start
 
@@ -245,19 +245,19 @@ navigation, a system diagram and a map of every guide.
 
 **Getting started & operations**
 
-- [Getting Started](docs/GETTING_STARTED.md) · [Configuration](docs/CONFIGURATION.md)
-- [Docker Setup](docs/DOCKER_SETUP.md) · [Operations Runbook](docs/OPERATIONS.md)
-- [Troubleshooting & FAQ](docs/TROUBLESHOOTING.md) · [Glossary](docs/GLOSSARY.md)
+- [Getting Started](docs/getting-started/installation.md) · [Configuration](docs/getting-started/configuration.md)
+- [Docker Setup](docs/getting-started/docker-setup.md) · [Operations Runbook](docs/operations/runbook.md)
+- [Troubleshooting & FAQ](docs/operations/troubleshooting.md) · [Glossary](docs/reference/glossary.md)
 
 **Architecture & modules**
 
-- [Architecture](docs/ARCHITECTURE.md) · [Modules Overview](docs/MODULES.md) · [Database Schema](docs/DATABASE_SCHEMA.md)
-- [Uptime Module](docs/UPTIME_MODULE.md) · [Status Page Module](docs/STATUS_PAGE_MODULE.md) · [Uptime Alerting](docs/UPTIME_ALERTING.md)
+- [Architecture](docs/architecture/overview.md) · [Modules Overview](docs/modules/README.md) · [Database Schema](docs/architecture/database-schema.md)
+- [Uptime Module](docs/modules/uptime-monitoring.md) · [Status Page Module](docs/modules/status-pages.md) · [Uptime Alerting](docs/modules/alerting.md)
 
 **API, frontend & security**
 
-- [API Reference](docs/API_REFERENCE.md) · [Frontend Guide](docs/FRONTEND_GUIDE.md) · [UI Testing (screenshots)](docs/UI_TESTING.md)
-- [Security Architecture](docs/SECURITY_ARCHITECTURE.md) · [Email Templates](docs/EMAIL_TEMPLATES.md)
+- [API Reference](docs/api-reference/README.md) · [Frontend Guide](docs/architecture/frontend.md) · [UI Testing (screenshots)](docs/operations/ui-testing.md)
+- [Security Architecture](docs/security/README.md) · [Email Templates](docs/modules/email-templates.md)
 
 ## Security
 
@@ -267,7 +267,7 @@ navigation, a system diagram and a map of every guide.
   commit real credentials.
 - JWT + session auth, MFA, keyed-HMAC API-key hashing, zero-trust default-deny
   route guard, strict CORS and a production CSP.
-- See [docs/SECURITY_ARCHITECTURE.md](docs/SECURITY_ARCHITECTURE.md) and
+- See [docs/security/README.md](docs/security/README.md) and
   [SECURITY.md](SECURITY.md).
 
 ## Known Limitations

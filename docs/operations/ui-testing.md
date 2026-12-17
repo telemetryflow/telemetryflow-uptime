@@ -18,12 +18,12 @@ Every authenticated page is captured in **two versions**, in separate folders:
 
 | State | Folder | Sidebar |
 | ----- | ------ | ------- |
-| Panel shown | [`screenshots/panel-expanded/`](screenshots/panel-expanded/) | Full labelled navigation rail |
-| Panel hidden | [`screenshots/panel-hidden/`](screenshots/panel-hidden/) | Collapsed 64 px icon rail (content full-width) |
+| Panel shown | [`screenshots/panel-expanded/`](../screenshots/panel-expanded/) | Full labelled navigation rail |
+| Panel hidden | [`screenshots/panel-hidden/`](../screenshots/panel-hidden/) | Collapsed 64 px icon rail (content full-width) |
 
 The Login and Public Status Page use a blank layout (no sidebar), so their two
 versions are identical. Uniform README thumbnails live in
-[`screenshots/thumbs/`](screenshots/thumbs/).
+[`screenshots/thumbs/`](../screenshots/thumbs/).
 
 ---
 
@@ -33,7 +33,7 @@ The sign-in surface: split-panel layout with the product pitch on the left and t
 credential form on the right. Backs the **5-tier RBAC** IAM (Super Admin →
 Administrator → Developer → Viewer → Demo), with MFA and SSO-ready hooks.
 
-![TelemetryFlow Uptime — Login](screenshots/panel-expanded/01-login.png)
+![TelemetryFlow Uptime — Login](../screenshots/panel-expanded/01-login.png)
 
 ---
 
@@ -48,13 +48,13 @@ monitors table.
 
 ### Panel shown
 
-![TelemetryFlow Uptime — Uptime Monitoring (panel shown)](screenshots/panel-expanded/02-uptime.png)
+![TelemetryFlow Uptime — Uptime Monitoring (panel shown)](../screenshots/panel-expanded/02-uptime.png)
 
 ### Panel hidden
 
 Collapsed 64 px icon rail — content runs full-width.
 
-![TelemetryFlow Uptime — Uptime Monitoring (panel hidden)](screenshots/panel-hidden/02-uptime.png)
+![TelemetryFlow Uptime — Uptime Monitoring (panel hidden)](../screenshots/panel-hidden/02-uptime.png)
 
 ---
 
@@ -67,11 +67,11 @@ create/manage controls.
 
 ### Panel shown
 
-![TelemetryFlow Uptime — Status Pages admin (panel shown)](screenshots/panel-expanded/03-status-page.png)
+![TelemetryFlow Uptime — Status Pages admin (panel shown)](../screenshots/panel-expanded/03-status-page.png)
 
 ### Panel hidden
 
-![TelemetryFlow Uptime — Status Pages admin (panel hidden)](screenshots/panel-hidden/03-status-page.png)
+![TelemetryFlow Uptime — Status Pages admin (panel hidden)](../screenshots/panel-hidden/03-status-page.png)
 
 ---
 
@@ -81,7 +81,7 @@ The unauthenticated, customer-facing page served at `/status/:slug` (blank layou
 no app chrome). Shows the overall operational banner, rolling uptime percentage,
 per-service uptime bars and a **Subscribe to Updates** call-to-action.
 
-![TelemetryFlow Uptime — Public status page](screenshots/panel-expanded/04-status-page-public.png)
+![TelemetryFlow Uptime — Public status page](../screenshots/panel-expanded/04-status-page-public.png)
 
 ---
 

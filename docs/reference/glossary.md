@@ -1,6 +1,6 @@
 # TelemetryFlow Uptime — Glossary
 
-> 📚 **[Documentation Home](./README.md)**
+> 📚 **[Documentation Home](../README.md)**
 
 Terms and acronyms used across TelemetryFlow Uptime.
 

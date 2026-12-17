@@ -1,9 +1,9 @@
 # TelemetryFlow Uptime — Troubleshooting & FAQ
 
-> 📚 **[Documentation Home](./README.md)** · [Getting Started](./GETTING_STARTED.md) · [Configuration](./CONFIGURATION.md) · [Operations](./OPERATIONS.md)
+> 📚 **[Documentation Home](../README.md)** · [Getting Started](../getting-started/installation.md) · [Configuration](../getting-started/configuration.md) · [Operations](./runbook.md)
 
 Common issues and their fixes. For Docker-specific diagnostics also see
-[Docker Setup → Troubleshooting](./DOCKER_SETUP.md#troubleshooting).
+[Docker Setup → Troubleshooting](../getting-started/docker-setup.md#troubleshooting).
 
 ## Startup
 
@@ -11,7 +11,7 @@ Common issues and their fixes. For Docker-specific diagnostics also see
 Secrets are **fail-closed**. A `CHANGE_ME_*` placeholder or a secret shorter than
 its minimum (JWT/SESSION/ENCRYPTION ≥ 32 chars; MFA/NOTIFICATION/LLM keys 64 hex)
 aborts boot. Fix: `node scripts/generate-secrets.js --env >> .env` and replace
-every placeholder. See [Configuration → Secrets](./CONFIGURATION.md#secrets--security-all-fail-closed-generate-secretsjs).
+every placeholder. See [Configuration → Secrets](../getting-started/configuration.md#secrets--security-all-fail-closed-generate-secretsjs).
 
 **`docker compose up` shows services as `unhealthy` / backend can't connect.**
 The backend waits on healthy databases. Check order and health:
@@ -95,7 +95,7 @@ backend allows the frontend origin. For UI-only work without a backend, set
 
 **TLS/mixed-content errors behind a proxy.** Set the public `APP_URL` to the HTTPS
 origin and `TRUST_PROXY` correctly; terminate TLS at Nginx/ingress. See
-[Operations → TLS](./OPERATIONS.md#tls--https-certbot-cloudflare-dns-01).
+[Operations → TLS](./runbook.md#tls--https-certbot-cloudflare-dns-01).
 
 ## Known limitations (this release)
 
@@ -106,4 +106,4 @@ origin and `TRUST_PROXY` correctly; terminate TLS at Nginx/ingress. See
 
 - Backend logs: `docker compose --profile core logs -f backend`
 - Health: `GET /health`, version: `GET /version`
-- Open an issue referencing [SECURITY.md](../SECURITY.md) for anything sensitive.
+- Open an issue referencing [SECURITY.md](../../SECURITY.md) for anything sensitive.

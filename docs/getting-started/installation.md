@@ -1,6 +1,6 @@
 # TelemetryFlow Uptime — Getting Started
 
-> 📚 **[Documentation Home](./README.md)** · [Configuration](./CONFIGURATION.md) · [Docker Setup](./DOCKER_SETUP.md) · [Operations](./OPERATIONS.md)
+> 📚 **[Documentation Home](../README.md)** · [Configuration](./configuration.md) · [Docker Setup](./docker-setup.md) · [Operations](../operations/runbook.md)
 
 This guide takes you from a clean checkout to a running TelemetryFlow Uptime stack.
 There are two paths: **Docker** (fastest) and **local development**.
@@ -33,7 +33,7 @@ Then edit `.env`:
 - Replace every `CHANGE_ME_*` database password.
 - Review hosts/ports and `CORS_ORIGIN` / `SWAGGER_ENABLED` for your environment.
 
-See the full [Configuration Reference](./CONFIGURATION.md).
+See the full [Configuration Reference](./configuration.md).
 
 ## 2a. Run with Docker (recommended)
 
@@ -54,7 +54,7 @@ docker compose --profile core ps        # verify health
 | Swagger UI     | <http://localhost:3000/api>       |
 | Health         | <http://localhost:3000/health>    |
 
-The frontend opens on the **Uptime** page by default. See [Docker Setup](./DOCKER_SETUP.md)
+The frontend opens on the **Uptime** page by default. See [Docker Setup](./docker-setup.md)
 for profiles, volumes and the production checklist.
 
 ## 2b. Run locally (development)
@@ -95,7 +95,7 @@ The seed creates one user per RBAC tier — all share `SEED_DEFAULT_PASSWORD`:
 | 4    | `viewer.telemetryflow@telemetryflow.id`         |
 | 5    | `demo.telemetryflow@telemetryflow.id`           |
 
-Rotate these per environment; see [5-Tier RBAC](./SECURITY_ARCHITECTURE.md#5-tier-rbac-system).
+Rotate these per environment; see [5-Tier RBAC](../security/README.md#5-tier-rbac-system).
 
 ## 5. Mock mode (no backend)
 
@@ -109,10 +109,10 @@ make dev-frontend
 
 ## Next steps
 
-- [Architecture](./ARCHITECTURE.md) — how it fits together
-- [Modules Overview](./MODULES.md) — what each backend module does
-- [Operations Runbook](./OPERATIONS.md) — TLS, backups, upgrades
-- [Troubleshooting](./TROUBLESHOOTING.md) — if something won't start
+- [Architecture](../architecture/overview.md) — how it fits together
+- [Modules Overview](../modules/README.md) — what each backend module does
+- [Operations Runbook](../operations/runbook.md) — TLS, backups, upgrades
+- [Troubleshooting](../operations/troubleshooting.md) — if something won't start
 
 ---
 

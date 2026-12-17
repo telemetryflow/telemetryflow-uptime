@@ -1,10 +1,10 @@
 # TelemetryFlow Uptime — Operations Runbook
 
-> 📚 **[Documentation Home](./README.md)** · [Docker Setup](./DOCKER_SETUP.md) · [Configuration](./CONFIGURATION.md) · [Troubleshooting](./TROUBLESHOOTING.md)
+> 📚 **[Documentation Home](../README.md)** · [Docker Setup](../getting-started/docker-setup.md) · [Configuration](../getting-started/configuration.md) · [Troubleshooting](./troubleshooting.md)
 
 Day-2 operations for a Docker Compose deployment: lifecycle, TLS, backups,
 upgrades and health. For the full service/volume reference see
-[Docker Setup](./DOCKER_SETUP.md); this page is the operator's quick runbook.
+[Docker Setup](../getting-started/docker-setup.md); this page is the operator's quick runbook.
 
 ## Compose lifecycle
 
@@ -53,7 +53,7 @@ chmod 600 config/certbot/cloudflare.ini
 ## Nginx (frontend)
 
 The frontend image serves the built SPA through Nginx (`config/nginx/`), injecting
-runtime config via [`config/docker-entrypoint-viz.sh`](../config/docker-entrypoint-viz.sh)
+runtime config via [`config/docker-entrypoint-viz.sh`](../../config/docker-entrypoint-viz.sh)
 from `TELEMETRYFLOW_*` env at container start — so one image works across
 environments without rebuilds. Security headers (CSP, HSTS, `X-Content-Type-Options`,
 etc.) are applied at the server and per-location level.
@@ -74,7 +74,7 @@ docker compose exec clickhouse clickhouse-client --query \
   "SELECT * FROM telemetryflow_db.uptime_check_results FORMAT Native" > checks.native
 ```
 
-See [Docker Setup → Volume Management](./DOCKER_SETUP.md#volume-management) for the
+See [Docker Setup → Volume Management](../getting-started/docker-setup.md#volume-management) for the
 full backup/restore reference. Redis/Valkey hold cache + transient queue state and
 generally do **not** need backup (the queue is durable enough for retries, not a
 system of record).
@@ -126,4 +126,4 @@ no external OTLP ingest). `LOG_SKIP_PATHS` keeps health/metrics probes out of lo
 - [ ] Backups scheduled for PostgreSQL + ClickHouse.
 - [ ] `config/certbot/cloudflare.ini` present (chmod 600) and gitignored.
 
-See the full list in [Docker Setup → Production Deployment Checklist](./DOCKER_SETUP.md#production-deployment-checklist).
+See the full list in [Docker Setup → Production Deployment Checklist](../getting-started/docker-setup.md#production-deployment-checklist).

@@ -1,9 +1,9 @@
 # TelemetryFlow Uptime — Configuration Reference
 
-> 📚 **[Documentation Home](./README.md)** · [Getting Started](./GETTING_STARTED.md) · [Operations](./OPERATIONS.md)
+> 📚 **[Documentation Home](../README.md)** · [Getting Started](./installation.md) · [Operations](../operations/runbook.md)
 
 All configuration is supplied through environment variables. Copy
-[`.env.example`](../.env.example) to `.env` (gitignored) and adjust. Secrets are
+[`.env.example`](../../.env.example) to `.env` (gitignored) and adjust. Secrets are
 **fail-closed** — the backend refuses to boot with a missing or placeholder
 secret, so generate real values before first run:
 
@@ -38,7 +38,7 @@ node scripts/generate-secrets.js --env >> .env   # fills JWT/SESSION/ENCRYPTION/
 ## Frontend (build/runtime, `TELEMETRYFLOW_*`)
 
 Frontend variables are prefixed `TELEMETRYFLOW_` and injected at container start
-(see [`config/docker-entrypoint-viz.sh`](../config/docker-entrypoint-viz.sh)).
+(see [`config/docker-entrypoint-viz.sh`](../../config/docker-entrypoint-viz.sh)).
 
 | Variable                       | Default                  | Purpose                               |
 | ------------------------------ | ------------------------ | ------------------------------------- |
@@ -60,7 +60,7 @@ Frontend variables are prefixed `TELEMETRYFLOW_` and injected at container start
 `TELEMETRYFLOW_BRAND_*`, `TELEMETRYFLOW_LOGO_*`, `TELEMETRYFLOW_COPYRIGHT_*`,
 `TELEMETRYFLOW_LINK_*` and `TELEMETRYFLOW_DOMAIN` drive full white-labeling
 (brand name, tagline, logos, footer links, status-page domain). See
-[`.env.example`](../.env.example) for the complete list.
+[`.env.example`](../../.env.example) for the complete list.
 
 ## PostgreSQL (relational state)
 
@@ -129,7 +129,7 @@ This edition uses **Redis 8** for cache/session and a **dedicated Valkey 9**
 
 `SMTP_ENABLED` (`false`), `SMTP_HOST`, `SMTP_PORT` (`587`), `SMTP_SECURE`,
 `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM*`, `SMTP_REPLY_TO`, and
-`SMTP_ALLOWED_INTERNAL_HOSTS` (SSRF allowlist). See [Email Templates](./EMAIL_TEMPLATES.md).
+`SMTP_ALLOWED_INTERNAL_HOSTS` (SSRF allowlist). See [Email Templates](../modules/email-templates.md).
 
 ## Uptime / Alerting
 
@@ -159,9 +159,9 @@ This edition uses **Redis 8** for cache/session and a **dedicated Valkey 9**
 `NODE_VERSION`, `POSTGRES_VERSION` (`18-alpine`), `CLICKHOUSE_VERSION` (`26.7`),
 `REDIS_VERSION` (`8-alpine`), `VALKEY_VERSION` (`9-alpine`), plus `CONTAINER_*`,
 `PORT_BACKEND` (`3000`), `PORT_FRONTEND` (`8080`) and `DATA_*` / `VOLUMES_BASE_PATH`
-bind-mount paths. See [Docker Setup](./DOCKER_SETUP.md) and [Operations](./OPERATIONS.md).
+bind-mount paths. See [Docker Setup](./docker-setup.md) and [Operations](../operations/runbook.md).
 
 ---
 
-> See the annotated [`.env.example`](../.env.example) for the authoritative,
+> See the annotated [`.env.example`](../../.env.example) for the authoritative,
 > complete list — this page summarizes the variables you are most likely to change.
