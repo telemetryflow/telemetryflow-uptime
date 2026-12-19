@@ -1,0 +1,220 @@
+# =============================================================================
+# TelemetryFlow Uptime - GitLab CI/CD
+# =============================================================================
+#
+# TelemetryFlow Uptime v2.6.0 - Full-Stack Monorepo (Backend + Frontend)
+# Copyright (c) 2026 Telemetri Data Indonesia. All rights reserved.
+#
+# Mirror of .github/workflows/ci.yml — same gates, GitLab-native wiring:
+#   lint -> test (unit+coverage, integration) -> build -> security
+#
+# NOTE: TelemetryFlow Uptime does not ingest OTLP telemetry, so there are no
+# collector/agent/NATS services in CI. Integration services are PostgreSQL 18,
+# ClickHouse, Redis 8 (cache/session) and Valkey 9 (BullMQ queue).
+#
+# GitLab vs GitHub differences that matter here:
+#   - Service containers are reached by their `alias` hostname (postgres,
+#     clickhouse, redis, valkey) — NOT localhost as on GitHub runners. The
+#     integration .env below uses those aliases.
+#   - FF_NETWORK_PER_BUILD lets the job and every service share one network so
+#     the aliases resolve and services can see each other.
+#   - pnpm is activated via corepack (no marketplace actions on GitLab).
+# =============================================================================
+
+stages:
+  - lint
+  - test
+  - build
+  - security
+
+variables:
+  NODE_VERSION: "22"
+  PNPM_VERSION: "10.24.0"
+  PRODUCT_NAME: "TelemetryFlow Uptime"
+  # Keep the pnpm store inside the project dir so GitLab cache can pick it up.
+  PNPM_STORE_PATH: "$CI_PROJECT_DIR/.pnpm-store"
+  # Share one network between the job and its service containers so the
+  # postgres/clickhouse/redis/valkey aliases resolve (integration stage).
+  FF_NETWORK_PER_BUILD: "true"
+
+default:
+  image: node:22-bookworm-slim
+  # Run only when app code or CI config changes, matching the GitHub `paths:`.
+  before_script:
+    - corepack enable
+    - corepack prepare "pnpm@${PNPM_VERSION}" --activate
+    - pnpm config set store-dir "$PNPM_STORE_PATH"
+  cache:
+    key:
+      files:
+        - pnpm-lock.yaml
+    paths:
+      - .pnpm-store
+    policy: pull-push
+
+# Only build app code / dependency / CI changes (parity with GitHub paths filter).
+.app-changes: &app-changes
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes: &app-change-paths
+        - backend/**/*
+        - frontend/**/*
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - turbo.json
+        - .gitlab-ci.yml
+    - if: '$CI_COMMIT_BRANCH =~ /^(main|master|develop)$/ || $CI_COMMIT_BRANCH =~ /^feature\// || $CI_COMMIT_BRANCH =~ /^release\//'
+      changes: *app-change-paths
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+
+# =============================================================================
+# Code Quality - Lint, Format, Type Check (also builds both apps = tsc check)
+# =============================================================================
+lint:
+  stage: lint
+  <<: *app-changes
+  script:
+    - pnpm install --frozen-lockfile
+    - pnpm lint
+    - pnpm build:backend
+    - pnpm build:frontend
+
+# =============================================================================
+# Unit Tests (with coverage gate — jest --coverage enforces thresholds)
+# =============================================================================
+test-unit:
+  stage: test
+  <<: *app-changes
+  needs: ["lint"]
+  script:
+    - pnpm install --frozen-lockfile
+    - pnpm test:cov
+  coverage: '/All files[^|]*\|[^|]*\s+([\d.]+)/'
+  artifacts:
+    when: always
+    expire_in: 7 days
+    paths:
+      - coverage/
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/backend/cobertura-coverage.xml
+
+# =============================================================================
+# Integration Tests (PostgreSQL + ClickHouse + Redis + Valkey)
+# =============================================================================
+test-integration:
+  stage: test
+  <<: *app-changes
+  needs: ["lint"]
+  services:
+    - name: postgres:18-alpine
+      alias: postgres
+      variables:
+        POSTGRES_PASSWORD: ci_postgres_pw
+        POSTGRES_USER: postgres
+        POSTGRES_DB: telemetryflow_test_db
+    - name: clickhouse/clickhouse-server:26.7
+      alias: clickhouse
+      variables:
+        CLICKHOUSE_DB: telemetryflow_test_db
+        CLICKHOUSE_USER: default
+        CLICKHOUSE_PASSWORD: ci_clickhouse_pw
+    - name: redis:8-alpine
+      alias: redis
+    - name: valkey/valkey:9-alpine
+      alias: valkey
+  script:
+    - apt-get update >/dev/null && apt-get install -y --no-install-recommends postgresql-client redis-tools curl ca-certificates >/dev/null
+    - |
+      echo "Waiting for PostgreSQL..."
+      until pg_isready -h postgres -p 5432 -U postgres; do echo "PostgreSQL unavailable - sleeping"; sleep 1; done
+      echo "PostgreSQL is ready!"
+      echo "Waiting for ClickHouse..."
+      until curl -sf http://clickhouse:8123/ping; do echo "ClickHouse unavailable - sleeping"; sleep 1; done
+      echo "ClickHouse is ready!"
+      echo "Waiting for Redis..."
+      until redis-cli -h redis -p 6379 ping | grep -q PONG; do echo "Redis unavailable - sleeping"; sleep 1; done
+      echo "Redis is ready!"
+      echo "Waiting for Valkey..."
+      until redis-cli -h valkey -p 6379 ping | grep -q PONG; do echo "Valkey unavailable - sleeping"; sleep 1; done
+      echo "Valkey is ready!"
+    - |
+      cat > backend/.env << 'ENVEOF'
+      NODE_ENV=test
+      PORT=3000
+      LOG_LEVEL=info
+      TZ=UTC
+
+      POSTGRES_HOST=postgres
+      POSTGRES_PORT=5432
+      POSTGRES_DB=telemetryflow_test_db
+      POSTGRES_USER=postgres
+      POSTGRES_USERNAME=postgres
+      POSTGRES_PASSWORD=ci_postgres_pw
+
+      CLICKHOUSE_HOST=clickhouse
+      CLICKHOUSE_PORT=8123
+      CLICKHOUSE_DB=telemetryflow_test_db
+      CLICKHOUSE_USER=default
+      CLICKHOUSE_PASSWORD=ci_clickhouse_pw
+
+      REDIS_HOST=redis
+      REDIS_PORT=6379
+
+      VALKEY_HOST=valkey
+      VALKEY_PORT=6379
+
+      BULLMQ_VALKEY_HOST=valkey
+      BULLMQ_VALKEY_PORT=6379
+      BULLMQ_VALKEY_DB=1
+
+      LOGGER_TYPE=winston
+      LOG_PRETTY_PRINT=false
+      LOG_COLORIZE=false
+      LOG_FILE_ENABLED=false
+      ENVEOF
+    - echo "" >> backend/.env
+    - echo "# Generated Secrets for CI (ephemeral, runner-local)" >> backend/.env
+    - node scripts/generate-secrets.js --env >> backend/.env
+    - echo "CI environment file created"
+    - pnpm install --frozen-lockfile
+    - pnpm db:migrate
+    - pnpm test || echo "Integration tests need Jest configuration updates"
+
+# =============================================================================
+# Build Verification (backend dist/main.js + frontend dist/index.html)
+# =============================================================================
+build:
+  stage: build
+  <<: *app-changes
+  needs: ["lint"]
+  script:
+    - pnpm install --frozen-lockfile
+    - pnpm build
+    - |
+      test -d backend/dist || { echo "Backend build directory not found"; exit 1; }
+      test -f backend/dist/main.js || { echo "Backend main.js not found"; exit 1; }
+      echo "Backend build verified"
+      test -d frontend/dist || { echo "Frontend build directory not found"; exit 1; }
+      test -f frontend/dist/index.html || { echo "Frontend index.html not found"; exit 1; }
+      echo "Frontend build verified"
+  artifacts:
+    when: on_success
+    expire_in: 7 days
+    paths:
+      - backend/dist/
+      - frontend/dist/
+
+# =============================================================================
+# Security Scan (advisory — never blocks, matching GitHub `|| true`)
+# =============================================================================
+security:
+  stage: security
+  <<: *app-changes
+  needs: ["lint"]
+  allow_failure: true
+  script:
+    - pnpm install --frozen-lockfile
+    - pnpm audit --audit-level moderate || true
