@@ -147,7 +147,7 @@ function buildMockMembers(): OrgMember[] {
   return [
     m("user-superadmin", "Super", "Administrator", "superadmin.telemetryflow@telemetryflow.id", "super_administrator", true, true, 1),
     m("user-admin", "Org", "Administrator", "administrator.telemetryflow@telemetryflow.id", "administrator", false, true, 3),
-    m("user-dev1", "Dewi", "Pratama", "developer.telemetryflow@telemetryflow.id", "developer", false, true, 6),
+    m("user-dev1", "John", "Doe", "developer.telemetryflow@telemetryflow.id", "developer", false, true, 6),
     m("user-dev2", "Arief", "Santoso", "arief.santoso@telemetryflow.id", "developer", false, true, 20),
     m("user-analyst", "Rina", "Wijaya", "rina.wijaya@telemetryflow.id", "developer", false, true, 2),
     m("user-view1", "Budi", "Hartono", "viewer.telemetryflow@telemetryflow.id", "viewer", false, true, 30),
