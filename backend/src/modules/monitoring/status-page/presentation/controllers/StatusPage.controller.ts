@@ -1,4 +1,4 @@
-import { resolveOrganizationId } from "@/shared/utils/org-resolver";
+import { requireOrgId } from "@/shared/utils/org-resolver";
 import {
   Controller,
   Get,
@@ -359,7 +359,7 @@ export class StatusPageController {
     }
     const owned: unknown[] = await this.dataSource.query(
       "SELECT id FROM uptime_monitors WHERE organization_id = $1 AND id = ANY($2::uuid[])",
-      [resolveOrganizationId(req), ids],
+      [requireOrgId(req.user), ids],
     );
     if (owned.length !== ids.length) {
       throw new NotFoundException("Monitor not found");
@@ -381,7 +381,7 @@ export class StatusPageController {
     id: string,
   ): Promise<string> {
     const tenantContext = TenantContext.create({
-      organizationId: resolveOrganizationId(req),
+      organizationId: requireOrgId(req.user),
     });
     const page = await this.queryBus.execute(
       new GetStatusPageByIdQuery(tenantContext, id),
@@ -397,7 +397,7 @@ export class StatusPageController {
   @ApiResponse({ status: 200, description: "List of status pages" })
   async listStatusPages(@Request() req: any): Promise<any> {
     const tenantContext = TenantContext.create({
-      organizationId: resolveOrganizationId(req),
+      organizationId: requireOrgId(req.user),
     });
     const query = new QueryStatusPagesQuery(tenantContext);
     const result = await this.queryBus.execute(query);
@@ -420,7 +420,7 @@ export class StatusPageController {
     @Param("id") id: string,
   ): Promise<any> {
     const tenantContext = TenantContext.create({
-      organizationId: resolveOrganizationId(req),
+      organizationId: requireOrgId(req.user),
     });
     const query = new GetStatusPageByIdQuery(tenantContext, id);
     const result = await this.queryBus.execute(query);
@@ -437,7 +437,7 @@ export class StatusPageController {
   ): Promise<any> {
     await this.assertOwnedMonitors(req, dto.monitors?.map((m) => m.monitorId));
     const command = new CreateStatusPageCommand(
-      resolveOrganizationId(req),
+      requireOrgId(req.user),
       // created_by is a UUID column — AuthenticatedUser exposes the user id as
       // `sub` (not `id`). The old `req.user?.id || "system"` inserted the literal
       // "system", which Postgres rejected ("invalid input syntax for type uuid"),
@@ -467,7 +467,7 @@ export class StatusPageController {
   ): Promise<any> {
     await this.assertOwnedMonitors(req, dto.monitors?.map((m) => m.monitorId));
     const command = new UpdateStatusPageCommand(
-      resolveOrganizationId(req),
+      requireOrgId(req.user),
       id,
       dto.title,
       dto.slug,
@@ -492,7 +492,7 @@ export class StatusPageController {
     @Param("id") id: string,
   ): Promise<void> {
     const command = new DeleteStatusPageCommand(
-      resolveOrganizationId(req),
+      requireOrgId(req.user),
       id,
     );
     await this.commandBus.execute(command);
@@ -512,7 +512,7 @@ export class StatusPageController {
   ): Promise<any> {
     await this.assertOwnedMonitors(req, [dto.monitor_id]);
     const command = new AddMonitorToStatusPageCommand(
-      resolveOrganizationId(req),
+      requireOrgId(req.user),
       id,
       dto.monitor_id,
       dto.display_name,
@@ -542,13 +542,13 @@ export class StatusPageController {
     // Remove + re-add with updated config (domain handles dedup)
     await this.commandBus.execute(
       new RemoveMonitorFromStatusPageCommand(
-        resolveOrganizationId(req),
+        requireOrgId(req.user),
         id,
         monitorId,
       ),
     );
     const command = new AddMonitorToStatusPageCommand(
-      resolveOrganizationId(req),
+      requireOrgId(req.user),
       id,
       monitorId,
       dto.display_name,
@@ -574,7 +574,7 @@ export class StatusPageController {
     @Param("monitorId") monitorId: string,
   ): Promise<void> {
     const command = new RemoveMonitorFromStatusPageCommand(
-      resolveOrganizationId(req),
+      requireOrgId(req.user),
       id,
       monitorId,
     );
@@ -597,7 +597,7 @@ export class StatusPageController {
     @Query("limit") limit?: number,
   ): Promise<any> {
     const tenantContext = TenantContext.create({
-      organizationId: resolveOrganizationId(req),
+      organizationId: requireOrgId(req.user),
     });
     const filter = {
       statusPageId: id,
@@ -625,7 +625,7 @@ export class StatusPageController {
   ): Promise<any> {
     await this.assertOwnedMonitors(req, dto.affectedMonitorIds);
     const command = new CreateIncidentCommand(
-      resolveOrganizationId(req),
+      requireOrgId(req.user),
       id,
       dto.title,
       dto.impact,
@@ -652,7 +652,7 @@ export class StatusPageController {
     @Body() dto: UpdateIncidentDto,
   ): Promise<any> {
     const command = new UpdateIncidentCommand(
-      resolveOrganizationId(req),
+      requireOrgId(req.user),
       id,
       incidentId,
       dto.title,
@@ -676,7 +676,7 @@ export class StatusPageController {
     @Body() dto: IncidentUpdateDto,
   ): Promise<any> {
     const command = new AddIncidentUpdateCommand(
-      resolveOrganizationId(req),
+      requireOrgId(req.user),
       id,
       incidentId,
       dto.status,
@@ -700,7 +700,7 @@ export class StatusPageController {
     @Body() dto: { message?: string },
   ): Promise<any> {
     const command = new ResolveIncidentCommand(
-      resolveOrganizationId(req),
+      requireOrgId(req.user),
       id,
       incidentId,
       dto.message,
@@ -747,7 +747,7 @@ export class StatusPageController {
     @Param("id") id: string,
     @Body() dto: SubscribeDto,
   ): Promise<any> {
-    const organizationId = resolveOrganizationId(req);
+    const organizationId = requireOrgId(req.user);
     // IDOR guard: confirm the page belongs to the caller's org before attaching
     // a subscriber to it (otherwise a subscriber row is created against another
     // org's page id).
@@ -835,7 +835,7 @@ export class StatusPageController {
     @Body() dto: { domain: string },
   ): Promise<any> {
     const command = new SetCustomDomainCommand(
-      resolveOrganizationId(req),
+      requireOrgId(req.user),
       id,
       dto.domain,
     );
@@ -854,7 +854,7 @@ export class StatusPageController {
     @Param("id") id: string,
   ): Promise<any> {
     const command = new VerifyCustomDomainCommand(
-      resolveOrganizationId(req),
+      requireOrgId(req.user),
       id,
     );
     const statusPage: StatusPage = await this.commandBus.execute(command);
@@ -872,7 +872,7 @@ export class StatusPageController {
     @Param("id") id: string,
   ): Promise<void> {
     const command = new RemoveCustomDomainCommand(
-      resolveOrganizationId(req),
+      requireOrgId(req.user),
       id,
     );
     await this.commandBus.execute(command);

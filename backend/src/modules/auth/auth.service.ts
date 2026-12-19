@@ -418,6 +418,10 @@ export class AuthService {
       avatar: user.avatar,
       tenantId: user.tenant_id,
       organizationId: user.organization_id,
+      // SECURITY: surface the must-rotate flag so the client forces a password
+      // change before use. Seeded deployment accounts carry this true; completing
+      // a password change clears it (User.changePassword()).
+      forcePasswordChange: user.force_password_change === true,
     };
 
     return {
@@ -471,6 +475,10 @@ export class AuthService {
       avatar: user.avatar,
       tenantId: user.tenant_id,
       organizationId: user.organization_id,
+      // SECURITY: surface the must-rotate flag so the client forces a password
+      // change before use. Seeded deployment accounts carry this true; completing
+      // a password change clears it (User.changePassword()).
+      forcePasswordChange: user.force_password_change === true,
     };
 
     return {
@@ -506,6 +514,10 @@ export class AuthService {
       avatar: user.avatar,
       tenantId: user.tenant_id,
       organizationId: user.organization_id,
+      // SECURITY: surface the must-rotate flag so the client forces a password
+      // change before use. Seeded deployment accounts carry this true; completing
+      // a password change clears it (User.changePassword()).
+      forcePasswordChange: user.force_password_change === true,
     };
   }
 

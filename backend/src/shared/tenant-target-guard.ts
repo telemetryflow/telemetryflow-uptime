@@ -11,6 +11,7 @@ import { lookup as dnsLookup } from "dns/promises";
 import { lookup as dnsLookupCallback, LookupAddress, LookupOptions } from "dns";
 import { BlockList, isIP } from "net";
 import { networkInterfaces } from "os";
+import { isPrivateHost } from "./ssrf-guard";
 
 export class BlockedTargetError extends Error {
   constructor(message: string) {
@@ -152,12 +153,23 @@ async function platformAddresses(): Promise<BlockList> {
   return own;
 }
 
-function assertAddresses(name: string, addresses: string[], own: BlockList): void {
+function assertAddresses(
+  name: string,
+  addresses: string[],
+  own: BlockList,
+  rejectPrivate = false,
+): void {
   for (const address of addresses) {
     if (
       !isIP(address) ||
       FORBIDDEN.check(address, family(address)) ||
-      own.check(address, family(address))
+      own.check(address, family(address)) ||
+      // SECURITY: monitor probes additionally reject ALL private/reserved ranges
+      // (RFC1918 / CGNAT / ULA) at DIAL time. UrlValidator already blocks these
+      // at create/update/test; rejecting them here too closes the DNS-rebinding
+      // TOCTOU (public-at-create → private-at-dial). NOT applied to tenant/agent
+      // targets, which legitimately live on private ranges.
+      (rejectPrivate && isPrivateHost(address))
     ) {
       throw new BlockedTargetError(`Target host is not allowed: ${name}`);
     }
@@ -187,11 +199,7 @@ export async function assertTenantTarget(host: string): Promise<string[]> {
   return addresses;
 }
 
-/**
- * `lookup` for http(s).Agent: re-validates the address actually connected to,
- * closing the DNS-rebinding gap between assertTenantTarget() and the request.
- */
-export function tenantTargetLookup(
+type DnsLookupHook = (
   hostname: string,
   options: LookupOptions,
   callback: (
@@ -199,20 +207,44 @@ export function tenantTargetLookup(
     address: string | LookupAddress[],
     family?: number,
   ) => void,
-): void {
-  dnsLookupCallback(hostname, { ...options, all: true }, (err, resolved) => {
-    if (err) return callback(err, []);
-    const list = resolved as LookupAddress[];
-    platformAddresses()
-      .then((own) => {
-        assertAddresses(
-          hostname,
-          list.map((a) => a.address),
-          own,
-        );
-        if (options?.all) return callback(null, list);
-        return callback(null, list[0].address, list[0].family);
-      })
-      .catch((e) => callback(e as NodeJS.ErrnoException, []));
-  });
+) => void;
+
+/**
+ * Build a `lookup` hook for http(s)/net/tls that re-validates the address
+ * actually connected to, closing the DNS-rebinding gap between the create-time
+ * check and the dial. `rejectPrivate` additionally bars private/reserved ranges.
+ */
+function makeTargetLookup(rejectPrivate: boolean): DnsLookupHook {
+  return (hostname, options, callback) => {
+    dnsLookupCallback(hostname, { ...options, all: true }, (err, resolved) => {
+      if (err) return callback(err, []);
+      const list = resolved as LookupAddress[];
+      platformAddresses()
+        .then((own) => {
+          assertAddresses(
+            hostname,
+            list.map((a) => a.address),
+            own,
+            rejectPrivate,
+          );
+          if (options?.all) return callback(null, list);
+          return callback(null, list[0].address, list[0].family);
+        })
+        .catch((e) => callback(e as NodeJS.ErrnoException, []));
+    });
+  };
 }
+
+/**
+ * `lookup` for TENANT/agent targets: blocks loopback/link-local/metadata/
+ * multicast/reserved + the platform's own services, but ALLOWS private ranges
+ * (customer devices / in-cluster agents legitimately live there).
+ */
+export const tenantTargetLookup: DnsLookupHook = makeTargetLookup(false);
+
+/**
+ * `lookup` for UPTIME MONITOR probes: everything tenantTargetLookup blocks PLUS
+ * all private/reserved ranges (RFC1918 / CGNAT / ULA). Matches the create-time
+ * UrlValidator posture so a DNS rebind cannot reach an internal host at dial.
+ */
+export const monitorTargetLookup: DnsLookupHook = makeTargetLookup(true);

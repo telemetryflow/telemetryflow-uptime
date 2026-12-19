@@ -5,7 +5,7 @@ import * as tls from "tls";
 import * as dns from "dns/promises";
 import { URL } from "url";
 import { APP_VERSION } from "@/shared/app-version";
-import { tenantTargetLookup } from "@/shared/tenant-target-guard";
+import { monitorTargetLookup } from "@/shared/tenant-target-guard";
 import {
   Monitor,
   MonitorType,
@@ -100,7 +100,7 @@ export class HttpChecker {
         timeout: timeoutMs,
         // Pin+revalidate the resolved IP at dial time against the SSRF blocklist
         // (closes the DNS-rebinding TOCTOU for the plain-HTTP path, which has no agent).
-        lookup: tenantTargetLookup,
+        lookup: monitorTargetLookup,
         headers: {
           "User-Agent": `TelemetryFlow-Uptime/v${APP_VERSION}`,
           ...(httpConfig?.headers || {}),
@@ -118,7 +118,7 @@ export class HttpChecker {
           rejectUnauthorized: !httpConfig?.ignoreTlsErrors,
           // Re-validate the actually-dialed IP against the SSRF blocklist at
           // connection time (DNS-rebinding TOCTOU mitigation for HTTPS).
-          lookup: tenantTargetLookup,
+          lookup: monitorTargetLookup,
         });
       }
 
@@ -269,7 +269,7 @@ export class HttpChecker {
           port: parseInt(url.port) || 80,
           timeout: timeoutMs,
           // DNS-rebinding TOCTOU mitigation: revalidate dialed IP (TCP probe).
-          lookup: tenantTargetLookup,
+          lookup: monitorTargetLookup,
         },
         () => {
           const totalMs = Number(process.hrtime.bigint() - startTime) / 1e6;
@@ -446,7 +446,7 @@ export class HttpChecker {
           servername: hostname,
           rejectUnauthorized: false,
           // DNS-rebinding TOCTOU mitigation: revalidate dialed IP (SSL probe).
-          lookup: tenantTargetLookup,
+          lookup: monitorTargetLookup,
         },
         () => {
           const totalMs = Number(process.hrtime.bigint() - startTime) / 1e6;

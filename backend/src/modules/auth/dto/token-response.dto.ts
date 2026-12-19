@@ -38,6 +38,16 @@ export class UserProfileDto {
     nullable: true,
   })
   organizationId: string | null;
+
+  @ApiProperty({
+    description:
+      "True when the account must rotate its password before using the app " +
+      "(e.g. a freshly-seeded deployment account). The client should route to " +
+      "the change-password flow until it is cleared.",
+    example: false,
+    required: false,
+  })
+  forcePasswordChange?: boolean;
 }
 
 export class TokenResponseDto {

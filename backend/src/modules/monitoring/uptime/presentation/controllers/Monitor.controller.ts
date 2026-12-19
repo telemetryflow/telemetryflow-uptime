@@ -1,4 +1,4 @@
-import { resolveOrganizationId } from "@/shared/utils/org-resolver";
+import { requireOrgId } from "@/shared/utils/org-resolver";
 import {
   Controller,
   Get,
@@ -399,7 +399,10 @@ export class MonitorController {
   ) {}
 
   private getOrganizationId(req: any): string {
-    return resolveOrganizationId(req);
+    // SECURITY: user-facing endpoints MUST derive org scope from the JWT and
+    // REJECT a token with no org — never fall back to the default org (that
+    // would read/write another tenant's data on multi-tenant deploys).
+    return requireOrgId(req.user);
   }
 
   /**

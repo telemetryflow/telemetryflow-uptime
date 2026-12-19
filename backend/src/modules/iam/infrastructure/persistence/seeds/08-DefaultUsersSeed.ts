@@ -78,17 +78,50 @@ export class DefaultUsersSeed extends BaseSeed {
     }
 
     // ── Passwords ──────────────────────────────────────────────────────────
-    // Default dev/test credentials, kept in PARITY with TFO-Platform (identical
-    // `{Role}@654123` scheme). Every seeded account is flagged
-    // force_password_change and MUST rotate its password on first login — these
-    // are development seed defaults, never intended for production use.
+    // SECURITY: default-user passwords come from the SEED_DEFAULT_PASSWORD
+    // deployment secret — they are NOT hardcoded production credentials. When the
+    // secret is absent/too short we FAIL CLOSED in production (skip the seed so no
+    // known-password account is ever created) and fall back to documented
+    // development defaults ONLY outside production (so local dev / test / CI keep
+    // working). `force_password_change` is set true only for the real
+    // deployment-secret path (rotation enforced).
+    const envPassword = (process.env.SEED_DEFAULT_PASSWORD ?? "").trim();
+    const useEnvPassword = envPassword.length >= 12;
+    const isProduction =
+      (process.env.NODE_ENV ?? "").toLowerCase() === "production";
+
+    if (!useEnvPassword && isProduction) {
+      this.logError(
+        "SEED_DEFAULT_PASSWORD is unset or shorter than 12 chars — skipping the " +
+          "default-users seed in production. No hardcoded-password accounts are " +
+          "created. Set SEED_DEFAULT_PASSWORD (>=12 chars) to seed default users.",
+      );
+      return;
+    }
+
+    // Rotation is forced only when a real deployment secret is used. Development
+    // defaults stay usable (no forced change) so documented local logins work.
+    const mustRotate = useEnvPassword;
+
+    // Development fallbacks — reachable ONLY when SEED_DEFAULT_PASSWORD is unset
+    // outside production (the production path returned above).
+    const devDefaults = {
+      superHuman: "SuperHuman@654123",
+      superAdmin: "SuperAdmin@654123",
+      admin: "Admin@654123",
+      developer: "Developer@654123",
+      viewer: "Viewer@654123",
+      demo: "Demo@654123",
+    };
+    const hashFor = (devDefault: string): Promise<string> =>
+      argon2.hash(useEnvPassword ? envPassword : devDefault);
     const passwords = {
-      superHuman: await argon2.hash("SuperHuman@654123"),
-      superAdmin: await argon2.hash("SuperAdmin@654123"),
-      admin:      await argon2.hash("Admin@654123"),
-      developer:  await argon2.hash("Developer@654123"),
-      viewer:     await argon2.hash("Viewer@654123"),
-      demo:       await argon2.hash("Demo@654123"),
+      superHuman: await hashFor(devDefaults.superHuman),
+      superAdmin: await hashFor(devDefaults.superAdmin),
+      admin: await hashFor(devDefaults.admin),
+      developer: await hashFor(devDefaults.developer),
+      viewer: await hashFor(devDefaults.viewer),
+      demo: await hashFor(devDefaults.demo),
     };
 
     // ── User list ──────────────────────────────────────────────────────────
@@ -124,7 +157,7 @@ export class DefaultUsersSeed extends BaseSeed {
         isHidden: true,      // excluded from every user listing row
         // Hardened (H6): the hidden highest-privilege account must rotate its
         // seeded password on first login, like every other seeded account.
-        forcePasswordChange: true,
+        forcePasswordChange: mustRotate,
       });
     }
 
@@ -158,7 +191,7 @@ export class DefaultUsersSeed extends BaseSeed {
           orgId: ctx.orgId, tenantId: ctx.tenantId,
           regionScope: ctx.regionCode, // region-scoped per org topology
           isHidden: false,
-          forcePasswordChange: true,
+          forcePasswordChange: mustRotate,
         });
       }
     }
@@ -240,7 +273,14 @@ export class DefaultUsersSeed extends BaseSeed {
       `Default users seeded: ${inserted} created, ${repaired} repaired, ${users.length - inserted - repaired} skipped`,
     );
     if (inserted > 0) {
-      this.log("Seeded users use the default {Role}@654123 credentials (TFO-Platform parity) and must change them on first login.");
+      // SECURITY: never log plaintext credentials or the default scheme. The
+      // password source is SEED_DEFAULT_PASSWORD (production) or documented
+      // development defaults (non-production).
+      this.log(
+        useEnvPassword
+          ? "Default users seeded from SEED_DEFAULT_PASSWORD; rotation is required on first login."
+          : "Default users seeded with DEVELOPMENT defaults (non-production) — see docs for credentials.",
+      );
     }
   }
 }
